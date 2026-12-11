@@ -219,4 +219,8 @@ Recorded at Emre's request after the machine wallet change; everything below sta
   `set_supplier_device` (tx `92a5b56a…c01d`). Supplier 2 has no card.
 - Server: decodes type `0x03` from supplier cards, submits it with `accept_orders`, acknowledges with result `4`,
   then releases confirmed orders. Tests 26 passed; firmware host tests 88 passed.
-- Not yet tested live: the next coffee order will be the first one Card B accepts.
+- Live, order #22 (coffee, 2.93 USDC, after sale 20): the order notice waited in TTN's queue until Card B's next
+  uplink (Class A, 20:53:46 to about 20:56 UTC). Card B signed the acceptance with its SE050 key (counter 1) and sent
+  it; the wallet recorded it (tx `51452ac7…fcbd`, `accepted(22)` set) and Card B got acknowledgement `4`. After Card A's
+  long press, #21, #22 and #23 were released (20:57:36 to 20:57:45 UTC). #21 and #23 (supplier 2, no card) needed
+  only Card A's confirmation.
