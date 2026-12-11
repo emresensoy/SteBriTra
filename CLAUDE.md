@@ -29,7 +29,10 @@ Hackathon: Build Your Bridge (Stellar Passport). Deadline 2026-12-21 05:59 Europ
 - For gh commands use the `emresensoy` account: `GH_TOKEN=$(gh auth token --user emresensoy) gh ...`.
 
 ## Build commands
-Filled in as each component lands:
-- Contracts: `cd contracts && cargo test` / `stellar contract build`
-- Server: `cd server && npm ci && npm test`
+Node.js 24 is in `/opt/node-24/bin` (system node is 20, EOL; do not change the system default):
+`export PATH=/opt/node-24/bin:$PATH`.
+- Contracts: `cd contracts && cargo test && stellar contract build`
+- Testnet setup: `cd tools/setup-testnet && npm start && npm run deploy`
+- Server: `cd server && npm test && npm start` (port from `PORT` in `.env`; 8787 is taken on this host, use 8790)
+- Simulator: `cd tools/simulate && npm test && npm run sim -- demo`
 - Firmware: `cd firmware && idf.py build`

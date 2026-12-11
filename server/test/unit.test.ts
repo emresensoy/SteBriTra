@@ -1,0 +1,282 @@
+import assert from "node:assert/strict";
+import crypto from "node:crypto";
+import { describe, it } from "node:test";
+import { openDb } from "../src/db.ts";
+import { GatewayRegistry } from "../src/gateway-registry/index.ts";
+import type { EscrowBackend } from "../src/escrow/index.ts";
+import { MockOffRamp } from "../src/offramp/index.ts";
+import { OrderService, supplierShare, verifyP256 } from "../src/orders/service.ts";
+import { OrderStore, TransitionError } from "../src/orders/store.ts";
+import type { WalletPort } from "../src/orders/wallet.ts";
+import { formatUsdc, priceOrder, PricingError } from "../src/pricing/index.ts";
+import {
+  decodeMessage,
+  decodeSignedUplink,
+  encodeConfirm,
+  encodeOrder,
+  isLowS,
+  normalizeLowS,
+  ProtocolError,
+  TYPE_CONFIRM,
+  TYPE_ORDER,
+} from "../src/protocol/index.ts";
+import { parseUplink, webhookAuthorized, type Uplink } from "../src/ttn/index.ts";
+
+const RATE = { usdPerTry: 0.01954, timestamp: Math.floor(Date.now() / 1000), source: "test" };
+const LIMIT = 50_000_000n;
+const G1 = "GDCL4BAP7PTNRZXDRAOZTSJSPD7AL4U7BYPHAOPUWFGZ72PNE4K4XHOP";
+const G2 = "GDIGFYMQTU6CPXUGO7VEH5GERRUA4YN4FN6G7ZVA5L4QKOE34OAFZDM2";
+
+// ---------------------------------------------------------------- card simulator
+
+function makeCard(deviceId = 0xa0) {
+  const { privateKey, publicKey } = crypto.generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  const jwk = publicKey.export({ format: "jwk" });
+  const pub = Buffer.concat([Buffer.from([4]), Buffer.from(jwk.x!, "base64url"), Buffer.from(jwk.y!, "base64url")]);
+  let counter = 0;
+  const sign = (m: Buffer) => normalizeLowS(crypto.sign("sha256", m, { key: privateKey, dsaEncoding: "ieee-p1363" }));
+  return {
+    pub,
+    deviceId,
+    order(supplierId: number, items: Array<[number, number]>) {
+      const m = encodeOrder({ deviceId, counter: ++counter, supplierId, items: items.map(([itemId, quantity]) => ({ itemId, quantity })) });
+      return { counter, payload: Buffer.concat([m, sign(m)]) };
+    },
+    confirm(orderRefs: number[]) {
+      const m = encodeConfirm({ deviceId, counter: ++counter, orderRefs });
+      return { counter, payload: Buffer.concat([m, sign(m)]) };
+    },
+  };
+}
+
+const uplink = (payload: Buffer, gateway = "gw-a", rssi = -80): Uplink => ({
+  deviceId: "card-a",
+  fPort: 1,
+  fCnt: 1,
+  payload,
+  rx: [
+    { gateway_ids: { gateway_id: gateway }, rssi, snr: 7 },
+    { gateway_ids: { gateway_id: "gw-unregistered" }, rssi: -60, snr: 9 },
+  ],
+  receivedAt: new Date().toISOString(),
+  simulated: false,
+});
+
+// ---------------------------------------------------------------- protocol
+
+describe("protocol", () => {
+  it("round-trips order and confirmation", () => {
+    const o = decodeMessage(encodeOrder({ deviceId: 7, counter: 42, supplierId: 2, items: [{ itemId: 2, quantity: 1 }, { itemId: 3, quantity: 1 }] }));
+    assert.equal(o.type, TYPE_ORDER);
+    assert.deepEqual(o, { type: TYPE_ORDER, deviceId: 7, counter: 42, supplierId: 2, items: [{ itemId: 2, quantity: 1 }, { itemId: 3, quantity: 1 }] });
+    const c = decodeMessage(encodeConfirm({ deviceId: 7, counter: 43, orderRefs: [41, 42] }));
+    assert.deepEqual(c, { type: TYPE_CONFIRM, deviceId: 7, counter: 43, orderRefs: [41, 42] });
+  });
+
+  it("matches the documented sizes", () => {
+    assert.equal(encodeOrder({ deviceId: 1, counter: 1, supplierId: 1, items: [{ itemId: 1, quantity: 1 }] }).length + 64, 78);
+    assert.equal(encodeConfirm({ deviceId: 1, counter: 1, orderRefs: [1, 2, 3, 4] }).length + 64, 91);
+  });
+
+  it("rejects malformed messages", () => {
+    assert.throws(() => decodeMessage(Buffer.from([1, 1])), ProtocolError);
+    assert.throws(() => decodeMessage(Buffer.from([2, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, 1, 1])), ProtocolError);
+    const zeroQty = encodeOrder({ deviceId: 1, counter: 1, supplierId: 1, items: [{ itemId: 1, quantity: 1 }] });
+    zeroQty[13] = 0;
+    assert.throws(() => decodeMessage(zeroQty), ProtocolError);
+    assert.throws(() => decodeSignedUplink(Buffer.alloc(64)), ProtocolError);
+  });
+
+  it("normalises signatures to low S and verifies them", () => {
+    const card = makeCard();
+    const { payload } = card.order(1, [[1, 1]]);
+    const { message, signature } = decodeSignedUplink(payload);
+    assert.ok(isLowS(signature));
+    assert.ok(verifyP256(card.pub, message, signature));
+    const tampered = Buffer.from(message);
+    tampered[13] = 9;
+    assert.ok(!verifyP256(card.pub, tampered, signature));
+  });
+});
+
+// ---------------------------------------------------------------- pricing
+
+describe("pricing", () => {
+  it("converts TRY to USDC and rounds up to cents", () => {
+    const p = priceOrder(1, [{ itemId: 1, quantity: 1 }], RATE, LIMIT);
+    assert.equal(p.totalTry, 45);
+    // 45 * 0.01954 = 0.8793 -> 0.88
+    assert.equal(formatUsdc(p.amountStroops), "0.8800000");
+    const cupsMilk = priceOrder(2, [{ itemId: 2, quantity: 1 }, { itemId: 3, quantity: 1 }], RATE, LIMIT);
+    assert.equal(cupsMilk.totalTry, 85);
+  });
+
+  it("rejects wrong supplier, unknown item and orders above the limit", () => {
+    assert.throws(() => priceOrder(2, [{ itemId: 1, quantity: 1 }], RATE, LIMIT), PricingError);
+    assert.throws(() => priceOrder(1, [{ itemId: 99, quantity: 1 }], RATE, LIMIT), PricingError);
+    assert.throws(() => priceOrder(2, [{ itemId: 3, quantity: 4 }], RATE, LIMIT), PricingError); // 300 TRY > 5 USDC
+  });
+
+  it("computes the supplier share like the splitter", () => {
+    assert.equal(supplierShare(9_670_000n), 9_470_620n);
+    assert.equal(supplierShare(8_703_000n), 8_523_558n); // testnet order 1
+  });
+});
+
+// ---------------------------------------------------------------- gateways, store, ttn
+
+describe("gateway registry", () => {
+  it("credits the best registered gateway, otherwise nobody", () => {
+    const reg = new GatewayRegistry(openDb(":memory:"));
+    reg.register("gw-a", G1);
+    reg.register("gw-b", G2);
+    const c = reg.choose([
+      { gateway_ids: { gateway_id: "gw-x" }, rssi: -50, snr: 9 },
+      { gateway_ids: { gateway_id: "gw-a" }, rssi: -90, snr: 5 },
+      { gateway_ids: { gateway_id: "gw-b" }, rssi: -70, snr: 2 },
+    ]);
+    assert.deepEqual(c, { bestGateway: "gw-x", creditedGateway: "gw-b", owner: G2 });
+    assert.deepEqual(reg.choose([{ gateway_ids: { gateway_id: "gw-x" }, rssi: -50 }]), { bestGateway: "gw-x", creditedGateway: null, owner: null });
+    assert.throws(() => reg.register("gw-c", "not-an-address"));
+  });
+});
+
+describe("order store", () => {
+  it("allows only life-cycle transitions", () => {
+    const store = new OrderStore(openDb(":memory:"));
+    const o = store.create({ deviceId: 1, orderRef: 1, supplierId: 1, items: [], messageHex: "", signatureHex: "", simulated: true, orderGateway: null, orderGatewayOwner: null });
+    assert.throws(() => store.transition(o.id, "released"), TransitionError);
+    store.transition(o.id, "priced");
+    store.transition(o.id, "escrowed");
+    store.transition(o.id, "confirmed");
+    assert.equal(store.transition(o.id, "released").state, "released");
+    assert.deepEqual(store.events(o.id).map((e) => e.state), ["requested", "priced", "escrowed", "confirmed", "released"]);
+  });
+});
+
+describe("ttn", () => {
+  it("parses uplinks and checks the webhook secret", () => {
+    const u = parseUplink(
+      { end_device_ids: { device_id: "card-a" }, uplink_message: { f_port: 1, f_cnt: 3, frm_payload: "AQI=", rx_metadata: [{ gateway_ids: { gateway_id: "g" }, rssi: -70 }] } },
+      false,
+    );
+    assert.equal(u?.payload.toString("hex"), "0102");
+    assert.equal(parseUplink({ end_device_ids: { device_id: "card-a" }, join_accept: {} }, false), null);
+    assert.ok(webhookAuthorized("Bearer s3cret", "s3cret"));
+    assert.ok(!webhookAuthorized("Bearer s3creX", "s3cret"));
+    assert.ok(!webhookAuthorized(undefined, "s3cret"));
+  });
+});
+
+// ---------------------------------------------------------------- pipeline with fakes
+
+function pipeline() {
+  const db = openDb(":memory:");
+  const store = new OrderStore(db);
+  const registry = new GatewayRegistry(db);
+  registry.register("gw-a", G1);
+  registry.register("gw-b", G2);
+  const card = makeCard();
+  let lastCounter = 0;
+  const calls: string[] = [];
+  const downlinks: string[] = [];
+  const wallet: WalletPort = {
+    device: async () => ({ publicKey: card.pub, deviceId: card.deviceId, lastCounter }),
+    payee: async () => "GPAYOUT",
+    placeOrder: async (m) => {
+      lastCounter = decodeMessage(m).counter;
+      calls.push("place_order");
+      return "tx-place";
+    },
+    confirmDelivery: async (m) => {
+      const d = decodeMessage(m);
+      lastCounter = d.counter;
+      calls.push("confirm_delivery");
+      return { hash: "tx-confirm", orderRefs: d.type === TYPE_CONFIRM ? d.orderRefs : [] };
+    },
+    release: async (ref, og, cg) => {
+      calls.push(`release ${ref} ${og ?? "fund"} ${cg ?? "fund"}`);
+      return { hash: "tx-release", received: 8_703_000n };
+    },
+    expire: async () => "tx-expire",
+    spentToday: async () => 0n,
+    balance: async () => 0n,
+  };
+  let n = 0;
+  const escrow: EscrowBackend = {
+    name: "fake",
+    deploy: async () => ({ escrowId: `CESCROW${++n}`, txHash: "tx-deploy" }),
+    refund: async () => "tx-refund",
+  };
+  const service = new OrderService({
+    db,
+    store,
+    registry,
+    wallet,
+    escrow,
+    rate: { current: () => RATE },
+    downlinks: { push: async (dev, p) => (downlinks.push(`${dev}:${p.toString("hex").slice(0, 4)}`), true) },
+    offramp: new MockOffRamp(),
+    payoutAddress: "GPAYOUT",
+    perOrderLimit: LIMIT,
+    orderTimeoutSeconds: 3600,
+    machineDevice: "card-a",
+    supplierDevices: { 1: "card-b", 2: "card-c" },
+    uplinkPort: 1,
+    log: () => undefined,
+  });
+  return { service, store, card, calls, downlinks };
+}
+
+describe("order pipeline", () => {
+  it("runs order -> escrow -> confirmation -> release -> payout", async () => {
+    const { service, store, card, calls, downlinks } = pipeline();
+    const order = card.order(1, [[1, 1]]);
+    const r1 = await service.submit(uplink(order.payload, "gw-a"));
+    assert.deepEqual(r1, { kind: "order", orderId: 1, state: "notified" });
+    assert.equal(store.get(1)!.order_gateway, "gw-a");
+    assert.deepEqual(downlinks, ["card-a:0183", "card-b:0181"]); // ack + order notice
+
+    const r2 = await service.submit(uplink(card.confirm([order.counter]).payload, "gw-b"));
+    assert.deepEqual(r2, { kind: "confirmation", orderIds: [1] });
+    const o = store.get(1)!;
+    assert.equal(o.state, "released");
+    assert.equal(o.confirm_gateway, "gw-b");
+    assert.deepEqual(calls, ["place_order", "confirm_delivery", `release 1 ${G1} ${G2}`]);
+
+    const p = await service.payoutCoffeeSupplier();
+    assert.equal(p.state, "completed");
+    assert.equal(store.get(1)!.state, "paid_out");
+  });
+
+  it("rejects bad signatures before deploying an escrow", async () => {
+    const { service, card, calls } = pipeline();
+    const { payload } = card.order(1, [[1, 1]]);
+    payload[13] = 5; // tamper with quantity
+    const r = await service.submit(uplink(payload));
+    assert.equal(r.kind, "rejected");
+    assert.deepEqual(calls, []);
+  });
+
+  it("ignores duplicate uplinks and rejects orders above the limit", async () => {
+    const { service, card, store } = pipeline();
+    const o = card.order(2, [[3, 4]]); // 300 TRY > 5 USDC
+    const r = await service.submit(uplink(o.payload));
+    assert.deepEqual(r, { kind: "order", orderId: 1, state: "rejected" });
+    assert.match(store.get(1)!.error!, /per-order limit/);
+    assert.deepEqual(await service.submit(uplink(o.payload)), { kind: "ignored", reason: "duplicate order uplink" });
+  });
+
+  it("refuses a confirmation for an order that is not open", async () => {
+    const { service, card } = pipeline();
+    const r = await service.submit(uplink(card.confirm([99]).payload));
+    assert.deepEqual(r, { kind: "rejected", reason: "order 99 is not open" });
+  });
+
+  it("sends nothing to the cards for simulated uplinks", async () => {
+    const { service, card, downlinks } = pipeline();
+    const r = await service.submit({ ...uplink(card.order(1, [[1, 1]]).payload), simulated: true });
+    assert.deepEqual(r, { kind: "order", orderId: 1, state: "escrowed" });
+    assert.deepEqual(downlinks, []);
+  });
+});

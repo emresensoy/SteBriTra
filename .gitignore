@@ -36,3 +36,7 @@ firmware/dependencies.lock
 .vscode/
 .idea/
 .DS_Store
+
+# Simulator state and server data
+tools/simulate/.state.json
+server/data/

@@ -56,3 +56,19 @@ Order 1, signed with the simulator card key (P-256, low-S), 0.9 USDC, coffee sup
 - `release`: splitter received 0.8703 USDC (96.7 %). Supplier (payout account) +0.8523558 (94.7 %), gateway owner 1 +0.0089721, gateway owner 2 +0.0089721, platform +0.027 (3 %).
 
 The SE050 key is not used yet; that is verification 4.
+
+## 2026-12-11 — Server + simulator: full flow on testnet and Gaian sandbox
+
+`tools/simulate demo` (simulated card and LoRa, real everything else), Reflector rate 1 USD = 51.19 TRY:
+
+| Order | Items | TRY | Escrow (USDC) | Splitter received | Supplier share | State |
+|---|---|---|---|---|---|---|
+| 3 | coffee | 45 | 0.88 | 0.85096 | 0.8334146 | paid_out |
+| 4 | cups + milk | 85 | 1.67 | 1.61489 | 1.5815934 | released |
+| 5 | water | 25 | 0.49 | 0.47383 | 0.4640604 | released |
+| 6 | cleaning | 35 | 0.69 | 0.66723 | 0.6534728 | released |
+
+- Orders were placed at sales 10, 10, 14 and 20, as specified. One confirmation (counter 7) confirmed all four.
+- Gateway shares: `emre-gateway-ucuncu` (order packets) and `emre-gateway-one` (confirmation) each earned 0.0371844 USDC.
+- Coffee payout: Gaian order `3f5d4515-c904-49bb-b03c-3f34576c442a`, 16,000 VND for 0.8137958 USDC, `completed`. Tx `8ed603512763e2819dfe6e48b4d1958061b10f1319ce91b6ae694b42add27e51`.
+- Gaian sandbox needs at least 10,000 VND per payout and charged a fixed fee of about 0.19 USDC.
