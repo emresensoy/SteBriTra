@@ -9,7 +9,8 @@ Hackathon: Build Your Bridge (Stellar Passport). Deadline 2026-12-21 05:59 Europ
 - Answer first, short. State assumptions at the top ("Varsayımlar:") in 1-3 lines.
 
 ## Secrets
-- The repository is public. Never commit secrets. Check `git diff --cached` before every commit.
+- The repository is public. Never commit secrets. The pre-commit hook `tools/check-secrets.py` blocks staged secret values;
+  install it in a fresh clone: `ln -sf ../../tools/check-secrets.py .git/hooks/pre-commit`.
 - Server secrets live in `/root/secrets/stebritra/server.env` (600). `server/.env` is a symlink to it.
 - Never print secret values in output, logs, commits, README or chat.
 - Sandbox / testnet only. Never send requests to Gaian or Fystack production.
