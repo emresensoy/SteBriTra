@@ -4,6 +4,10 @@
 per Stellar transaction (customer payment, escrow, delivery confirmation, release and split, payout), with the
 balance of each account before and after, and a final check against the balances on Stellar testnet.
 
+`zero-day.json` is the current starting point (zero day 2, after the machine wallet with `split_sale`).
+`zero-day-1.json` is the first one, with the replaced wallet; run with `BASELINE=docs/ledger/zero-day-1.json` to see
+that period. `manual.json` holds steps done by hand and names of accounts no longer in the env file.
+
 Rebuild it after each demo run (on the server host; it reads the server env file and database):
 
 ```sh

@@ -189,3 +189,23 @@ State recorded at Emre's request; everything below starts from here. Code: commi
 - Server: calls `split_sale` after each sale request (no owner key on the server); the `sale_splits` table of the
   first, `withdraw`-based version was empty and was recreated.
 - The old wallet still holds 22 USDC; moving it needs Emre's approval.
+
+## 2026-12-11 — Zero day 2 (baseline for the demo)
+
+Recorded at Emre's request after the machine wallet change; everything below starts from here. Code: commit
+`7a3b064` (git tag `zero-day-2`). Baseline file `docs/ledger/zero-day.json` (the first one: `zero-day-1.json`).
+
+- Old wallet `CBOYY2R5…L2KU` → new wallet: 22 USDC with `withdraw` (tx `9a9abd1c…4a14`, machine owner), recorded as
+  a deposit with `record_deposit` (tx `add9bc53…9011`). `unsplit` is 0, so none of it counts as sale income.
+  Sale 1 was not split; it is part of this deposit.
+- Contracts: machine wallet `CDIXKBBCQPOJMB7GLGPBAL5TMQUTDDMLWZRBPFFVYWFS3CDVHK4P62GG` (device 160, contract counter
+  0), splitter `CARDPHTUZRKI3IC6IB424C5DBN6XGYUFOAGBBLN2GCS4KUOG6OSXX7AU`.
+- Balances (testnet, ledger 6199112, 20:00:15 UTC): machine wallet 22 USDC; every project account, the splitter and
+  the old wallet 0 USDC.
+- Server database: no orders, confirmations, paid sales, sale splits or payouts (backup kept); gateway registry
+  unchanged (`emre-gateway-ucuncu`, `-one`, `-ofis` → gateway owners 1, 2, 3).
+- Card A: `stock-reset`: sales 0, coffee 20, cups 20, milk 2000 ml, water 4000 ml, cleaning 0, no open orders,
+  message counter 17. QR "Pay 2 USDC" to the new wallet. Joined.
+- Card B: no orders held (no order since zero day 1); its console did not answer this time. Card C: not connected.
+- TTN downlink queues of card-a and card-b: empty.
+- Snapshots kept on the server (not in the repository): the server env and the database at this point.

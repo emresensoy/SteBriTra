@@ -1,9 +1,9 @@
 {
-  "label": "Zero day",
-  "time": "2026-12-11T19:33:36Z",
-  "ledger": 6198792,
-  "commit": "eb92a59",
-  "note": "New, empty project accounts and contracts; the machine wallet holds 20 USDC sent by hand (Circle testnet faucet).",
+  "label": "Zero day 2",
+  "time": "2026-12-11T20:00:15Z",
+  "ledger": 6199112,
+  "commit": "7a3b064",
+  "note": "Machine wallet with split_sale (D-008). The old wallet's 22 USDC (20 from zero day 1 and sale 1) moved to it and recorded as a deposit, so none of it counts as sale income. Server database, Card A sales and stock reset.",
   "usdc": {
     "GAE63L3PXPWRJIM3DGS55UDQVL3FGZ7MMBWY5GIOIIYRZTIIKPZKK7GO": "0.0000000",
     "GAK77I366MCTIT3BSXS4R2D6OE3QNUQKPSPCO4DZ5PUPW3PO5COY3F2J": "0.0000000",
@@ -16,6 +16,7 @@
     "GAEYMCF4JZEPTMSJZJMOMU7YGLHXPL4WWFQSFEWS7ULNSVZFAGJ7HT6A": "0.0000000",
     "GBFJZUNBPY3DBCI2UKZRVLBIGG62KSP6R7LX2OPLYJ2NTRZNUVMZ2FO3": "0.0000000",
     "CARDPHTUZRKI3IC6IB424C5DBN6XGYUFOAGBBLN2GCS4KUOG6OSXX7AU": "0.0000000",
-    "CBOYY2R57PSE7AM7XH4SS2LHRUSEBET6KU35KR3QUNPUYS4NQM72L2KU": "20.0000000"
+    "CDIXKBBCQPOJMB7GLGPBAL5TMQUTDDMLWZRBPFFVYWFS3CDVHK4P62GG": "22.0000000",
+    "CBOYY2R57PSE7AM7XH4SS2LHRUSEBET6KU35KR3QUNPUYS4NQM72L2KU": "0.0000000"
   }
 }
