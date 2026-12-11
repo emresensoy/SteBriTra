@@ -27,6 +27,10 @@ const CARD_A_DEVICE_ID = 0xa0;
 const COFFEE_SUPPLIER_ID = 1;
 const SERVICE_SUPPLIER_ID = 2;
 const WALLET_TOP_UP = 60n * USDC;
+/** One cup: 2 USDC (server/src/sales/qr.ts SALE_PRICE). Each sale: 3 % platform, 2 % gateway owner (D-008). */
+const SALE_PRICE = 2n * USDC;
+const SALE_PLATFORM_BPS = 300;
+const SALE_GATEWAY_BPS = 200;
 
 const values = readEnv(envFile).values;
 const updates = new Map<string, string>();
@@ -134,6 +138,11 @@ async function main(): Promise<void> {
       per_order_limit: PER_ORDER_LIMIT.toString(),
       daily_limit: DAILY_LIMIT.toString(),
       order_timeout: ORDER_TIMEOUT_S,
+      sale_price: SALE_PRICE.toString(),
+      platform,
+      fund: need("FUND_ADDRESS"),
+      sale_platform_bps: SALE_PLATFORM_BPS,
+      sale_gateway_bps: SALE_GATEWAY_BPS,
     };
     const payees = { [COFFEE_SUPPLIER_ID]: coffeePayee, [SERVICE_SUPPLIER_ID]: need("SERVICE_PROVIDER_ADDRESS") };
     wallet = stellar(
@@ -158,7 +167,11 @@ async function main(): Promise<void> {
   }
   console.log("splitter        wallet allowed");
 
-  // ---- top up the machine wallet with test USDC from the fee payer
+  // ---- top up the machine wallet with test USDC from the fee payer (only with --top-up)
+  if (!process.argv.includes("--top-up")) {
+    console.log("machine wallet  not topped up (pass --top-up to send test USDC from the fee payer)");
+    return;
+  }
   const balance = BigInt(
     JSON.parse(stellar(["contract", "invoke", "--id", usdcId, ...net, "--send=no", "--", "balance", "--id", wallet], feePayerSecret)),
   );
@@ -168,6 +181,8 @@ async function main(): Promise<void> {
       ["contract", "invoke", "--id", usdcId, ...net, "--", "transfer", "--from", need("FEE_PAYER_ADDRESS"), "--to", wallet, "--amount", amount.toString()],
       feePayerSecret,
     );
+    // A top-up is not sale income: record it so that split_sale does not count it.
+    stellar(["contract", "invoke", "--id", wallet, ...net, "--", "record_deposit", "--amount", amount.toString()], need("MACHINE_OWNER_SECRET"));
   }
   console.log(`machine wallet  balance topped up to ${WALLET_TOP_UP / USDC} USDC`);
 }

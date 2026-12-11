@@ -6,10 +6,11 @@
 //
 // A sale request can cause one sale and nothing else; orders are still built and signed by the card.
 //
-// Split of each sale (D-008): 3 % to the platform and 2 % to the owner of the gateway that serves Card A
-// (the one that heard its latest uplink best; TTN sends the sale request through it), or to the network
-// fund when that gateway is unknown or not registered. The rest stays in the machine wallet. The shares
-// are paid by the machine wallet's admin (`withdraw`) right after the sale request.
+// Split of each sale (D-008): right after the sale request the server calls the machine wallet's
+// `split_sale`, which pays fixed shares (3 % platform, 2 % gateway owner) and keeps the rest. The
+// gateway is the one that serves Card A (it heard Card A's latest uplink best; TTN sends the sale
+// request through it); unknown or unregistered: the contract pays the fund. The contract splits only
+// money that came in, once per sale price.
 
 import type { Db } from "../db.ts";
 import { now } from "../db.ts";
@@ -22,8 +23,6 @@ import { formatUsdc } from "../pricing/index.ts";
  * (firmware CONFIG_STEBRITRA_PRICE_TEXT).
  */
 export const SALE_PRICE = 20_000_000n;
-export const SALE_PLATFORM_BPS = 300n;
-export const SALE_GATEWAY_BPS = 200n;
 const MAX_SPLIT_ATTEMPTS = 5;
 
 export type SaleState = "paid" | "sent";
@@ -39,20 +38,16 @@ export interface SaleRow {
 }
 
 export interface SaleSplitOptions {
-  /** Pays `amount` stroops of USDC out of the machine wallet; returns the transaction hash. */
-  withdraw(to: string, amount: bigint): Promise<string>;
-  platform: string;
-  fund: string;
+  /** Calls the machine wallet's split_sale (`null`: the fund gets the gateway share); returns the tx hash. */
+  splitSale(gatewayOwner: string | null): Promise<string>;
   servingGateway(): { creditedGateway: string | null; owner: string | null } | null;
 }
 
 export interface SplitRow {
   id: number;
   sale_id: number;
-  receiver: string;
-  address: string;
   gateway_id: string | null;
-  amount_stroops: string;
+  gateway_owner: string | null;
   state: "pending" | "done" | "failed";
   tx_hash: string | null;
   error: string | null;
@@ -87,52 +82,43 @@ export class PaidSales {
       .get(p.amount.toString(), p.from, p.txHash, ts, ts) as { id: number } | undefined;
     if (!r) return; // seen before
     this.o.log("sale paid", { id: r.id, from: p.from, tx: p.txHash });
-    this.planSplit(r.id, p.amount);
+    this.planSplit(r.id);
     await this.sendPaid();
     await this.settleSplits();
   }
 
-  splits(saleId: number): SplitRow[] {
-    return this.o.db.prepare("SELECT * FROM sale_splits WHERE sale_id = ? ORDER BY id").all(saleId) as unknown as SplitRow[];
+  split(saleId: number): SplitRow | undefined {
+    return this.o.db.prepare("SELECT * FROM sale_splits WHERE sale_id = ?").get(saleId) as unknown as SplitRow | undefined;
   }
 
-  /** Records the shares of a sale; they are paid by settleSplits. */
-  private planSplit(saleId: number, amount: bigint): void {
-    const sp = this.o.split;
-    if (!sp) return;
-    const gw = sp.servingGateway();
-    const shares = [
-      { receiver: "platform", address: sp.platform, gateway: null as string | null, amount: (amount * SALE_PLATFORM_BPS) / 10_000n },
-      gw?.owner
-        ? { receiver: "gateway", address: gw.owner, gateway: gw.creditedGateway, amount: (amount * SALE_GATEWAY_BPS) / 10_000n }
-        : { receiver: "fund", address: sp.fund, gateway: null, amount: (amount * SALE_GATEWAY_BPS) / 10_000n },
-    ];
+  /** Records which gateway owner gets the sale's gateway share; settleSplits pays it. */
+  private planSplit(saleId: number): void {
+    if (!this.o.split) return;
+    const gw = this.o.split.servingGateway();
     const ts = now();
-    for (const sh of shares) {
-      this.o.db
-        .prepare(
-          "INSERT INTO sale_splits (sale_id, receiver, address, gateway_id, amount_stroops, state, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'pending', ?, ?) ON CONFLICT(sale_id, receiver) DO NOTHING",
-        )
-        .run(saleId, sh.receiver, sh.address, sh.gateway, sh.amount.toString(), ts, ts);
-    }
+    this.o.db
+      .prepare(
+        "INSERT INTO sale_splits (sale_id, gateway_id, gateway_owner, state, created_at, updated_at) VALUES (?, ?, ?, 'pending', ?, ?) ON CONFLICT(sale_id) DO NOTHING",
+      )
+      .run(saleId, gw?.owner ? gw.creditedGateway : null, gw?.owner ?? null, ts, ts);
   }
 
-  /** Pays pending shares, oldest first; a failed payment is tried again up to MAX_SPLIT_ATTEMPTS times. */
+  /** Splits pending sales, oldest first; a failed split is tried again up to MAX_SPLIT_ATTEMPTS times. */
   async settleSplits(): Promise<void> {
     const sp = this.o.split;
     if (!sp) return;
     const pending = this.o.db.prepare("SELECT * FROM sale_splits WHERE state = 'pending' ORDER BY id").all() as unknown as SplitRow[];
     for (const r of pending) {
       try {
-        const hash = await sp.withdraw(r.address, BigInt(r.amount_stroops));
+        const hash = await sp.splitSale(r.gateway_owner);
         this.o.db.prepare("UPDATE sale_splits SET state = 'done', tx_hash = ?, error = NULL, updated_at = ? WHERE id = ?").run(hash, now(), r.id);
-        this.o.log("sale share paid", { sale: r.sale_id, receiver: r.receiver, gateway: r.gateway_id, amount: formatUsdc(BigInt(r.amount_stroops)), tx: hash });
+        this.o.log("sale split", { sale: r.sale_id, gateway: r.gateway_id, owner: r.gateway_owner ?? "fund", tx: hash });
       } catch (e) {
         const attempts = r.attempts + 1;
         const state = attempts >= MAX_SPLIT_ATTEMPTS ? "failed" : "pending";
         this.o.db.prepare("UPDATE sale_splits SET attempts = ?, state = ?, error = ?, updated_at = ? WHERE id = ?").run(attempts, state, (e as Error).message, now(), r.id);
-        this.o.log("sale share failed", { sale: r.sale_id, receiver: r.receiver, attempts, state, error: (e as Error).message });
-        return; // keep the order of payments
+        this.o.log("sale split failed", { sale: r.sale_id, attempts, state, error: (e as Error).message });
+        return; // keep the order of sales
       }
     }
   }

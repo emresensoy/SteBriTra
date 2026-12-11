@@ -61,8 +61,6 @@ export const config = {
     usdcIssuer: req("USDC_ISSUER"),
     usdcContractId: req("USDC_CONTRACT_ID"),
     feePayerSecret: req("FEE_PAYER_SECRET"),
-    /** Machine wallet admin; pays the platform and gateway shares of each sale (D-008). Empty: no sale split. */
-    machineOwnerSecret: opt("MACHINE_OWNER_SECRET", ""),
     explorer: opt("EXPLORER_URL", "https://stellar.expert/explorer/testnet"),
   },
   contracts: {

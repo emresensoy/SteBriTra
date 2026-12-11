@@ -135,6 +135,7 @@ State:
 - Per-order limit: 5 USDC
 - Daily limit: 50 USDC, with the spent amount of the current day
 - Token address (parameter, not hard-coded)
+- Sale price and sale shares; the book of balance that is not sale income
 - Administrator address (machine owner)
 
 Operations:
@@ -142,7 +143,10 @@ Operations:
 - Initialise: owner, device public key, token, limits, payees
 - Place order: takes the device message and its signature; checks signature, counter, payee and limits; funds the escrow
 - Confirm delivery: takes the device message and its signature; checks signature and counter; triggers escrow release
-- Owner operations: add or remove payee, change limits, replace device key, withdraw
+- Split sale (operator): pays the fixed shares of one sale price (3 % platform, 2 % gateway owner or fund); only
+  for incoming money not yet split
+- Owner operations: add or remove payee, change limits, replace device key, withdraw, record a deposit (not a
+  sale), upgrade the code (address stays)
 
 Rules:
 
@@ -247,8 +251,10 @@ Split of every sale (2 USDC, D-008), paid right after the sale out of the machin
 | Owner of the gateway that serves Card A (heard its latest uplink best), else the fund | 2% |
 | Machine wallet (stays) | 95% |
 
-The sale shares are paid with the wallet's admin `withdraw`, signed by the machine owner's key on the server. This
-key has no limit; a contract function with fixed sale shares would replace it.
+The server calls the wallet's `split_sale` (operator) once per sale. The shares and the price are fixed in the wallet
+config. The wallet keeps a book of the balance that is not sale income (order payments, expired-order refunds, the
+kept 95 %, owner deposits recorded with `record_deposit`); `split_sale` works only while the rest (`unsplit`) is at
+least one sale price.
 
 ### 6.4 Limits
 

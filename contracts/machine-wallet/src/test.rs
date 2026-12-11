@@ -157,6 +157,7 @@ struct Setup<'a> {
     splitter: Address,
     operator: Address,
     platform: Address,
+    fund: Address,
     tw_fee: Address,
     coffee_supplier: Address,
     service_provider: Address,
@@ -180,7 +181,7 @@ fn setup() -> Setup<'static> {
         (SplitterConfig {
             admin: admin.clone(),
             token: asset.address(),
-            fund,
+            fund: fund.clone(),
             platform: platform.clone(),
             shares: Shares { supplier: 9500, order_gateway: 100, confirm_gateway: 100, platform: 300 },
             platform_in_escrow: true,
@@ -203,17 +204,25 @@ fn setup() -> Setup<'static> {
         per_order_limit: 5 * USDC,
         daily_limit: 50 * USDC,
         order_timeout: 7 * 86_400,
+        sale_price: 2 * USDC,
+        platform: platform.clone(),
+        fund: fund.clone(),
+        sale_platform_bps: 300,
+        sale_gateway_bps: 200,
     };
     let wallet_id = env.register(MachineWallet, (cfg, card.public_key(&env), DEVICE_ID, payees));
     SplitterTestClient::new(&env, &splitter).set_wallet(&wallet_id, &true);
     StellarAssetClient::new(&env, &asset.address()).mint(&wallet_id, &(100 * USDC));
+    let wallet = MachineWalletClient::new(&env, &wallet_id);
+    wallet.record_deposit(&(100 * USDC)); // the owner's top-up is not sale income
 
     Setup {
-        wallet: MachineWalletClient::new(&env, &wallet_id),
+        wallet,
         token,
         splitter,
         operator,
         platform,
+        fund,
         tw_fee,
         coffee_supplier,
         service_provider,
@@ -496,4 +505,69 @@ fn malformed_messages_are_rejected() {
     let sig = sig_bytes(&s.env, &s.card.sign(&msg));
     let r = s.wallet.try_place_order(&Bytes::from_slice(&s.env, &msg), &sig, &USDC, &escrow(&s, USDC));
     assert_eq!(r.unwrap_err(), Ok(Error::MalformedMessage));
+}
+
+// ------------------------------------------------------------------ sales
+
+/// A customer pays the sale price straight to the wallet (a plain token transfer).
+fn customer_pays(s: &Setup, amount: i128) {
+    let customer = Address::generate(&s.env);
+    let asset = StellarAssetClient::new(&s.env, &s.token.address);
+    asset.mint(&customer, &amount);
+    s.token.transfer(&customer, &s.wallet.address, &amount);
+}
+
+#[test]
+fn a_paid_sale_is_split_once_with_fixed_shares() {
+    let s = setup();
+    let owner = Address::generate(&s.env);
+    assert_eq!(s.wallet.unsplit(), 0);
+    assert_eq!(s.wallet.try_split_sale(&Some(owner.clone())).unwrap_err(), Ok(Error::NothingToSplit));
+
+    customer_pays(&s, 2 * USDC);
+    assert_eq!(s.wallet.unsplit(), 2 * USDC);
+    assert_eq!(s.wallet.split_sale(&Some(owner.clone())), 0);
+    assert_eq!(s.token.balance(&s.platform), 600_000); // 3 % of 2 USDC
+    assert_eq!(s.token.balance(&owner), 400_000); // 2 %
+    assert_eq!(s.token.balance(&s.wallet.address), 100 * USDC + 19_000_000); // 95 % stays
+    // The same sale cannot be split twice.
+    assert_eq!(s.wallet.try_split_sale(&Some(owner)).unwrap_err(), Ok(Error::NothingToSplit));
+}
+
+#[test]
+fn without_a_gateway_owner_the_share_goes_to_the_fund() {
+    let s = setup();
+    customer_pays(&s, 4 * USDC);
+    s.wallet.split_sale(&None);
+    s.wallet.split_sale(&None);
+    assert_eq!(s.token.balance(&s.fund), 800_000);
+    assert_eq!(s.token.balance(&s.platform), 1_200_000);
+}
+
+#[test]
+fn only_the_operator_splits_and_only_incoming_money() {
+    let mut s = setup();
+    customer_pays(&s, 2 * USDC);
+    // Orders and withdrawals leave the unsplit amount alone.
+    let (r, _) = place(&mut s, 1, &[(1, 2)], USDC);
+    assert!(r > 0);
+    s.wallet.withdraw(&Address::generate(&s.env), &USDC);
+    assert_eq!(s.wallet.unsplit(), 2 * USDC);
+    // A deposit recorded by the owner is not a sale.
+    customer_pays(&s, 3 * USDC);
+    s.wallet.record_deposit(&(3 * USDC));
+    assert_eq!(s.wallet.unsplit(), 2 * USDC);
+    assert_eq!(s.wallet.try_record_deposit(&(3 * USDC)).unwrap_err(), Ok(Error::AmountNotPositive));
+
+    s.env.set_auths(&[]);
+    s.env.mock_auths(&[MockAuth {
+        address: &Address::generate(&s.env),
+        invoke: &MockAuthInvoke {
+            contract: &s.wallet.address,
+            fn_name: "split_sale",
+            args: (Option::<Address>::None,).into_val(&s.env),
+            sub_invokes: &[],
+        },
+    }]);
+    assert!(s.wallet.try_split_sale(&None).is_err());
 }

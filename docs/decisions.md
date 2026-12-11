@@ -79,7 +79,12 @@ stays in the machine wallet. A sale request is a downlink: TTN sends it through 
 latest uplink best, so that gateway is credited (the server records it from Card A's uplinks; unknown after a server
 restart until Card A's next uplink, in which case the share goes to the fund, as for unregistered gateways).
 
-Mechanism: the machine wallet's admin `withdraw`, signed by the machine owner's key, which the server now holds. No
-contract change and no new address, but `withdraw` has no limit, so in this demo the server could move more than the
-shares. The clean version is a contract function with fixed sale shares callable by the operator (roadmap). Sales
-before this change (sale 1 after zero day) were not split.
+Mechanism: a new machine wallet function `split_sale(gateway_owner)`, callable by the operator. The price (2 USDC) and
+the shares (300 and 200 basis points) are in the wallet config. The wallet keeps a book of the balance that is not
+sale income; `split_sale` pays only while the rest is at least one price, so the server can split only money that came
+in, once. The owner marks top-ups with `record_deposit`. A first version used the admin `withdraw` with the owner's key
+on the server; it was replaced the same day because `withdraw` has no limit.
+
+This needed a new deploy (the old wallet had no `upgrade`), so the wallet address and Card A's QR code changed. The
+new wallet has `upgrade` (admin only): later code changes keep the address. Sale 1 after zero day was paid to the old
+wallet before this change and was not split.

@@ -87,6 +87,15 @@ named("PAYOUT_ACCOUNT_ADDRESS", "Payout account", "Sends USDC to Gaian, which pa
 named("FYSTACK_SUPPLIER_ADDRESS", "Coffee supplier", "Coffee supplier in Vietnam (Card B): Fystack custody wallet.");
 named("TW_FEE_ADDRESS", "Trustless Work", "Trustless Work's fee address. Receives the 0.3 % protocol fee of every release.");
 
+// Steps done by hand (not in the server's database) and names of accounts no longer in the env file.
+interface Manual {
+  accounts: Record<string, Account>;
+  steps: Array<{ tx: string; title: string; text: string }>;
+}
+const manualFile = path.join(ledgerDir, "manual.json");
+const manual: Manual = fs.existsSync(manualFile) ? JSON.parse(fs.readFileSync(manualFile, "utf8")) : { accounts: {}, steps: [] };
+for (const [a, k] of Object.entries(manual.accounts)) if (!accounts.has(a)) accounts.set(a, k);
+
 const escrowOrder = new Map<string, number>(); // escrow contract -> order ref
 for (const r of db
   .prepare("SELECT o.order_ref, e.detail FROM order_events e JOIN orders o ON o.id = e.order_id WHERE e.state = 'escrow_deployed'")
@@ -214,19 +223,17 @@ for (const s of db.prepare("SELECT id, amount_stroops, payer, tx_hash FROM paid_
 
 const hasSplits = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'sale_splits'").get();
 for (const r of (hasSplits
-  ? db.prepare("SELECT sale_id, receiver, gateway_id, tx_hash FROM sale_splits WHERE tx_hash IS NOT NULL AND created_at >= ? ORDER BY id").all(baselineUnix)
-  : []) as Array<{ sale_id: number; receiver: string; gateway_id: string | null; tx_hash: string }>) {
-  if (r.receiver === "platform") {
-    add(r.tx_hash, `Sale ${r.sale_id}: platform share`, "The machine wallet paid the platform its 3 % of the sale.");
-  } else {
-    add(
-      r.tx_hash,
-      `Sale ${r.sale_id}: gateway share`,
-      r.receiver === "gateway"
-        ? `The machine wallet paid 2 % of the sale to the owner of gateway ${r.gateway_id}, which serves Card A (it heard Card A's latest uplink best and carried the sale request).`
-        : "The machine wallet paid 2 % of the sale to the network fund: the gateway that serves Card A was not known or not registered.",
-    );
-  }
+  ? db.prepare("SELECT sale_id, gateway_id, gateway_owner, tx_hash FROM sale_splits WHERE tx_hash IS NOT NULL AND created_at >= ? ORDER BY id").all(baselineUnix)
+  : []) as Array<{ sale_id: number; gateway_id: string | null; gateway_owner: string | null; tx_hash: string }>) {
+  add(
+    r.tx_hash,
+    `Sale ${r.sale_id}: split`,
+    "The server asked the machine wallet to split the sale. The contract paid fixed shares: 3 % to the platform and 2 % " +
+      (r.gateway_owner
+        ? `to the owner of gateway ${r.gateway_id}, which serves Card A (it heard Card A's latest uplink best and carried the sale request).`
+        : "to the network fund, because the gateway that serves Card A was not known or not registered.") +
+      " The other 95 % stays in the machine wallet.",
+  );
 }
 
 const orderInfo = new Map<number, string>();
@@ -285,6 +292,8 @@ for (const p of db.prepare("SELECT tx_hash, fiat_amount, fiat_currency FROM payo
 }>) {
   add(p.tx_hash, "Coffee supplier paid out", `The payout account sent USDC to Gaian, which paid ${p.fiat_amount} ${p.fiat_currency} to the coffee supplier.`);
 }
+
+for (const m of manual.steps) add(m.tx, m.title, m.text);
 
 for (const hash of await transfersToWallet()) {
   if (!steps.has(hash)) {

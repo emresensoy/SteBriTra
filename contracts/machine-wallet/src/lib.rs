@@ -6,6 +6,9 @@
 //! - The operator (server account) submits transactions and pays the network fees. It supplies the
 //!   price and the escrow, but it cannot create, confirm or replay a card message, and every amount
 //!   is bounded by the per-order and daily limits and the payee list.
+//! - Each paid sale (a customer's USDC transfer of `sale_price`) is split by `split_sale`: fixed
+//!   shares to the platform and to a gateway owner, the rest stays. The contract counts how much of
+//!   its balance is not yet split (`unsplit`), so the operator can split only money that came in.
 //! - Funds are locked in a Trustless Work single-release escrow whose approver, release signer and
 //!   service provider are this contract and whose receiver is the splitter. The contract calls the
 //!   escrow directly.
@@ -41,6 +44,7 @@ pub enum Error {
     NotExpiredYet = 13,
     ProofNotSupported = 14,
     InvalidConfig = 15,
+    NothingToSplit = 16,
 }
 
 #[contracttype]
@@ -60,6 +64,14 @@ pub struct Config {
     pub daily_limit: i128,
     /// Seconds after which an unconfirmed order may be expired.
     pub order_timeout: u64,
+    /// Price of one sale; `split_sale` accounts for one sale of this amount.
+    pub sale_price: i128,
+    /// Receives `sale_platform_bps` of each sale.
+    pub platform: Address,
+    /// Receives the gateway share of a sale when no gateway owner is given.
+    pub fund: Address,
+    pub sale_platform_bps: u32,
+    pub sale_gateway_bps: u32,
 }
 
 #[contracttype]
@@ -102,6 +114,8 @@ enum DataKey {
     Payee(u32),
     Order(u32),
     Spent(u64),
+    /// Part of the balance that is not sale income waiting to be split (orders, deposits, kept shares).
+    Book,
 }
 
 #[contractevent(topics = ["order_placed"])]
@@ -126,6 +140,16 @@ pub struct OrderReleased {
     #[topic]
     pub order_ref: u32,
     pub received_by_splitter: i128,
+}
+
+#[contractevent(topics = ["sale_split"])]
+pub struct SaleSplit {
+    pub platform_share: i128,
+    #[topic]
+    pub gateway_owner: Address,
+    pub gateway_share: i128,
+    /// Sale income still waiting to be split.
+    pub unsplit: i128,
 }
 
 #[contractevent(topics = ["order_expired"])]
@@ -157,10 +181,34 @@ fn config(env: &Env) -> Config {
 }
 
 fn validate(cfg: &Config) -> Result<(), Error> {
-    if cfg.per_order_limit <= 0 || cfg.daily_limit < cfg.per_order_limit || cfg.platform_fee_bps > 10_000 {
+    if cfg.per_order_limit <= 0
+        || cfg.daily_limit < cfg.per_order_limit
+        || cfg.platform_fee_bps > 10_000
+        || cfg.sale_price <= 0
+        || cfg.sale_platform_bps + cfg.sale_gateway_bps > 10_000
+    {
         return Err(Error::InvalidConfig);
     }
     Ok(())
+}
+
+fn book(env: &Env) -> i128 {
+    env.storage().instance().get(&DataKey::Book).unwrap_or(0)
+}
+
+fn set_book(env: &Env, value: i128) {
+    env.storage().instance().set(&DataKey::Book, &value.max(0));
+}
+
+/// Money that left the wallet through the contract: it was not sale income waiting to be split
+/// (if it was, the unsplit amount shrinks with the balance).
+fn book_out(env: &Env, amount: i128) {
+    set_book(env, book(env) - amount);
+}
+
+fn unsplit(env: &Env, cfg: &Config) -> i128 {
+    let balance = token::TokenClient::new(env, &cfg.token).balance(&env.current_contract_address());
+    (balance - book(env)).max(0)
 }
 
 fn bump_instance(env: &Env) {
@@ -307,6 +355,7 @@ impl MachineWallet {
             }),
         ]);
         esc.fund_escrow(&me, &e, &amount);
+        book_out(&env, amount);
 
         let spent_key = DataKey::Spent(day);
         env.storage().temporary().set(&spent_key, &(spent + amount));
@@ -409,13 +458,62 @@ impl MachineWallet {
             return Err(Error::NotExpiredYet);
         }
         tw::Client::new(&env, &order.escrow).dispute_escrow(&env.current_contract_address());
+        // The dispute resolver returns the amount to this wallet: it is not sale income.
+        set_book(&env, book(&env) + order.amount);
         order.status = OrderStatus::Expired;
         save_order(&env, order_ref, &order);
         OrderExpired { order_ref }.publish(&env);
         Ok(())
     }
 
+    // ---------------------------------------------------------------- sales
+
+    /// Splits one paid sale: `sale_platform_bps` of `sale_price` to the platform and
+    /// `sale_gateway_bps` to `gateway_owner` (the fund when `None`); the rest stays. Only the operator
+    /// may call it, and only while at least one sale price of incoming money is not yet split.
+    pub fn split_sale(env: Env, gateway_owner: Option<Address>) -> Result<i128, Error> {
+        let cfg = config(&env);
+        cfg.operator.require_auth();
+        if unsplit(&env, &cfg) < cfg.sale_price {
+            return Err(Error::NothingToSplit);
+        }
+        let platform_share = cfg.sale_price * cfg.sale_platform_bps as i128 / 10_000;
+        let gateway_share = cfg.sale_price * cfg.sale_gateway_bps as i128 / 10_000;
+        let gateway_owner = gateway_owner.unwrap_or(cfg.fund.clone());
+        let me = env.current_contract_address();
+        let tok = token::TokenClient::new(&env, &cfg.token);
+        if platform_share > 0 {
+            tok.transfer(&me, &cfg.platform, &platform_share);
+        }
+        if gateway_share > 0 {
+            tok.transfer(&me, &gateway_owner, &gateway_share);
+        }
+        // The rest of the sale stays and is no longer waiting to be split.
+        set_book(&env, book(&env) + cfg.sale_price - platform_share - gateway_share);
+        bump_instance(&env);
+        let left = unsplit(&env, &cfg);
+        SaleSplit { platform_share, gateway_owner, gateway_share, unsplit: left }.publish(&env);
+        Ok(left)
+    }
+
     // ---------------------------------------------------------------- owner
+
+    /// Marks `amount` of the unsplit balance as a deposit (for example the owner's top-up), not a sale.
+    pub fn record_deposit(env: Env, amount: i128) -> Result<(), Error> {
+        let cfg = config(&env);
+        cfg.admin.require_auth();
+        if amount <= 0 || amount > unsplit(&env, &cfg) {
+            return Err(Error::AmountNotPositive);
+        }
+        set_book(&env, book(&env) + amount);
+        Ok(())
+    }
+
+    /// Replaces the contract code; the address, balance and storage stay.
+    pub fn upgrade(env: Env, wasm_hash: BytesN<32>) {
+        config(&env).admin.require_auth();
+        env.deployer().update_current_contract_wasm(wasm_hash);
+    }
 
     pub fn update_config(env: Env, new_config: Config) -> Result<(), Error> {
         config(&env).admin.require_auth();
@@ -449,6 +547,7 @@ impl MachineWallet {
         let cfg = config(&env);
         cfg.admin.require_auth();
         token::TokenClient::new(&env, &cfg.token).transfer(&env.current_contract_address(), &to, &amount);
+        book_out(&env, amount);
     }
 
     // ---------------------------------------------------------------- views
@@ -467,6 +566,11 @@ impl MachineWallet {
 
     pub fn order(env: Env, order_ref: u32) -> Option<Order> {
         env.storage().persistent().get(&DataKey::Order(order_ref))
+    }
+
+    /// Sale income not yet split.
+    pub fn unsplit(env: Env) -> i128 {
+        unsplit(&env, &config(&env))
     }
 
     pub fn spent_today(env: Env) -> i128 {

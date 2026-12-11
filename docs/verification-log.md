@@ -176,3 +176,16 @@ State recorded at Emre's request; everything below starts from here. Code: commi
 - Card B: supplier 1, joined, no orders. Card C: not connected.
 - TTN downlink queues of card-a and card-b: empty.
 - Snapshots kept on the server (not in the repository): the server env and the database at this point.
+
+## 2026-12-11 — Sale 1, then every sale split by the contract (D-008)
+
+- Sale 1: Emre paid 2 USDC from Freighter to the machine wallet (tx `91d030e8…e683`). The server saw it, sent the
+  sale request; Card A recorded sale 1 (coffee 20 → 19). Not split (before D-008).
+- New machine wallet `CDIXKBBCQPOJMB7GLGPBAL5TMQUTDDMLWZRBPFFVYWFS3CDVHK4P62GG` with `split_sale` (operator; fixed
+  2 USDC price, 3 % platform, 2 % gateway owner or fund), `record_deposit`, `unsplit` and `upgrade`. Deployed with
+  `tools/setup-testnet` (`npm run deploy`, no top-up). Same payees; Card A's SE050 key set with `set_device`
+  (device 160). Splitter: new wallet allowed, old wallet `CBOYY2R5…L2KU` no longer allowed.
+- Card A reflashed: QR "Pay 2 USDC to CDIXKBBC…62GG" shown in `status`. Sales count 1 and stock kept.
+- Server: calls `split_sale` after each sale request (no owner key on the server); the `sale_splits` table of the
+  first, `withdraw`-based version was empty and was recreated.
+- The old wallet still holds 22 USDC; moving it needs Emre's approval.

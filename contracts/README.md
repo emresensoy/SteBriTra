@@ -57,7 +57,7 @@ The machine wallet starts with a simulator card key. `tools/provision-card` repl
 | Item | Address |
 |---|---|
 | splitter | `CARDPHTUZRKI3IC6IB424C5DBN6XGYUFOAGBBLN2GCS4KUOG6OSXX7AU` |
-| machine-wallet | `CBOYY2R57PSE7AM7XH4SS2LHRUSEBET6KU35KR3QUNPUYS4NQM72L2KU` |
+| machine-wallet | `CDIXKBBCQPOJMB7GLGPBAL5TMQUTDDMLWZRBPFFVYWFS3CDVHK4P62GG` |
 | USDC (SAC) | `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA` |
 | Trustless Work fee address | `GA6KH5VWPCHBOEF63X57SPX6T4H366YFFKKGCVDBTXT2N7JVL6PJCK7G` |
 
@@ -66,4 +66,6 @@ supplier payee is `GCO3AG6LWZSHIGYBPYBENVLTKYGP36BVT5WILGD7COFANGI4LHTZPTLG`.
 
 These contracts and all project accounts were replaced on 2026-12-11 with new, empty ones (the earlier machine wallet
 was `CAATQQ4AQXH2HUGSM3LHXDKE5EXFWGFIDLSU4X6TOXHVVPAUYS4KLP56`). The new machine wallet was deployed without the
-60 USDC top-up and funded by hand.
+60 USDC top-up and funded by hand. On the same day the machine wallet was deployed again with `split_sale`,
+`record_deposit` and `upgrade` (D-008); the replaced one is `CBOYY2R57PSE7AM7XH4SS2LHRUSEBET6KU35KR3QUNPUYS4NQM72L2KU`. From now on the owner can
+change the code with `upgrade` and the address stays.

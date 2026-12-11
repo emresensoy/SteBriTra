@@ -70,21 +70,18 @@ CREATE TABLE IF NOT EXISTS paid_sales (
   updated_at      INTEGER NOT NULL
 );
 
--- Shares of each paid sale, paid out of the machine wallet after the sale (D-008).
+-- Split of each paid sale: one machine wallet split_sale call per sale (D-008).
 CREATE TABLE IF NOT EXISTS sale_splits (
   id              INTEGER PRIMARY KEY AUTOINCREMENT,
-  sale_id         INTEGER NOT NULL REFERENCES paid_sales(id),
-  receiver        TEXT NOT NULL,
-  address         TEXT NOT NULL,
+  sale_id         INTEGER NOT NULL UNIQUE REFERENCES paid_sales(id),
   gateway_id      TEXT,
-  amount_stroops  TEXT NOT NULL,
+  gateway_owner   TEXT,
   state           TEXT NOT NULL,
   tx_hash         TEXT,
   error           TEXT,
   attempts        INTEGER NOT NULL DEFAULT 0,
   created_at      INTEGER NOT NULL,
-  updated_at      INTEGER NOT NULL,
-  UNIQUE (sale_id, receiver)
+  updated_at      INTEGER NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS payouts (

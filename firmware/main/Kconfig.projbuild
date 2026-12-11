@@ -39,7 +39,7 @@ config STEBRITRA_TFT_Y_OFFSET
 
 config STEBRITRA_PAY_ADDRESS
     string "Machine wallet address shown as a QR code"
-    default "CBOYY2R57PSE7AM7XH4SS2LHRUSEBET6KU35KR3QUNPUYS4NQM72L2KU"
+    default "CDIXKBBCQPOJMB7GLGPBAL5TMQUTDDMLWZRBPFFVYWFS3CDVHK4P62GG"
     help
         The machine wallet contract on Stellar testnet. Customers scan it with their wallet and pay the price
         in USDC; the server turns each payment of exactly the price into a sale request.

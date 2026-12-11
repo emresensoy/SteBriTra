@@ -43,7 +43,7 @@ test("a refused downlink is retried", async () => {
 });
 
 function splitSetup(gateway: { creditedGateway: string | null; owner: string | null } | null, failFirst = 0) {
-  const paid: string[] = [];
+  const calls: Array<string | null> = [];
   let fails = failFirst;
   const s = new PaidSales({
     db: openDb(":memory:"),
@@ -51,36 +51,33 @@ function splitSetup(gateway: { creditedGateway: string | null; owner: string | n
     machineDevice: "card-a",
     log: () => undefined,
     split: {
-      withdraw: async (to, amount) => {
+      splitSale: async (owner) => {
         if (fails-- > 0) throw new Error("rpc down");
-        paid.push(`${to} ${amount}`);
-        return `h${paid.length}`;
+        calls.push(owner);
+        return `h${calls.length}`;
       },
-      platform: "GPLATFORM",
-      fund: "GFUND",
       servingGateway: () => gateway,
     },
   });
-  return { s, paid };
+  return { s, calls };
 }
 
-test("a sale pays 3 % to the platform and 2 % to the serving gateway's owner; the rest stays", async () => {
-  const { s, paid } = splitSetup({ creditedGateway: "gw-one", owner: "GOWNER2" });
+test("each sale is split once, crediting the owner of the gateway that serves Card A", async () => {
+  const { s, calls } = splitSetup({ creditedGateway: "gw-one", owner: "GOWNER2" });
   await s.onPayment({ amount: SALE_PRICE, from: "GA", txHash: "t1" });
-  assert.deepEqual(paid, ["GPLATFORM 600000", "GOWNER2 400000"]); // 0.06 and 0.04 of 2 USDC
-  assert.deepEqual(
-    s.splits(1).map((r) => [r.receiver, r.gateway_id, r.state, r.tx_hash]),
-    [["platform", null, "done", "h1"], ["gateway", "gw-one", "done", "h2"]],
-  );
+  assert.deepEqual(calls, ["GOWNER2"]);
+  const r = s.split(1);
+  assert.deepEqual([r?.gateway_id, r?.state, r?.tx_hash], ["gw-one", "done", "h1"]);
   await s.onPayment({ amount: SALE_PRICE, from: "GA", txHash: "t1" }); // same payment again: nothing new
-  assert.equal(paid.length, 2);
+  assert.equal(calls.length, 1);
 });
 
-test("without a known gateway the gateway share goes to the fund; failed shares are retried", async () => {
-  const { s, paid } = splitSetup(null, 1);
+test("without a known gateway owner the fund gets the share; a failed split is retried", async () => {
+  const { s, calls } = splitSetup({ creditedGateway: "gw-x", owner: null }, 1);
   await s.onPayment({ amount: SALE_PRICE, from: "GA", txHash: "t1" });
-  assert.deepEqual(paid, []);
-  assert.equal(s.splits(1)[0]?.attempts, 1);
+  assert.deepEqual(calls, []);
+  assert.equal(s.split(1)?.attempts, 1);
+  assert.equal(s.split(1)?.gateway_id, null);
   await s.settleSplits();
-  assert.deepEqual(paid, ["GPLATFORM 600000", "GFUND 400000"]);
+  assert.deepEqual(calls, [null]);
 });

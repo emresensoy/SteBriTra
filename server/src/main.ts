@@ -86,19 +86,11 @@ async function main(): Promise<void> {
     downlinks,
     machineDevice: config.ttn.machineDevice,
     log,
-    split: config.stellar.machineOwnerSecret
-      ? {
-          withdraw: (to, amount) =>
-            chain
-              .invokeAs(Keypair.fromSecret(config.stellar.machineOwnerSecret), config.contracts.machineWallet, "withdraw", sc.address(to), sc.i128(amount))
-              .then((r) => r.hash),
-          platform: config.accounts.platform,
-          fund: config.accounts.fund,
-          servingGateway: () => service.machineGateway,
-        }
-      : undefined,
+    split: {
+      splitSale: (gatewayOwner) => chain.invoke(config.contracts.machineWallet, "split_sale", sc.optAddress(gatewayOwner)).then((r) => r.hash),
+      servingGateway: () => service.machineGateway,
+    },
   });
-  if (!config.stellar.machineOwnerSecret) log("MACHINE_OWNER_SECRET not set: sales are not split (D-008)");
   // Customer payments: USDC transfers to the machine wallet, checked every 5 s.
   const payments = new TransferWatcher(chain.server, config.stellar.usdcContractId, config.contracts.machineWallet, (p) => paidSales.onPayment(p));
   let watching = false;

@@ -93,9 +93,13 @@ Split of every sale (2 USDC, D-008), paid right after the sale:
 
 | Receiver | Share | How |
 |---|---|---|
-| Platform | 3 % (0.06 USDC) | Machine wallet `withdraw`, signed by the machine owner |
-| Owner of the gateway that serves Card A | 2 % (0.04 USDC) | Same; the gateway that heard Card A's latest uplink best (TTN sends the sale request through it). Unknown or unregistered: the fund |
+| Platform | 3 % (0.06 USDC) | Machine wallet `split_sale`, fixed in the contract |
+| Owner of the gateway that serves Card A | 2 % (0.04 USDC) | Same call; the gateway that heard Card A's latest uplink best (TTN sends the sale request through it). Unknown or unregistered: the fund |
 | Machine wallet | 95 % (1.90 USDC) | Stays; pays for supplies |
+
+The server calls `split_sale` once per sale as the operator. The contract counts the incoming money that is not yet
+split, so it splits only money that came in, once per sale price. Money the owner sends to the wallet is recorded with
+`record_deposit` and is not split.
 
 Rules for orders: if one gateway carried both packets, it gets both shares. If a gateway is not registered, or its transfer fails (for example, no USDC trustline), its share goes to a fund account.
 
@@ -125,15 +129,14 @@ What the design guarantees:
 
 - Only the card's secure element can create an order or a delivery confirmation. The server cannot invent or replay one: the contract checks the signature and a strictly increasing counter.
 - The card signs only messages it builds itself. It never signs data from the network.
-- The server cannot spend more than the limits or pay anyone but a registered supplier, with one exception in this
-  demo: to pay the per-sale shares, the server holds the machine owner's key and uses the admin `withdraw`, which has
-  no limit. A contract function with fixed sale shares would remove that exception (roadmap).
+- The server cannot spend more than the limits or pay anyone but a registered supplier. Per sale it can pay only the
+  fixed shares (3 % platform, 2 % gateway owner), and only for money that came into the wallet.
 - The server cannot release an escrow before the card has confirmed the delivery.
 
 What you have to trust:
 
 - **Prices.** The server applies the price list and the exchange rate. The limits bound the damage of a wrong price.
-- **Gateway attribution.** The server picks the gateways from TTN metadata. This is not proven on-chain.
+- **Gateway attribution.** The server picks the gateways from TTN metadata (also the gateway owner of a sale's 2 %). This is not proven on-chain.
 - **Dispute resolver.** The server account is the escrow's dispute resolver, so it can return expired orders to the wallet. A Trustless Work dispute resolver can send the escrow to any address.
 - **Escrow code.** The wallet checks the escrow's roles and amount, but it cannot check on-chain that the escrow runs Trustless Work's code.
 - **Delivery proof.** A button press confirms the delivery in this version. A factory-signed NFC tag on the package is on the roadmap.
@@ -156,7 +159,7 @@ What you have to trust:
 
 | Item | Address |
 |---|---|
-| Machine wallet | `CBOYY2R57PSE7AM7XH4SS2LHRUSEBET6KU35KR3QUNPUYS4NQM72L2KU` |
+| Machine wallet | `CDIXKBBCQPOJMB7GLGPBAL5TMQUTDDMLWZRBPFFVYWFS3CDVHK4P62GG` |
 | Splitter | `CARDPHTUZRKI3IC6IB424C5DBN6XGYUFOAGBBLN2GCS4KUOG6OSXX7AU` |
 | USDC (testnet SAC) | `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA` |
 
@@ -170,7 +173,7 @@ the customer's wallet, the Gaian wallet and the Trustless Work fee address.
 
 | Account | Address | Role |
 |---|---|---|
-| Machine wallet | `CBOYY2R57PSE7AM7XH4SS2LHRUSEBET6KU35KR3QUNPUYS4NQM72L2KU` | The coffee machine's own wallet. Receives customer payments and locks supplier orders in escrow from them. Accepts orders and delivery confirmations only when signed by Card A's SE050 key. Limits: 5 USDC per order, 50 USDC per day. |
+| Machine wallet | `CDIXKBBCQPOJMB7GLGPBAL5TMQUTDDMLWZRBPFFVYWFS3CDVHK4P62GG` | The coffee machine's own wallet. Receives customer payments, pays each sale's fixed shares (`split_sale`) and locks supplier orders in escrow from them. Accepts orders and delivery confirmations only when signed by Card A's SE050 key. Limits: 5 USDC per order, 50 USDC per day. |
 | Splitter | `CARDPHTUZRKI3IC6IB424C5DBN6XGYUFOAGBBLN2GCS4KUOG6OSXX7AU` | Splits a released payment between the supplier, the owner of the gateway that carried the order and the owner of the gateway that carried the confirmation. Admin: the platform account. |
 
 **Project accounts** (keys held by the server in this demo)
@@ -253,7 +256,6 @@ After this version (details in [docs/roadmap.md](docs/roadmap.md)):
 
 - Factory-signed NFC tag on each package as delivery proof (`proof` field in `confirm_delivery`).
 - Fystack as the supplier's custody wallet with automatic payout.
-- Less trust in the server: on-chain prices, pinned escrow code, multisig dispute resolver, signed gateway receipts,
-  per-sale shares paid by the contract with fixed percentages instead of the owner's `withdraw`.
+- Less trust in the server: on-chain prices, pinned escrow code, multisig dispute resolver, signed gateway receipts.
 - Customer payments for coffee.
 - Mainnet.

@@ -69,13 +69,6 @@ export class Chain {
     return run;
   }
 
-  /** State-changing call with `signer` as source account and signer (e.g. the wallet admin). */
-  invokeAs<T>(signer: Keypair, contractId: string, method: string, ...args: xdr.ScVal[]): Promise<TxResult<T>> {
-    const run = this.queue.then(() => this.invokeNow<T>(contractId, method, args, signer));
-    this.queue = run.catch(() => undefined);
-    return run;
-  }
-
   /** Signs an externally built transaction as the fee payer and hands it to `submit` (e.g. a third-party API). */
   withSigned<R>(unsignedXdr: string, submit: (signedXdr: string) => Promise<R>): Promise<{ hash: string; result: R }> {
     const run = this.queue.then(async () => {
@@ -88,8 +81,8 @@ export class Chain {
     return run;
   }
 
-  private async invokeNow<T>(contractId: string, method: string, args: xdr.ScVal[], signer = this.feePayer): Promise<TxResult<T>> {
-    const account = await this.server.getAccount(signer.publicKey());
+  private async invokeNow<T>(contractId: string, method: string, args: xdr.ScVal[]): Promise<TxResult<T>> {
+    const account = await this.server.getAccount(this.feePayer.publicKey());
     const built = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: this.passphrase })
       .addOperation(new Contract(contractId).call(method, ...args))
       .setTimeout(60)
@@ -100,7 +93,7 @@ export class Chain {
     } catch (e) {
       throw new ChainError(`${method}: ${conciseError(e)}`);
     }
-    prepared.sign(signer);
+    prepared.sign(this.feePayer);
     const r = await this.send(prepared);
     return { hash: r.hash, value: (r.returnValue ? scValToNative(r.returnValue) : undefined) as T };
   }
