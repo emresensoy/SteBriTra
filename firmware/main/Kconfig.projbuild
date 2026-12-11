@@ -37,12 +37,18 @@ config STEBRITRA_TFT_Y_OFFSET
     range 0 4
     default 1
 
-config STEBRITRA_BUY_URL
-    string "Start of the URL in the machine's QR code"
-    default "HTTPS://STEBRITRA.COM/B/"
+config STEBRITRA_PAY_ADDRESS
+    string "Machine wallet address shown as a QR code"
+    default "CAATQQ4AQXH2HUGSM3LHXDKE5EXFWGFIDLSU4X6TOXHVVPAUYS4KLP56"
     help
-        The QR code holds this text, the device id, "/" and the current sale token (8 hex digits).
-        Upper case only, so the QR code uses the compact alphanumeric mode.
+        The machine wallet contract on Stellar testnet. Customers scan it with their wallet and pay the price
+        in USDC; the server turns each payment of exactly the price into a sale request.
+
+config STEBRITRA_PRICE_TEXT
+    string "Price shown on the display (at most 6 characters)"
+    default "1 USDC"
+    help
+        Must match SALE_PRICE in server/src/sales/payments.ts.
 
 config STEBRITRA_FAST_WINDOW_S
     int "Fast polling after an uplink or downlink (seconds)"

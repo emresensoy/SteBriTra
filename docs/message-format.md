@@ -74,10 +74,10 @@ Downlinks carry no money authority; cards only display them.
 | `0x81` | Order notice (to Card B or C) | order_ref u32, amount u32 (USDC, 7 decimals), n u8, n × (item_id u8, quantity u8) |
 | `0x82` | Payment notice (to Card B or C) | order_ref u32, amount u32 (USDC, 7 decimals) |
 | `0x83` | Acknowledgement (to Card A) | order_ref u32, result u8 (`0` accepted, `1` rejected, `2` released, `3` expired) |
-| `0x84` | Sale request (to Card A) | token u32: the token of the QR code the customer scanned |
+| `0x84` | Sale request (to Card A) | sale_id u32: the server's id of a paid sale |
 
-Sale request: the machine's QR code holds `HTTPS://STEBRITRA.COM/B/<device_id>/<token>` (token as 8 upper-case hex
-digits; upper case keeps the QR code in alphanumeric mode, version 2). The card records one sale only if the token is
-the one on its display, then draws a new random token. Example: `01 84 1A 2B 3C 4D`.
+Sale request: the machine's QR code holds the machine wallet address (alphanumeric mode, version 3). Each payment of
+exactly 1 USDC to it is one sale; the server sends its sale id. The card records one sale per sale id (a repeated id
+is ignored). Example, sale 1: `01 84 00 00 00 01`.
 
 Card A runs Class C, so the server's downlinks reach it within seconds. The supplier cards are Class A.

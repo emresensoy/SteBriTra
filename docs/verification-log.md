@@ -117,3 +117,12 @@ Firmware `firmware/` (ESP-IDF 5.3.1) built on the server, flashed on Card A thro
   0.25 s later. Card A recorded sale 16 and showed a new QR code; the page showed "Paid".
 - Freighter mobile can send USDC to a contract (C...) address.
 
+## 2026-12-11 — Wallet scans the machine's QR code
+
+- Freighter mobile scanner: a SEP-7 `web+stellar:pay` QR code is rejected ("invalid stellar address", with and
+  without memo); a plain contract address (`C...`) is accepted.
+- Card A shows the machine wallet address as a QR code and "Pay 1 USDC". Emre scanned it with Freighter mobile and
+  paid 1 USDC: tx `9794acc65135615951a57a4e95d610d737c685649c4037e09f2bc03a811ce736`. The server recorded paid sale 1
+  (15:06:02.479Z) and sent the sale request 0.22 s later; the card showed "Paid sale" and recorded sale 17.
+- The earlier payment of 1.0050417 USDC was logged as "not a sale" after the change, as intended.
+

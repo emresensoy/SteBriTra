@@ -1,67 +1,43 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { openDb } from "../src/db.ts";
-import { QrSales } from "../src/sales/qr.ts";
+import { PaidSales, SALE_PRICE } from "../src/sales/qr.ts";
 
-function setup(pushOk = true, randoms: number[] = [0.5]) {
-  const pushed: Array<{ dev: string; payload: string }> = [];
+function setup(pushOk = true) {
+  const pushed: string[] = [];
   let ok = pushOk;
-  let i = 0;
-  const q = new QrSales({
+  const s = new PaidSales({
     db: openDb(":memory:"),
-    downlinks: { push: async (dev, payload) => (pushed.push({ dev, payload: payload.toString("hex") }), ok) },
+    downlinks: { push: async (dev, payload) => (pushed.push(`${dev} ${payload.toString("hex")}`), ok) },
     machineDevice: "card-a",
-    registeredDeviceId: async () => 160,
-    destination: "CMACHINE",
-    usdcIssuer: "GISSUER",
-    explorer: "https://x",
     log: () => undefined,
-    random: () => randoms[Math.min(i++, randoms.length - 1)]!,
   });
-  return { q, pushed, setOk: (v: boolean) => (ok = v) };
+  return { s, pushed, setOk: (v: boolean) => (ok = v) };
 }
 
-const sale = <T>(r: T) => (r as { sale: { id: number; amountUsdc: string; state: string } }).sale;
-const status = <T>(r: T) => (r as { status: number }).status;
-
-test("a paid quote sends one sale request to the machine", async () => {
-  const { q, pushed } = setup();
-  const s = sale(await q.quote(160, "1a2b3c4d"));
-  assert.equal(s.amountUsdc, "1.0050000");
-  assert.equal(s.state, "awaiting_payment");
-  assert.equal(pushed.length, 0, "nothing is sent before the payment");
-  await q.onPayment({ amount: 10_050_000n, from: "GPAYER", txHash: "aa" });
-  assert.deepEqual(pushed, [{ dev: "card-a", payload: "01841a2b3c4d" }]);
-  assert.equal(q.get(s.id)!.state, "sent");
-  await q.onPayment({ amount: 10_050_000n, from: "GPAYER", txHash: "aa" }); // same event again
-  assert.equal(pushed.length, 1);
+test("each payment of the price sends one sale request with the sale id", async () => {
+  const { s, pushed } = setup();
+  await s.onPayment({ amount: SALE_PRICE, from: "GA", txHash: "t1" });
+  await s.onPayment({ amount: SALE_PRICE, from: "GB", txHash: "t2" });
+  await s.onPayment({ amount: SALE_PRICE, from: "GA", txHash: "t1" }); // same event seen again
+  assert.deepEqual(pushed, ["card-a 018400000001", "card-a 018400000002"]);
+  assert.deepEqual(s.list().map((r) => r.state), ["sent", "sent"]);
 });
 
-test("one sale per token; amounts are unique among open quotes", async () => {
-  const { q } = setup(true, [0.5, 0.5, 0.25]);
-  const a = sale(await q.quote(160, "1A2B3C4D"));
-  assert.equal(sale(await q.quote(160, "1A2B3C4D")).id, a.id);
-  const b = sale(await q.quote(160, "0000FFFF"));
-  assert.notEqual(b.amountUsdc, a.amountUsdc);
-});
-
-test("wrong amount, invalid input and unknown machine", async () => {
-  const { q, pushed } = setup();
-  sale(await q.quote(160, "1A2B3C4D"));
-  await q.onPayment({ amount: 10_000_000n, from: "G", txHash: "bb" });
+test("other amounts are not sales", async () => {
+  const { s, pushed } = setup();
+  await s.onPayment({ amount: SALE_PRICE + 1n, from: "GA", txHash: "t1" });
+  await s.onPayment({ amount: 100_000_000n, from: "GOPERATOR", txHash: "t2" });
   assert.equal(pushed.length, 0);
-  assert.equal(status(await q.quote(160, "xyz")), 400);
-  assert.equal(status(await q.quote("160", "1A2B3C4D")), 400);
-  assert.equal(status(await q.quote(161, "1A2B3C4D")), 404);
+  assert.equal(s.list().length, 0);
 });
 
 test("a refused downlink is retried", async () => {
-  const { q, pushed, setOk } = setup(false);
-  const s = sale(await q.quote(160, "1A2B3C4D"));
-  await q.onPayment({ amount: 10_050_000n, from: "G", txHash: "cc" });
-  assert.equal(q.get(s.id)!.state, "paid");
+  const { s, pushed, setOk } = setup(false);
+  await s.onPayment({ amount: SALE_PRICE, from: "GA", txHash: "t1" });
+  assert.equal(s.list()[0]!.state, "paid");
   setOk(true);
-  await q.sendPaid();
-  assert.equal(q.get(s.id)!.state, "sent");
+  await s.sendPaid();
+  assert.equal(s.list()[0]!.state, "sent");
   assert.equal(pushed.length, 2);
 });

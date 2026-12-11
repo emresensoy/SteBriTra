@@ -175,3 +175,32 @@ int display_qr(const char *text, int y, int max_height)
     if (esp_qrcode_generate(&cfg, text) != ESP_OK) ESP_LOGW(TAG, "QR code: text too long");
     return s_qr_drawn;
 }
+
+void display_big(int row, const char *text, uint16_t fg, uint16_t bg)
+{
+    if (!s_dev || row < 0 || row + 1 >= DISPLAY_ROWS) return;
+    uint16_t f = (uint16_t)((fg >> 8) | (fg << 8)), b = (uint16_t)((bg >> 8) | (bg << 8));
+    int n = text ? (int)strlen(text) : 0;
+    if (n > BOARD_TFT_WIDTH / (2 * FONT_W)) n = BOARD_TFT_WIDTH / (2 * FONT_W);
+    int x0 = (BOARD_TFT_WIDTH - n * 2 * FONT_W) / 2;
+    spi_device_acquire_bus(s_dev, portMAX_DELAY);
+    for (int half = 0; half < 2; half++) {
+        for (int y = 0; y < FONT_H; y++) {
+            int gy = (half * FONT_H + y) / 2;  // glyph row
+            for (int x = 0; x < BOARD_TFT_WIDTH; x++) {
+                int cx = x - x0, col = cx / (2 * FONT_W), gx = (cx % (2 * FONT_W)) / 2;
+                bool on = false;
+                if (cx >= 0 && col < n) {
+                    char c = text[col];
+                    const uint8_t *g = FONT6X10[(c >= 32 && c <= 126) ? c - 32 : '?' - 32];
+                    on = g[gy] & (1 << (FONT_W - 1 - gx));
+                }
+                s_buf[y * BOARD_TFT_WIDTH + x] = on ? f : b;
+            }
+        }
+        window(0, (row + half) * FONT_H, BOARD_TFT_WIDTH - 1, (row + half) * FONT_H + FONT_H - 1);
+        send(true, s_buf, ROW_PIXELS * 2);
+    }
+    spi_device_release_bus(s_dev);
+}
+

@@ -31,6 +31,9 @@ void display_clear(uint16_t bg);
 // Writes one full row (text cut or padded to 21 characters).
 void display_row(int row, const char *text, uint16_t fg, uint16_t bg);
 
+// Writes text in double size over rows row and row + 1 (at most 10 characters, centred).
+void display_big(int row, const char *text, uint16_t fg, uint16_t bg);
+
 // Draws text as a QR code (low error correction, version 1 to 4) with a white quiet zone of two
 // modules, centred horizontally, starting at pixel row y. The module size is the largest that fits
 // in max_height pixels. Returns the height drawn in pixels, or 0 on failure.

@@ -34,7 +34,7 @@ The machine never holds a private key that can leave the chip. It can only spend
 | Wallet limits, escrow, split | Real, on Stellar testnet |
 | TRY/USD rate | Real value from Reflector mainnet, read by the server (the testnet feed has no TRY) |
 | VND payout | Gaian sandbox with Gaian's test VietQR beneficiary |
-| Coffee sale | Real on testnet: the customer scans the QR code on the machine and pays 1 USDC (test USDC) from a mobile wallet (tested with Freighter) to the machine wallet contract; the sale request reaches the card over LoRaWAN. |
+| Coffee sale | Real on testnet: the customer scans the QR code on the machine with a mobile wallet (tested with Freighter) and pays 1 USDC (test USDC) to the machine wallet contract; the sale request reaches the card over LoRaWAN. |
 | Delivery proof | Button press. An NFC authenticity tag is on the roadmap |
 | Gateway attribution | Reported by the server from TTN metadata; not proven on-chain |
 

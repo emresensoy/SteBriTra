@@ -121,10 +121,13 @@ void roles_downlink(const lorawan_downlink_t *down)
 void roles_class_c(void)
 {
     static lorawan_downlink_t down;
-    if (lorawan_poll_class_c(&down) != 1) return;
-    roles_downlink(&down);
-    idle_led();
-    render();
+    if (lorawan_poll_class_c(&down) == 1) {
+        roles_downlink(&down);
+        idle_led();
+        render();
+    } else if (g_cfg->role == ROLE_MACHINE && machine_tick()) {
+        render();
+    }
 }
 
 void roles_init(const card_config_t *cfg, bool se_ok)

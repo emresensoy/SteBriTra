@@ -31,6 +31,7 @@ void machine_downlink(const proto_downlink_t *d);
 void machine_poll(void);  // sends pending orders; returns after at most one heartbeat
 bool machine_waiting(void);
 void machine_render(void);
+bool machine_tick(void);  // true if the display needs a redraw
 void machine_print(void);
 bool machine_set_counter(uint32_t counter);
 void machine_reset_stock(void);

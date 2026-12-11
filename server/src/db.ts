@@ -60,14 +60,12 @@ CREATE TABLE IF NOT EXISTS confirmations (
   PRIMARY KEY (device_id, counter)
 );
 
-CREATE TABLE IF NOT EXISTS sales (
+CREATE TABLE IF NOT EXISTS paid_sales (
   id              INTEGER PRIMARY KEY AUTOINCREMENT,
-  device_id       INTEGER NOT NULL,
-  token           TEXT NOT NULL UNIQUE,
   amount_stroops  TEXT NOT NULL,
+  payer           TEXT NOT NULL,
+  tx_hash         TEXT NOT NULL UNIQUE,
   state           TEXT NOT NULL,
-  payer           TEXT,
-  tx_hash         TEXT UNIQUE,
   created_at      INTEGER NOT NULL,
   updated_at      INTEGER NOT NULL
 );

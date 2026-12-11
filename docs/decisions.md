@@ -53,3 +53,11 @@ USDC transfer event to it and only then sends the sale request. Sale revenue the
 the same wallet. Emre removed the short-press sale on the same day: the USER button only confirms deliveries; the
 console command `sale` remains for service and tests.
 
+## D-006 (2026-12-11): The wallet scans the machine wallet address; fixed price
+
+Emre wanted the customer to scan the QR code with the wallet itself. Freighter mobile's scanner rejects a SEP-7
+payment request ("invalid stellar address") but accepts a plain contract address. The QR code therefore holds only
+the machine wallet address, and the display shows the price. The amount is fixed at 1 USDC: every payment of exactly
+1 USDC to the machine wallet is one sale. A payment with another amount is not a sale and stays in the machine wallet.
+The quote page of D-005 is no longer used.
+

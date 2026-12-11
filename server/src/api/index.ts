@@ -10,7 +10,7 @@ import type { GatewayRegistry } from "../gateway-registry/index.ts";
 import type { OrderService } from "../orders/service.ts";
 import { supplierShare } from "../orders/service.ts";
 import type { OrderRow, OrderStore } from "../orders/store.ts";
-import type { QrSales } from "../sales/qr.ts";
+import type { PaidSales } from "../sales/qr.ts";
 import type { WalletPort } from "../orders/wallet.ts";
 import { CATALOG, formatUsdc, SUPPLIER_NAMES, type Rate } from "../pricing/index.ts";
 import { parseUplink, SIMULATED_HEADER, webhookAuthorized } from "../ttn/index.ts";
@@ -20,7 +20,7 @@ export interface ApiDeps {
   store: OrderStore;
   registry: GatewayRegistry;
   service: OrderService;
-  qrSales: QrSales;
+  paidSales: PaidSales;
   wallet: WalletPort;
   rate: { peek(): Rate | undefined };
   webhookSecret: string;
@@ -160,26 +160,10 @@ export async function buildApi(d: ApiDeps): Promise<FastifyInstance> {
     return d.service.payoutCoffeeSupplier();
   });
 
-  // ---- QR sales at the machine (customer pays from a wallet)
-  // The card's QR code holds HTTPS://STEBRITRA.COM/B/<device id>/<token> (upper case: compact QR).
-  app.get("/B/:device/:token", async (req, reply) => {
-    const { device, token } = req.params as { device: string; token: string };
-    if (!/^\d{1,10}$/.test(device) || !/^[0-9A-Fa-f]{8}$/.test(token)) return reply.code(404).send({ error: "not found" });
-    return reply.redirect(`/buy/?m=${device}&t=${token.toUpperCase()}`, 302);
-  });
-
-  app.post("/api/sales", async (req, reply) => {
-    const { deviceId, token } = (req.body ?? {}) as { deviceId?: unknown; token?: unknown };
-    const r = await d.qrSales.quote(deviceId, token);
-    if (!r.ok) return reply.code(r.status).send({ error: r.error });
-    return r.sale;
-  });
-
-  app.get("/api/sales/:id", async (req, reply) => {
-    const s = d.qrSales.get(Number((req.params as { id: string }).id));
-    if (!s) return reply.code(404).send({ error: "not found" });
-    return d.qrSales.view(s);
-  });
+  // ---- paid sales (customer payments to the machine wallet)
+  app.get("/api/sales", async () => ({
+    sales: d.paidSales.list().map((r) => ({ id: r.id, state: r.state, amountUsdc: formatUsdc(BigInt(r.amount_stroops)), payer: r.payer, at: r.created_at, txHash: r.tx_hash, txUrl: tx(d.explorer, r.tx_hash) })),
+  }));
 
   // ---- gateways
   app.get("/api/gateways", async () => {

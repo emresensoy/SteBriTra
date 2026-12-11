@@ -21,7 +21,7 @@ void roles_sale(void);
 // Joins if needed, then sends pending messages or a heartbeat (lets Class A downlinks in).
 void roles_poll(void);
 
-// Class C: handles a downlink that arrived between uplinks. Call often (it only checks a flag).
+// Class C: handles a downlink that arrived between uplinks; also screen timers. Call often.
 void roles_class_c(void);
 
 // Milliseconds until roles_poll() should run again.

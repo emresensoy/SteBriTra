@@ -80,7 +80,7 @@ SteBriTra/
 │   │   ├── custody/           Custody interface with one backend: fystack
 │   │   ├── offramp/           Off-ramp interface with two backends: gaian, mock
 │   │   ├── orders/            Order state machine and persistence
-│   │   ├── sales/             QR sales: quote, payment watcher, sale request to Card A
+│   │   ├── sales/             Paid sales: USDC payment watcher, sale request to Card A
 │   │   ├── api/               HTTP API for the web app
 │   │   └── config/            Environment loading and validation
 │   ├── test/
@@ -106,7 +106,6 @@ SteBriTra/
 ├── web/                       stebritra.com
 │   ├── live/                  Public live view: orders, escrow state, payouts, explorer links
 │   ├── supplier/              Supplier panel: orders, balance, payout to VND
-│   ├── buy/                   Customer page behind the machine's QR code
 │   └── gateways/              Gateway registration: gateway_id and owner address
 │
 ├── tools/
@@ -176,11 +175,11 @@ Used only if Trustless Work cannot accept a contract address as funder or receiv
 - **offramp**: one interface, two backends (Gaian sandbox, mock). Quote is requested only after the escrow is released, because a quote is short-lived.
 - **orders**: state machine (section 8) and storage.
 - **api**: read endpoints for the live view; supplier actions; QR sale requests.
-- **sales**: QR sales. Checks the device id against the wallet contract and gives one quote per token: 1 USDC plus up to 0.0099999 USDC that makes the amount unique among open quotes (valid 30 min). Watches USDC transfer events to the machine wallet contract on Soroban RPC; a payment with the exact amount of an open quote marks it paid, and the server sends the sale request downlink to Card A. The amount is the payment reference because mobile wallets cannot always add a memo to a payment to a contract address. Other payments to the machine wallet are logged and ignored.
+- **sales**: paid sales. Watches USDC transfer events to the machine wallet contract on Soroban RPC. Every payment of exactly the price (1 USDC) is one sale: stored once per transaction, then a sale request downlink with the sale id goes to Card A (retried if TTN refuses it). Other amounts, for example an operator top-up, are logged and are not sales.
 
 ### 5.5 firmware
 
-- Role **machine**: a sale comes from a paid QR code. The USER button only confirms deliveries (long press); a short press does nothing. The display shows a QR code with the device id and a random one-time token. The customer's phone opens `web/buy`; the server sends the token to the card in a sale request downlink. The card records one sale only if the token is the one on its display, then shows a new token. Card A runs LoRaWAN Class C (receiver always on, mains powered), so the request arrives within seconds.
+- Role **machine**: a sale comes from a paid QR code. The USER button only confirms deliveries (long press); a short press does nothing. The display shows the machine wallet address as a QR code and the price (1 USDC). The customer scans it with a wallet (tested: Freighter mobile) and pays 1 USDC on Stellar testnet. The server sees the payment and sends a sale request downlink; the card records one sale per sale id and shows the stock for 10 s. Card A runs LoRaWAN Class C (receiver always on, mains powered), so the request arrives within seconds.
 - Each sale reduces stock. When stock reaches a threshold, the card signs and sends an order. Long press on USER (3 s) confirms delivery for the open orders, signs and sends the confirmation, and refills the stock counters.
 - Role **supplier**: shows incoming orders and received payments. Sends nothing that moves money.
 - The card signs only messages that it builds itself. It never signs data received from the network. A sale request can cause one sale and nothing else: orders are still built from the card's own stock and limited by the wallet contract.
@@ -189,7 +188,6 @@ Used only if Trustless Work cannot accept a contract address as funder or receiv
 ### 5.6 web
 
 - **live**: public, read-only. Shows each order from request to payout with explorer links.
-- **buy**: customer page behind the QR code (`/B/<device id>/<token>` redirects to it). Shows the amount and the machine wallet address to pay from a wallet, then follows the sale until the machine has it.
 - **supplier**: balance, orders, "pay out to VND" action.
 - **gateways**: registration form and commission history per gateway.
 
@@ -258,7 +256,7 @@ Details are fixed in `docs/message-format.md`. Outline:
 | Order notice | Downlink to Card B or C | order reference, items, amount | No |
 | Payment notice | Downlink to Card B or C | order reference, amount | No |
 | Acknowledgement | Downlink to Card A | order reference, result code | No |
-| Sale request | Downlink to Card A | token from the QR code | No |
+| Sale request | Downlink to Card A | sale id of a paid sale | No |
 
 Constraints:
 
@@ -310,7 +308,7 @@ Secrets are stored only in `.env` on the server. They are never committed and ne
 | Wallet limits, escrow, split | Real, on testnet |
 | TRY/USD rate | Real value from Reflector mainnet, read by the server; the testnet feed has no TRY |
 | VND payout | Gaian sandbox with Gaian's test VietQR beneficiary |
-| Coffee sale | Real on testnet: the customer scans the QR code on the machine and pays 1 USDC (test USDC) from a mobile wallet (tested with Freighter) to the machine wallet contract; the sale request reaches the card over LoRaWAN. |
+| Coffee sale | Real on testnet: the customer scans the QR code on the machine with a mobile wallet (tested with Freighter) and pays 1 USDC (test USDC) to the machine wallet contract; the sale request reaches the card over LoRaWAN. |
 | Delivery proof | Button press; NFC authenticity tag is on the roadmap |
 | Gateway attribution | Reported by the server from TTN metadata; not proven on-chain |
 

@@ -19,10 +19,10 @@ TypeScript code; the rest syntax-checked against stub headers). Not yet built wi
 
 **Machine (Card A)**
 
-- The display shows a QR code (`HTTPS://STEBRITRA.COM/B/<device id>/<token>`, random one-time token) above a
-  stock summary. A customer scans it and presses Buy on `stebritra.com/buy`; the server sends the token back in a
-  sale request downlink (`0x84`). The card records one sale if the token is the one on its display, then shows a
-  new QR code. The server sends the request only after the customer paid (1 USDC to the machine wallet). `status` on the console prints the current QR text.
+- The display shows the machine wallet address as a QR code and "Pay 1 USDC" (menuconfig: `STEBRITRA_PAY_ADDRESS`,
+  `STEBRITRA_PRICE_TEXT`). A customer scans it with a wallet and pays 1 USDC on Stellar testnet. The server sees
+  the payment and sends a sale request downlink (`0x84`, sale id); the card records one sale per sale id and shows
+  the stock for 10 s, then the QR code again. `status` on the console prints the address and price.
 - Card A runs LoRaWAN Class C (receiver always on), so a sale request or an acknowledgement arrives within
   seconds. The TTN device needs "supports Class C"; after changing it, run `rejoin` once.
 - A short press on USER does nothing. The console command `sale` records a sale without payment (service and
