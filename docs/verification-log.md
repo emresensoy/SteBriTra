@@ -155,3 +155,6 @@ Firmware `firmware/` (ESP-IDF 5.3.1) built on the server, flashed on Card A thro
 - Card A's SE050 key (read from the old wallet's `device`) registered with `set_device` (device 160, counter 0).
   Card A's QR address changes with `STEBRITRA_PAY_ADDRESS`; Card A must be reflashed.
 - Unchanged (not ours): the Trustless Work fee address, the USDC issuer and the Gaian side.
+- Follow-up: the gateway registry (`GATEWAY_REGISTRY_SEED` and the `gateways` table) still named the old gateway
+  owners; corrected to the new accounts before any new order. The server database's orders, order events,
+  confirmations, paid sales and payouts were cleared (backup kept on the server); the gateway registry was kept.
