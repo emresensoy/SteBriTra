@@ -208,7 +208,7 @@ bool machine_waiting(void)
 
 void machine_render(void)
 {
-    char line[48];
+    char line[80];
     snprintf(line, sizeof(line), "Sales %-4lu  Msg #%lu", (unsigned long)s.sales, (unsigned long)s.counter);
     display_row(2, line, COLOR_WHITE, COLOR_BLACK);
     display_row(3, "Stock", COLOR_CYAN, COLOR_BLACK);
