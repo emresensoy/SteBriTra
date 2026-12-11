@@ -40,3 +40,6 @@ firmware/dependencies.lock
 # Simulator state and server data
 tools/simulate/.state.json
 server/data/
+
+# Film pipeline output (tools/film/build.py)
+tools/film/out/

@@ -422,6 +422,17 @@ body += `</table>
 if (ordered.length === 0) body += `<p>No transactions since the starting point yet.</p>`;
 
 const stepDelta: Array<Map<string, bigint>> = [];
+// Machine-readable copy of the steps (docs/ledger/steps.json): used by the plain explainer and the film.
+interface StepJson {
+  n: number;
+  title: string;
+  text: string;
+  time: string;
+  ledger: number;
+  hash: string;
+  changes: Array<{ account: string; name: string; before: string | null; change: string; after: string | null }>;
+}
+const stepsJson: StepJson[] = [];
 ordered.forEach((s, i) => {
   const tx = s.tx!;
   const delta = new Map<string, bigint>();
@@ -442,6 +453,9 @@ ordered.forEach((s, i) => {
       const before = get(a);
       const after = before + d;
       balance.set(a, after);
+      const trackedJ = !sharedSet.has(a) && (accounts.has(a) || escrowOrder.has(a) || a in baseline.usdc);
+      if (!stepsJson[i]) stepsJson[i] = { n: i + 1, title: s.title, text: s.text, time: tx.time, ledger: tx.ledger, hash: tx.hash, changes: [] };
+      stepsJson[i].changes.push({ account: a, name: nameOf(a), before: trackedJ ? usdc(before) : null, change: signed(d), after: trackedJ ? usdc(after) : null });
       const through = d === 0n && moved.has(a) ? ` (received and passed on ${usdc(moved.get(a)!)})` : "";
       // Customers' wallets are not tracked from the starting point: show only the change.
       const tracked = !sharedSet.has(a) && (accounts.has(a) || escrowOrder.has(a) || a in baseline.usdc);
@@ -453,7 +467,12 @@ ordered.forEach((s, i) => {
     body += `<p class="transfers">No USDC moved in this step.</p>`;
   }
   body += `<p class="fee">Network fee: ${usdc(BigInt(tx.fee))} XLM, paid by ${esc(nameOf(tx.feeAccount))}.</p></div>`;
+  stepsJson[i] ??= { n: i + 1, title: s.title, text: s.text, time: tx.time, ledger: tx.ledger, hash: tx.hash, changes: [] };
 });
+fs.writeFileSync(
+  path.join(process.env.OUT_DIR ?? ledgerDir, "steps.json"),
+  JSON.stringify({ baseline: { label: baseline.label, time: baseline.time, usdc: baseline.usdc }, names: Object.fromEntries([...balance.keys()].map((a) => [a, nameOf(a)])), steps: stepsJson }, null, 2) + "\n",
+);
 
 body += `<h2>5. Summary</h2>
 <table><tr><th>Account</th><th class="num">${esc(baseline.label)}</th><th class="num">Now</th><th class="num">Change</th><th>On-chain check</th></tr>`;
