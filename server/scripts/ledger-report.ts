@@ -17,7 +17,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
-import { Address, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { Address, Asset, Networks, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, "../..");
@@ -88,6 +88,7 @@ named("SERVICE_PROVIDER_ADDRESS", "Service supplier", "Supplier in Türkiye (Car
 named("PAYOUT_ACCOUNT_ADDRESS", "Payout account", "Sends USDC to Gaian, which pays the coffee supplier in VND.");
 named("FYSTACK_SUPPLIER_ADDRESS", "Coffee supplier", "Coffee supplier in Vietnam (Card B): Fystack custody wallet.");
 named("TW_FEE_ADDRESS", "Trustless Work", "Trustless Work's fee address. Receives the 0.3 % protocol fee of every release.");
+named("GAIAN_USER_WALLET", "Gaian wallet", "Gaian's sandbox wallet. Receives the USDC of the coffee supplier's payout and pays the supplier in VND.");
 
 // Steps done by hand (not in the server's database) and names of accounts no longer in the env file.
 interface Manual {
@@ -129,8 +130,8 @@ if (process.argv.includes("--zero-day")) {
   console.log(`new baseline ${baseline.label} at ledger ${baseline.ledger}; previous kept as zero-day-${n}.json`);
 }
 
-/** Trustless Work's fee address receives fees from every Trustless Work user: only its change is shown. */
-const shared = env.get("TW_FEE_ADDRESS") ?? "";
+/** Addresses that also move money outside this demo (Trustless Work's fee address, Gaian's wallet): only their change is shown. */
+const sharedSet = new Set([env.get("TW_FEE_ADDRESS") ?? "", env.get("GAIAN_USER_WALLET") ?? ""].filter(Boolean));
 
 const escrowOrder = new Map<string, number>(); // escrow contract -> order ref
 for (const r of db
@@ -342,17 +343,25 @@ const balance = new Map<string, bigint>();
 for (const [a, v] of Object.entries(baseline.usdc)) balance.set(a, BigInt(Math.round(Number(v) * 1e7)));
 const get = (a: string): bigint => balance.get(a) ?? 0n;
 
-async function liveUsdc(a: string): Promise<bigint> {
+const xlmContract = Asset.native().contractId(Networks.TESTNET);
+
+function liveUsdc(a: string): Promise<bigint> {
+  return liveBalance(a, "USDC");
+}
+
+async function liveBalance(a: string, asset: "USDC" | "XLM"): Promise<bigint> {
   if (a.startsWith("G")) {
     const r = await fetch(`${HORIZON}/accounts/${a}`);
     if (!r.ok) return 0n;
-    const j = (await r.json()) as { balances: Array<{ asset_code?: string; asset_issuer?: string; balance: string }> };
-    const b = j.balances.find((x) => x.asset_code === "USDC" && x.asset_issuer === env.get("USDC_ISSUER"));
+    const j = (await r.json()) as { balances: Array<{ asset_type: string; asset_code?: string; asset_issuer?: string; balance: string }> };
+    const b = j.balances.find((x) =>
+      asset === "XLM" ? x.asset_type === "native" : x.asset_code === "USDC" && x.asset_issuer === env.get("USDC_ISSUER"),
+    );
     return b ? BigInt(Math.round(Number(b.balance) * 1e7)) : 0n;
   }
   try {
     const e = await server.getContractData(
-      usdcContract,
+      asset === "XLM" ? xlmContract : usdcContract,
       xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Balance"), new Address(a).toScVal()]),
       rpc.Durability.Persistent,
     );
@@ -401,9 +410,11 @@ body += `</table>
 <h2>4. Steps</h2>`;
 if (ordered.length === 0) body += `<p>No transactions since the starting point yet.</p>`;
 
+const stepDelta: Array<Map<string, bigint>> = [];
 ordered.forEach((s, i) => {
   const tx = s.tx!;
   const delta = new Map<string, bigint>();
+  stepDelta.push(delta);
   const moved = new Map<string, bigint>();
   for (const t of tx.transfers) {
     const v = BigInt(t.amount);
@@ -422,7 +433,7 @@ ordered.forEach((s, i) => {
       balance.set(a, after);
       const through = d === 0n && moved.has(a) ? ` (received and passed on ${usdc(moved.get(a)!)})` : "";
       // Customers' wallets are not tracked from the starting point: show only the change.
-      const tracked = a !== shared && (accounts.has(a) || escrowOrder.has(a) || a in baseline.usdc);
+      const tracked = !sharedSet.has(a) && (accounts.has(a) || escrowOrder.has(a) || a in baseline.usdc);
       body += `<tr><td>${esc(nameOf(a))}${through}</td><td class="num">${tracked ? usdc(before) : "–"}</td><td class="num ${d > 0n ? "pos" : d < 0n ? "neg" : ""}">${signed(d)}</td><td class="num">${tracked ? usdc(after) : "–"}</td></tr>`;
     }
     body += `</table>`;
@@ -442,8 +453,8 @@ for (const a of shown) {
   if (!accounts.has(a) && !escrowOrder.has(a)) continue; // customers: their other activity is not tracked
   const start = BigInt(Math.round(Number(baseline.usdc[a] ?? "0") * 1e7));
   const now = get(a);
-  if (a === shared) {
-    body += `<tr><td>${esc(nameOf(a))}</td><td class="num">–</td><td class="num">–</td><td class="num">${signed(now - start)}</td><td>not checked: shared by every Trustless Work user</td></tr>`;
+  if (sharedSet.has(a)) {
+    body += `<tr><td>${esc(nameOf(a))}</td><td class="num">–</td><td class="num">–</td><td class="num">${signed(now - start)}</td><td>not checked: also used outside this demo</td></tr>`;
     continue;
   }
   const live = await liveUsdc(a);
@@ -455,6 +466,39 @@ body += `</table>
 <p>"On-chain check" compares the balance computed from the steps with the balance on Stellar testnet now.${mismatches ? " A difference means a transfer that this report does not track (for example a direct transfer to that account)." : ""}</p>
 <p class="note">Sales recorded on Card A's console for a short demo have no payment and do not appear here.</p>`;
 
+// ------------------------------------------------------------------ matrix: every account, every step
+
+const short7 = (v: bigint): string => {
+  if (v === 0n) return "0";
+  const t = usdc(v < 0n ? -v : v).replace(/\.?0+$/, "");
+  return `${v < 0n ? "−" : "+"}${t}`;
+};
+const rows: string[] = [...accounts.keys()];
+for (const d of stepDelta) for (const a of d.keys()) if (!rows.includes(a)) rows.push(a);
+const liveNow = new Map<string, { xlm: bigint; usdc: bigint }>();
+for (const a of rows) {
+  liveNow.set(a, escrowOrder.has(a) && !stepDelta.some((d) => d.has(a)) ? { xlm: 0n, usdc: 0n } : { xlm: await liveBalance(a, "XLM"), usdc: await liveBalance(a, "USDC") });
+}
+const PER_TABLE = 10;
+body += `<div class="wide"><h2>6. Every account, step by step</h2>
+<p>XLM and USDC: balances on Stellar testnet now. Numbered columns: the USDC change of that step (section 4). Network
+fees are paid in XLM and are listed with each step.</p>`;
+if (stepDelta.length === 0) body += `<p>No steps yet.</p>`;
+for (let from = 0; from < Math.max(stepDelta.length, 1) && stepDelta.length > 0; from += PER_TABLE) {
+  const cols = stepDelta.slice(from, from + PER_TABLE);
+  body += `<table class="matrix"><tr><th>Account</th><th class="num">XLM</th><th class="num">USDC</th>${cols.map((_, k) => `<th class="num">${from + k + 1}</th>`).join("")}</tr>`;
+  for (const a of rows) {
+    const live = liveNow.get(a)!;
+    const cells = cols.map((d) => {
+      const v = d.get(a) ?? 0n;
+      return `<td class="num ${v > 0n ? "pos" : v < 0n ? "neg" : "zero"}">${short7(v)}</td>`;
+    });
+    body += `<tr><td>${esc(nameOf(a))}</td><td class="num">${usdc(live.xlm)}</td><td class="num">${usdc(live.usdc)}</td>${cells.join("")}</tr>`;
+  }
+  body += `</table>`;
+}
+body += `</div>`;
+
 const html = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>SteBriTra money flow</title><style>
 @page { size: A4; margin: 16mm 14mm; }
 body { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 10pt; color: #1b1f24; line-height: 1.4; }
@@ -463,6 +507,8 @@ h3 { font-size: 11pt; margin: 0 0 2pt; } .sub, .when, .fee, .transfers, .note { 
 table { border-collapse: collapse; width: 100%; margin: 4pt 0; } th, td { border: 1px solid #d0d7de; padding: 3pt 5pt; text-align: left; vertical-align: top; }
 th { background: #f3f5f7; } .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pos { color: #1a7f37; } .neg { color: #cf222e; } .mono { font-family: "DejaVu Sans Mono", monospace; font-size: 7.5pt; word-break: break-all; }
+.wide { page: wide; } @page wide { size: A4 landscape; margin: 12mm 10mm; }
+.matrix { font-size: 7pt; break-inside: avoid; } .matrix th, .matrix td { padding: 1.5pt 3pt; } .matrix tr { break-inside: avoid; } .zero { color: #afb8c1; }
 .step { break-inside: avoid; border-left: 3px solid #0969da; padding: 2pt 0 2pt 8pt; margin: 10pt 0; } a { color: #0969da; }
 </style></head><body>${body}</body></html>`;
 
