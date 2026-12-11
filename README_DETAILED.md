@@ -135,7 +135,7 @@ What you have to trust:
 | Coffee sale | Real on testnet: the customer scans the QR code on the machine with a mobile wallet (tested with Freighter) and pays 1 USDC (test USDC) to the machine wallet contract; the sale request reaches the card over LoRaWAN. |
 | Delivery proof | Button press; NFC authenticity tag is on the roadmap |
 | Gateway attribution | Reported by the server from TTN metadata; not proven on-chain |
-| Fystack custody | Supplier wallet created; it cannot hold USDC yet (no trustline API found), so the coffee share goes to a plain payout account for now |
+| Fystack custody | Real in the Fystack sandbox: the supplier wallet holds USDC (opt-in through the API) and receives the coffee share. Moving it on to Gaian needs a withdrawal approved in the Fystack dashboard; not automated yet |
 
 ## 8. Testnet deployment
 
@@ -144,6 +144,44 @@ What you have to trust:
 | Machine wallet | `CBOYY2R57PSE7AM7XH4SS2LHRUSEBET6KU35KR3QUNPUYS4NQM72L2KU` |
 | Splitter | `CARDPHTUZRKI3IC6IB424C5DBN6XGYUFOAGBBLN2GCS4KUOG6OSXX7AU` |
 | USDC (testnet SAC) | `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA` |
+
+### Accounts and who holds them
+
+In this demo the server holds the secret keys of most `G...` accounts (in its env file, never in the repository).
+In a real deployment each party holds its own key. Four addresses have keys we do not hold: the Fystack wallet,
+the customer's wallet, the Gaian wallet and the Trustless Work fee address.
+
+**Contracts** (no private key; the contract code sets the rules)
+
+| Account | Address | Role |
+|---|---|---|
+| Machine wallet | `CBOYY2R57PSE7AM7XH4SS2LHRUSEBET6KU35KR3QUNPUYS4NQM72L2KU` | The coffee machine's own wallet. Receives customer payments and locks supplier orders in escrow from them. Accepts orders and delivery confirmations only when signed by Card A's SE050 key. Limits: 5 USDC per order, 50 USDC per day. |
+| Splitter | `CARDPHTUZRKI3IC6IB424C5DBN6XGYUFOAGBBLN2GCS4KUOG6OSXX7AU` | Splits a released payment between the supplier, the owner of the gateway that carried the order and the owner of the gateway that carried the confirmation. Admin: the platform account. |
+
+**Project accounts** (keys held by the server in this demo)
+
+| Account | Address | Role |
+|---|---|---|
+| Fee payer | `GAE63L3PXPWRJIM3DGS55UDQVL3FGZ7MMBWY5GIOIIYRZTIIKPZKK7GO` | The server's operating account. Pays all network fees in XLM, is the machine wallet's operator (submits the orders Card A signed) and deploys the Trustless Work escrows. |
+| Machine owner | `GAK77I366MCTIT3BSXS4R2D6OE3QNUQKPSPCO4DZ5PUPW3PO5COY3F2J` | The business that owns the coffee machine in Türkiye. Admin of the machine wallet: registers the card key (`set_device`), changes supplier addresses (`set_payee`) and limits, can withdraw. |
+| Platform | `GDEA6PJT53MZCUYLVZFMOL55PW3UA4AZZEUFFAMNYX7KIVRZUJDGH3TO` | SteBriTra itself. Receives the 3 % platform fee of every order; admin of the splitter. |
+| Fund | `GDR6GR7YU4RGCUPSEGEXGGKYFZRK65LI6SZ5JZAMZ2CSHZDQCL4IYQEF` | Network fund. Receives a gateway share when the gateway is not registered or the payment to its owner fails. |
+| Gateway owner 1 | `GDUZK7KP5JIO3XDG7P7VHIIF7FANJWWJ3BIMQQPEZC3YYK4LNM3KFTSC` | Owner of gateway `emre-gateway-ucuncu`. |
+| Gateway owner 2 | `GAHFAJYE7WRMPR3PJH7L6CIV52IWDHRIDVPUECWVDVAIFEQ4JTCR5C3D` | Owner of gateway `emre-gateway-one`. |
+| Gateway owner 3 | `GAR55HHR26GBTBTE6QVWOJBAKYMUU6HFVIKQQN6466ZW4YKSMIQ5DBKG` | Owner of gateway `emre-gateway-ofis`. All three gateways belong to one person; the demo treats them as three owners. |
+| Service provider | `GCO3AG6LWZSHIGYBPYBENVLTKYGP36BVT5WILGD7COFANGI4LHTZPTLG` | Service supplier in Türkiye (Card C). Receives the supplier share of cups, milk, water and cleaning orders. |
+| Payout account | `GAEYMCF4JZEPTMSJZJMOMU7YGLHXPL4WWFQSFEWS7ULNSVZFAGJ7HT6A` | Signs the Gaian payout for the coffee supplier: sends USDC to Gaian, Gaian pays VND to the supplier's VietQR account. The coffee share itself is currently paid to the Fystack wallet, not here. |
+
+**External accounts** (keys not held by the project)
+
+| Account | Address | Role |
+|---|---|---|
+| Fystack supplier wallet | `GBFJZUNBPY3DBCI2UKZRVLBIGG62KSP6R7LX2OPLYJ2NTRZNUVMZ2FO3` | MPC wallet of the coffee supplier in Vietnam (Card B) in the Fystack sandbox. Fystack holds the key; the project manages it through the API. Receives the 94.7 % supplier share of coffee orders. |
+| Customer | any wallet | In the demo, a Freighter mobile wallet on testnet; its key stays on the phone. |
+| Gaian user wallet | `GC3UDO4WRMX4T65DW5NAR5JH4AN3N6RP5QPRPWGGMFPJ2ET2TN4ROMI4` | Wallet registered to the Gaian sandbox user. Kept in the env file; the code does not use it. |
+| Trustless Work fee | `GA6KH5VWPCHBOEF63X57SPX6T4H366YFFKKGCVDBTXT2N7JVL6PJCK7G` | Trustless Work's own address. Receives the 0.3 % protocol fee of every release, from all Trustless Work users. |
+
+All project accounts and both contracts were replaced with new, empty ones on 2026-12-11 (see the verification log).
 
 The full demo run (4 orders, one confirmation, release, VND payout) with all transaction hashes is in [docs/verification-log.md](docs/verification-log.md).
 
