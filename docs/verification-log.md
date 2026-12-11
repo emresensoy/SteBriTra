@@ -158,3 +158,21 @@ Firmware `firmware/` (ESP-IDF 5.3.1) built on the server, flashed on Card A thro
 - Follow-up: the gateway registry (`GATEWAY_REGISTRY_SEED` and the `gateways` table) still named the old gateway
   owners; corrected to the new accounts before any new order. The server database's orders, order events,
   confirmations, paid sales and payouts were cleared (backup kept on the server); the gateway registry was kept.
+
+## 2026-12-11 — Zero day (baseline for the demo)
+
+State recorded at Emre's request; everything below starts from here. Code: commit `eb92a59` (git tag `zero-day`).
+
+- Contracts: machine wallet `CBOYY2R57PSE7AM7XH4SS2LHRUSEBET6KU35KR3QUNPUYS4NQM72L2KU` (device 160, contract counter 0,
+  spent today 0), splitter `CARDPHTUZRKI3IC6IB424C5DBN6XGYUFOAGBBLN2GCS4KUOG6OSXX7AU`.
+- Balances (testnet): machine wallet 20 USDC (and 10,000 XLM from friendbot); splitter 0 USDC (10,000 XLM); every
+  project account 0 USDC and about 10,000 XLM (fee payer 9,999.97, platform 9,999.98 after the deploy fees).
+- Prices: a cup 100 TRY, charged as 2 USDC (D-007).
+- Server database: no orders, confirmations, paid sales or payouts; gateway registry: `emre-gateway-ucuncu`,
+  `-one`, `-ofis` → gateway owners 1, 2, 3.
+- Card A: QR code "Pay 2 USDC" to the machine wallet; sales 0, full stock (coffee 20, cups 20, milk 2000 ml,
+  water 4000 ml, cleaning counter 0), no open orders, message counter 17 (never goes back; the contract accepts 18
+  and up). LoRaWAN Class C, joined.
+- Card B: supplier 1, joined, no orders. Card C: not connected.
+- TTN downlink queues of card-a and card-b: empty.
+- Snapshots kept on the server (not in the repository): the server env and the database at this point.
