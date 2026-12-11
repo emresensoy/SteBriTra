@@ -76,6 +76,9 @@ export class PaidSales {
       this.o.log("payment to the machine wallet is not a sale (amount differs from the price)", { amount: formatUsdc(p.amount), from: p.from, tx: p.txHash });
       return;
     }
+    // Checked first: an insert that hits the conflict would still use up an AUTOINCREMENT id (the watcher
+    // sees the last hour's payments again after a restart), leaving gaps in the sale numbers.
+    if (this.o.db.prepare("SELECT 1 FROM paid_sales WHERE tx_hash = ?").get(p.txHash)) return;
     const ts = now();
     const r = this.o.db
       .prepare("INSERT INTO paid_sales (amount_stroops, payer, tx_hash, state, created_at, updated_at) VALUES (?, ?, ?, 'paid', ?, ?) ON CONFLICT(tx_hash) DO NOTHING RETURNING id")

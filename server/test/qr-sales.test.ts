@@ -24,6 +24,15 @@ test("each payment of the price sends one sale request with the sale id", async 
   assert.deepEqual(s.list().map((r) => r.state), ["sent", "sent"]);
 });
 
+test("payments seen again (after a restart) leave no gap in the sale numbers", async () => {
+  const { s, pushed } = setup();
+  await s.onPayment({ amount: SALE_PRICE, from: "GA", txHash: "t1" });
+  await s.onPayment({ amount: SALE_PRICE, from: "GA", txHash: "t1" });
+  await s.onPayment({ amount: SALE_PRICE, from: "GA", txHash: "t1" });
+  await s.onPayment({ amount: SALE_PRICE, from: "GB", txHash: "t2" });
+  assert.deepEqual(pushed, ["card-a 018400000001", "card-a 018400000002"]);
+});
+
 test("other amounts are not sales", async () => {
   const { s, pushed } = setup();
   await s.onPayment({ amount: SALE_PRICE + 1n, from: "GA", txHash: "t1" });
