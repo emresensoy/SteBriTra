@@ -45,3 +45,10 @@ contract keeps its per-order and daily limits. A sale request never moves money 
 
 TTN fair use allows about 10 downlinks per device per day; acknowledgements and sale requests share that budget.
 
+## D-005 (2026-12-11): The customer pays from a mobile wallet
+
+Replaces the simulated payment of D-004. Emre chose a fixed price of 1 USDC, paid to the machine wallet contract, and
+tested it with Freighter mobile. The page shows a unique amount per QR code (1.00xxxxx USDC); the server matches the
+USDC transfer event to it and only then sends the sale request. Sale revenue therefore funds the supplier orders from
+the same wallet. A button press still records a sale without a payment (backup).
+

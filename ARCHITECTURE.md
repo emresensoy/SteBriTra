@@ -80,7 +80,7 @@ SteBriTra/
 │   │   ├── custody/           Custody interface with one backend: fystack
 │   │   ├── offramp/           Off-ramp interface with two backends: gaian, mock
 │   │   ├── orders/            Order state machine and persistence
-│   │   ├── sales/             QR sales: sale request to Card A (customer payment simulated)
+│   │   ├── sales/             QR sales: quote, payment watcher, sale request to Card A
 │   │   ├── api/               HTTP API for the web app
 │   │   └── config/            Environment loading and validation
 │   ├── test/
@@ -176,7 +176,7 @@ Used only if Trustless Work cannot accept a contract address as funder or receiv
 - **offramp**: one interface, two backends (Gaian sandbox, mock). Quote is requested only after the escrow is released, because a quote is short-lived.
 - **orders**: state machine (section 8) and storage.
 - **api**: read endpoints for the live view; supplier actions; QR sale requests.
-- **sales**: QR sales. Checks the device id against the wallet contract, refuses a used token, allows one request per 10 s, and sends a sale request downlink to Card A. The customer payment is simulated.
+- **sales**: QR sales. Checks the device id against the wallet contract and gives one quote per token: 1 USDC plus up to 0.0099999 USDC that makes the amount unique among open quotes (valid 30 min). Watches USDC transfer events to the machine wallet contract on Soroban RPC; a payment with the exact amount of an open quote marks it paid, and the server sends the sale request downlink to Card A. The amount is the payment reference because mobile wallets cannot always add a memo to a payment to a contract address. Other payments to the machine wallet are logged and ignored.
 
 ### 5.5 firmware
 
@@ -189,7 +189,7 @@ Used only if Trustless Work cannot accept a contract address as funder or receiv
 ### 5.6 web
 
 - **live**: public, read-only. Shows each order from request to payout with explorer links.
-- **buy**: customer page behind the QR code (`/B/<device id>/<token>` redirects to it). One button; payment simulated.
+- **buy**: customer page behind the QR code (`/B/<device id>/<token>` redirects to it). Shows the amount and the machine wallet address to pay from a wallet, then follows the sale until the machine has it.
 - **supplier**: balance, orders, "pay out to VND" action.
 - **gateways**: registration form and commission history per gateway.
 
@@ -310,7 +310,7 @@ Secrets are stored only in `.env` on the server. They are never committed and ne
 | Wallet limits, escrow, split | Real, on testnet |
 | TRY/USD rate | Real value from Reflector mainnet, read by the server; the testnet feed has no TRY |
 | VND payout | Gaian sandbox with Gaian's test VietQR beneficiary |
-| Coffee sale | Customer scans the QR code on the machine; the payment is simulated (no money moves). The sale request reaches the card over LoRaWAN. A button press also records a sale |
+| Coffee sale | Real on testnet: the customer scans the QR code on the machine and pays 1 USDC (test USDC) from a mobile wallet (tested with Freighter) to the machine wallet contract; the sale request reaches the card over LoRaWAN. A button press also records a sale (no payment) |
 | Delivery proof | Button press; NFC authenticity tag is on the roadmap |
 | Gateway attribution | Reported by the server from TTN metadata; not proven on-chain |
 

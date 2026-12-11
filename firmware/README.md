@@ -22,7 +22,7 @@ TypeScript code; the rest syntax-checked against stub headers). Not yet built wi
 - The display shows a QR code (`HTTPS://STEBRITRA.COM/B/<device id>/<token>`, random one-time token) above a
   stock summary. A customer scans it and presses Buy on `stebritra.com/buy`; the server sends the token back in a
   sale request downlink (`0x84`). The card records one sale if the token is the one on its display, then shows a
-  new QR code. The customer payment is simulated. `status` on the console prints the current QR text.
+  new QR code. The server sends the request only after the customer paid (1 USDC to the machine wallet). `status` on the console prints the current QR text.
 - Card A runs LoRaWAN Class C (receiver always on), so a sale request or an acknowledgement arrives within
   seconds. The TTN device needs "supports Class C"; after changing it, run `rejoin` once.
 - Short press on USER: one sale (same as a QR sale). Stock goes down (ARCHITECTURE.md 6.2). When an item reaches its threshold,

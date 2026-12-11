@@ -1,56 +1,145 @@
-// QR sales: the machine's display shows a QR code with its device id and a one-time token. The
-// customer's phone sends both here; the server passes the token to Card A in a sale request downlink
-// (Class C, arrives in seconds). The card accepts each token once and then shows a new one.
+// QR sales with a wallet payment.
 //
-// The customer payment is simulated: no money moves for a sale. A sale request can only cause one
-// sale on the card; orders are still built and signed by the card and limited by the wallet contract.
+// The machine's display shows a QR code with its device id and a one-time token. The customer page
+// asks for a quote: the price (SALE_PRICE) plus a few stroops that make the amount unique among the
+// open quotes. The customer pays that exact USDC amount from a wallet to the machine wallet contract.
+// The server watches USDC transfer events to the machine wallet; the payment whose amount matches an
+// open quote marks it paid, and the server sends the token to Card A in a sale request downlink
+// (Class C). The card records one sale only if the token is the one on its display.
+//
+// Mobile wallets cannot always attach a memo to a payment to a contract address, so the amount is the
+// reference. A sale request can cause one sale and nothing else; orders are still built and signed by
+// the card.
 
+import type { Db } from "../db.ts";
+import { now } from "../db.ts";
 import { encodeSaleRequest } from "../protocol/index.ts";
+import { formatUsdc } from "../pricing/index.ts";
+
+export const SALE_PRICE = 10_000_000n; // 1 USDC (7 decimals)
+const MAX_EXTRA = 99_999; // unique part: up to 0.0099999 USDC
+const QUOTE_TTL_S = 30 * 60;
+const MAX_OPEN = 50;
+
+export type SaleState = "awaiting_payment" | "paid" | "sent" | "expired";
+
+export interface SaleRow {
+  id: number;
+  device_id: number;
+  token: string;
+  amount_stroops: string;
+  state: SaleState;
+  payer: string | null;
+  tx_hash: string | null;
+  created_at: number;
+  updated_at: number;
+}
 
 export interface QrSalesOptions {
+  db: Db;
   downlinks: { push(deviceId: string, payload: Buffer): Promise<boolean> };
   machineDevice: string;
   /** Device id registered in the machine wallet (the one the card prints in its QR code). */
   registeredDeviceId: () => Promise<number | null>;
-  /** Minimum time between two sale requests, for any customer. */
-  minIntervalMs: number;
+  /** Where the customer pays: the machine wallet contract. */
+  destination: string;
+  usdcIssuer: string;
+  explorer: string;
   log: (msg: string, extra?: Record<string, unknown>) => void;
-  now?: () => number;
+  random?: () => number;
 }
 
-export type BuyResult = { ok: true; payment: "simulated" } | { ok: false; status: number; error: string };
+export type Result<T> = ({ ok: true } & T) | { ok: false; status: number; error: string };
 
 const TOKEN = /^[0-9A-F]{8}$/;
 
 export class QrSales {
-  private used = new Set<string>();
-  private last = -Infinity;
-
   constructor(private o: QrSalesOptions) {}
 
-  private now(): number {
-    return this.o.now ? this.o.now() : Date.now();
+  view(r: SaleRow) {
+    return {
+      id: r.id,
+      deviceId: r.device_id,
+      state: r.state,
+      amountUsdc: formatUsdc(BigInt(r.amount_stroops)),
+      asset: { code: "USDC", issuer: this.o.usdcIssuer },
+      destination: this.o.destination,
+      network: "testnet",
+      expiresAt: r.created_at + QUOTE_TTL_S,
+      payer: r.payer,
+      txHash: r.tx_hash,
+      txUrl: r.tx_hash ? `${this.o.explorer}/tx/${r.tx_hash}` : null,
+    };
   }
 
-  async buy(deviceId: unknown, token: unknown): Promise<BuyResult> {
+  get(id: number): SaleRow | undefined {
+    return this.o.db.prepare("SELECT * FROM sales WHERE id = ?").get(id) as SaleRow | undefined;
+  }
+
+  /** Quote for the QR code: the same token always returns the same sale (one sale per token). */
+  async quote(deviceId: unknown, token: unknown): Promise<Result<{ sale: ReturnType<QrSales["view"]> }>> {
     const t = typeof token === "string" ? token.toUpperCase() : "";
     if (!Number.isInteger(deviceId) || !TOKEN.test(t)) return { ok: false, status: 400, error: "invalid QR code" };
     const registered = await this.o.registeredDeviceId().catch(() => null);
     if (registered === null || deviceId !== registered) return { ok: false, status: 404, error: "unknown machine" };
-    if (this.used.has(t)) return { ok: false, status: 409, error: "this QR code was already used; scan the new one on the machine" };
-    const wait = this.last + this.o.minIntervalMs - this.now();
-    if (wait > 0) return { ok: false, status: 429, error: `the machine is busy; try again in ${Math.ceil(wait / 1000)} s` };
-
-    this.last = this.now();
-    this.used.add(t);
-    if (this.used.size > 1000) this.used.delete(this.used.values().next().value!);
-    const pushed = await this.o.downlinks.push(this.o.machineDevice, encodeSaleRequest(parseInt(t, 16))).catch(() => false);
-    if (!pushed) {
-      this.used.delete(t);
-      this.o.log("qr sale: downlink refused", { token: t });
-      return { ok: false, status: 502, error: "the network did not accept the message for the machine; try again" };
+    this.expire();
+    const existing = this.o.db.prepare("SELECT * FROM sales WHERE token = ?").get(t) as SaleRow | undefined;
+    if (existing) {
+      if (existing.state === "expired") return { ok: false, status: 410, error: "this QR code has expired; scan the machine again" };
+      return { ok: true, sale: this.view(existing) };
     }
-    this.o.log("qr sale requested", { deviceId, token: t });
-    return { ok: true, payment: "simulated" };
+    const open = this.open();
+    if (open.length >= MAX_OPEN) return { ok: false, status: 429, error: "too many open payments; try again later" };
+    const taken = new Set(open.map((r) => r.amount_stroops));
+    let amount: bigint;
+    do amount = SALE_PRICE + BigInt(1 + Math.floor((this.o.random ?? Math.random)() * MAX_EXTRA));
+    while (taken.has(amount.toString()));
+    const ts = now();
+    const r = this.o.db
+      .prepare("INSERT INTO sales (device_id, token, amount_stroops, state, created_at, updated_at) VALUES (?, ?, ?, 'awaiting_payment', ?, ?) RETURNING *")
+      .get(deviceId, t, amount.toString(), ts, ts) as unknown as SaleRow;
+    this.o.log("sale quoted", { id: r.id, amount: formatUsdc(amount) });
+    return { ok: true, sale: this.view(r) };
+  }
+
+  private open(): SaleRow[] {
+    return this.o.db.prepare("SELECT * FROM sales WHERE state = 'awaiting_payment'").all() as unknown as SaleRow[];
+  }
+
+  private expire(): void {
+    this.o.db.prepare("UPDATE sales SET state = 'expired', updated_at = ? WHERE state = 'awaiting_payment' AND created_at < ?").run(now(), now() - QUOTE_TTL_S);
+  }
+
+  private setState(id: number, state: SaleState): void {
+    this.o.db.prepare("UPDATE sales SET state = ?, updated_at = ? WHERE id = ?").run(state, now(), id);
+  }
+
+  /** A USDC transfer to the machine wallet. Matches it to an open quote by the exact amount. */
+  async onPayment(p: { amount: bigint; from: string; txHash: string }): Promise<void> {
+    if (this.o.db.prepare("SELECT 1 FROM sales WHERE tx_hash = ?").get(p.txHash)) return; // seen before
+    this.expire();
+    const sale = this.open().find((r) => BigInt(r.amount_stroops) === p.amount);
+    if (!sale) {
+      // Not a customer payment (for example a top-up of the machine wallet) or a wrong amount.
+      this.o.log("payment to the machine wallet not matched to a sale", { amount: formatUsdc(p.amount), from: p.from, tx: p.txHash });
+      return;
+    }
+    this.o.db.prepare("UPDATE sales SET state = 'paid', payer = ?, tx_hash = ?, updated_at = ? WHERE id = ?").run(p.from, p.txHash, now(), sale.id);
+    this.o.log("sale paid", { id: sale.id, amount: formatUsdc(p.amount), tx: p.txHash });
+    await this.sendPaid();
+  }
+
+  /** Sends the sale request for paid sales (also retries after a refused downlink). */
+  async sendPaid(): Promise<void> {
+    const paid = this.o.db.prepare("SELECT * FROM sales WHERE state = 'paid' ORDER BY id").all() as unknown as SaleRow[];
+    for (const s of paid) {
+      const ok = await this.o.downlinks.push(this.o.machineDevice, encodeSaleRequest(parseInt(s.token, 16))).catch(() => false);
+      if (!ok) {
+        this.o.log("sale request downlink refused; will retry", { id: s.id });
+        return;
+      }
+      this.setState(s.id, "sent");
+      this.o.log("sale request sent to the machine", { id: s.id });
+    }
   }
 }

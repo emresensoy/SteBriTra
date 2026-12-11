@@ -15,6 +15,7 @@ import { STROOPS_PER_USDC } from "./pricing/index.ts";
 import { ReflectorRate } from "./pricing/reflector.ts";
 import { TtnDownlink } from "./ttn/index.ts";
 import { QrSales } from "./sales/qr.ts";
+import { TransferWatcher } from "./sales/watcher.ts";
 import { Keypair } from "@stellar/stellar-sdk";
 
 const log = (msg: string, extra: Record<string, unknown> = {}) =>
@@ -81,12 +82,27 @@ async function main(): Promise<void> {
   });
 
   const qrSales = new QrSales({
+    db,
     downlinks,
     machineDevice: config.ttn.machineDevice,
     registeredDeviceId: async () => (await wallet.device())?.deviceId ?? null,
-    minIntervalMs: 10_000,
+    destination: config.contracts.machineWallet,
+    usdcIssuer: config.stellar.usdcIssuer,
+    explorer: config.stellar.explorer,
     log,
   });
+  // Customer payments: USDC transfers to the machine wallet, checked every 5 s.
+  const payments = new TransferWatcher(chain.server, config.stellar.usdcContractId, config.contracts.machineWallet, (p) => qrSales.onPayment(p));
+  let watching = false;
+  setInterval(() => {
+    if (watching) return;
+    watching = true;
+    payments
+      .tick()
+      .then(() => qrSales.sendPaid())
+      .catch((e) => log("payment watcher failed", { error: (e as Error).message }))
+      .finally(() => (watching = false));
+  }, 5000).unref();
 
   const app = await buildApi({
     db,

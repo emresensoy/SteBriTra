@@ -109,3 +109,11 @@ Firmware `firmware/` (ESP-IDF 5.3.1) built on the server, flashed on Card A thro
 - Customer payment: simulated (no money moves).
 - Remote flashing works through `tools/serial-bridge` (download mode and reset without buttons).
 
+## 2026-12-11 — QR sale paid from Freighter mobile
+
+- Quote 2: 1.0050417 USDC. Emre paid it from Freighter mobile (testnet) to the machine wallet contract
+  `CAATQQ4A…LP56`: tx `7547af845e8cc65899b8e896d846c048683555881c105077ffc00c6779c0e9eb`.
+- The server matched the USDC transfer event to the quote (14:47:03.357Z) and queued the sale request downlink
+  0.25 s later. Card A recorded sale 16 and showed a new QR code; the page showed "Paid".
+- Freighter mobile can send USDC to a contract (C...) address.
+

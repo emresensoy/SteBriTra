@@ -160,7 +160,7 @@ export async function buildApi(d: ApiDeps): Promise<FastifyInstance> {
     return d.service.payoutCoffeeSupplier();
   });
 
-  // ---- QR sales at the machine (customer payment simulated)
+  // ---- QR sales at the machine (customer pays from a wallet)
   // The card's QR code holds HTTPS://STEBRITRA.COM/B/<device id>/<token> (upper case: compact QR).
   app.get("/B/:device/:token", async (req, reply) => {
     const { device, token } = req.params as { device: string; token: string };
@@ -168,11 +168,17 @@ export async function buildApi(d: ApiDeps): Promise<FastifyInstance> {
     return reply.redirect(`/buy/?m=${device}&t=${token.toUpperCase()}`, 302);
   });
 
-  app.post("/api/buy", async (req, reply) => {
+  app.post("/api/sales", async (req, reply) => {
     const { deviceId, token } = (req.body ?? {}) as { deviceId?: unknown; token?: unknown };
-    const r = await d.qrSales.buy(deviceId, token);
+    const r = await d.qrSales.quote(deviceId, token);
     if (!r.ok) return reply.code(r.status).send({ error: r.error });
-    return r;
+    return r.sale;
+  });
+
+  app.get("/api/sales/:id", async (req, reply) => {
+    const s = d.qrSales.get(Number((req.params as { id: string }).id));
+    if (!s) return reply.code(404).send({ error: "not found" });
+    return d.qrSales.view(s);
   });
 
   // ---- gateways

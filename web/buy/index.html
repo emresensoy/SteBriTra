@@ -21,16 +21,26 @@
   <h1>Buy a coffee</h1>
   <section class="card">
     <p class="lead" id="machine">Scan the QR code on the machine's display.</p>
-    <form class="stack" id="buy-form" hidden>
-      <button type="submit" id="buy-btn">Buy one coffee (simulated payment)</button>
-      <div class="msg" id="buy-msg" role="status" aria-live="polite"></div>
-    </form>
+    <div id="pay" hidden>
+      <div class="tiles">
+        <div class="tile"><div class="label">Pay exactly</div><div class="value" id="amount"></div><div class="sub">USDC on Stellar testnet</div></div>
+      </div>
+      <ol class="steps">
+        <li>Open Freighter and switch to <strong>Testnet</strong>.</li>
+        <li>Send <strong>USDC</strong> to the machine's address:
+          <div class="copyrow"><code id="dest"></code> <button type="button" data-copy="dest">Copy</button></div></li>
+        <li>Enter the exact amount (the last digits identify your coffee):
+          <div class="copyrow"><code id="amount2"></code> <button type="button" data-copy="amount2">Copy</button></div></li>
+        <li>Come back here. The machine starts when the payment arrives.</li>
+      </ol>
+      <div class="msg" id="pay-msg" role="status" aria-live="polite"></div>
+    </div>
   </section>
   <section class="card">
     <h2>What happens</h2>
-    <p>The request goes to the machine (Card A) over LoRaWAN. The machine checks that the QR code is the one on its display, counts the sale and shows a new QR code. When its stock runs low, the machine signs an order with its secure element and pays the supplier through escrow on Stellar. See the <a href="../live/">live view</a>.</p>
+    <p>Your payment goes straight to the machine's own wallet (a Soroban contract). The server sees the payment on Stellar and sends the sale to the machine (Card A) over LoRaWAN. The machine checks that the QR code is the one on its display, counts the sale and shows a new QR code. When its stock runs low, the machine signs an order with its secure element and pays the supplier from the same wallet through escrow. See the <a href="../live/">live view</a>.</p>
   </section>
 </main>
-<footer class="note">The customer payment is <strong>simulated</strong>: no money moves for a sale. Orders, escrow, split and supplier payouts are real calls on Stellar testnet. See <a href="https://github.com/emresensoy/SteBriTra#what-is-real-and-what-is-simulated">what is real and what is simulated</a>.</footer>
+<footer class="note">Payments are on Stellar testnet with test USDC: no real money. Orders, escrow, split and supplier payouts are real calls on Stellar testnet. See <a href="https://github.com/emresensoy/SteBriTra#what-is-real-and-what-is-simulated">what is real and what is simulated</a>.</footer>
 </body>
 </html>
