@@ -196,7 +196,12 @@ The same commands work in Windows PowerShell. For `curl` on Windows, use `curl.e
 
 ## 10. Roadmap
 
-- Firmware: LoRaWAN, SE050 signing, stock logic, buttons, display.
+The firmware for the boards is being written now.
+
+After this version (details in [docs/roadmap.md](docs/roadmap.md)):
+
 - Factory-signed NFC tag on each package as delivery proof (`proof` field in `confirm_delivery`).
 - Fystack as the supplier's custody wallet with automatic payout.
-- Customer payments for coffee; mainnet.
+- Less trust in the server: on-chain prices, pinned escrow code, multisig dispute resolver, signed gateway receipts.
+- Customer payments for coffee.
+- Mainnet.
