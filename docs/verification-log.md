@@ -1,0 +1,37 @@
+# Verification log
+
+Results of the open verifications in `ARCHITECTURE.md` section 11. Testnet and sandbox only.
+Public addresses and transaction hashes are listed so every claim can be checked on an explorer.
+
+## 2026-12-11 — Gaian sandbox payout (verification 5): works end to end
+
+Flow: quote → order → check the XDR → sign with the payout account → submit to Horizon → `verify` → poll.
+
+- Quote: 100,000 VND to Gaian's test VietQR = 4.0689789 USDC (`chainId` 148, `fromAddress` = payout account).
+- The payout account (`GBJMXXPESTBM723YOZBHEYKPIUG7OK265H74ATYHWAS3TOPJBMQNK65D`) does **not** need to be linked to the Gaian user. `fromAddress` alone is enough.
+- The order XDR had exactly one USDC payment to `depositAddress`, the quoted amount, and a text memo. All checks passed before signing.
+- Payment tx: `17a61c8531824cf5baaa95a91c2798e0e0d9b4f052069d2d7202c231c4a5a3c0`.
+- `verify`: `status 1`, `statusLabel: verified`, message `verified and dispatched`.
+- Order status reached `10` (`completed`) within 10 seconds.
+
+The payout account got its USDC from the testnet DEX (path payment XLM → USDC, issuer `GBBD47IF…LFLA5`). The DEX has enough liquidity, so `tools/setup-testnet` can fund accounts the same way.
+
+## 2026-12-11 — Fystack sandbox (verification 3): wallet works, memo and XDR signing open
+
+- Wallet `supplier-vn` (MPC, purpose `general`, network `STELLAR_TESTNET`) created. Stellar address: `GBNOO2KOUXUKAMPL4NMUTLMHPPL2TL64V5HODWLMKVQWR7P4ODIETGF4`. The same address is returned for the USDC and XLM asset IDs.
+- `wallet_purpose` accepts `general`, `user`, `gas_tank`, `payment`, `one_time_use` (`custody` from the SDK enum is rejected).
+- The address did not exist on-chain after creation. It was activated with friendbot (testnet XLM).
+- USDC `asset_opt_in_status` is `none`. No API endpoint for the trustline (opt-in) has been found yet.
+- `request-withdrawal` accepts a `memo` field and stores it. The test withdrawal (1 XLM) stays in `PENDING_APPROVAL`: it needs approval in the Fystack dashboard, or an auto-approve policy.
+- External XDR signing (`POST /web3/transaction/{wallet_id}/signRaw`): `403 Web3 signing is disabled for this wallet`.
+- Request signing note: Fystack rejects a second request with the same timestamp and path (`Request signature already used`). The query string is not part of the signed path, so two GET requests to the same path within one second collide.
+
+## Trustless Work (verifications 1 and 2): partly known, on-chain test pending
+
+Known from the earlier PoC on the V1 testnet API (2026-12-03):
+
+- Fees come out of the escrow: `platformFee` (percent) + 0.3 % protocol fee. On 100 USDC with `platformFee` 1.5, the receiver got 98.2.
+- A contract address (`C…`) as receiver or approver passes the API build step. On-chain behaviour is not tested yet.
+- The dispute resolver can send the whole escrow to any address.
+
+Pending: deploy an escrow whose receiver is a contract, fund it from a contract, release it.
