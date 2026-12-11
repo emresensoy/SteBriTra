@@ -129,6 +129,9 @@ if (process.argv.includes("--zero-day")) {
   console.log(`new baseline ${baseline.label} at ledger ${baseline.ledger}; previous kept as zero-day-${n}.json`);
 }
 
+/** Trustless Work's fee address receives fees from every Trustless Work user: only its change is shown. */
+const shared = env.get("TW_FEE_ADDRESS") ?? "";
+
 const escrowOrder = new Map<string, number>(); // escrow contract -> order ref
 for (const r of db
   .prepare("SELECT o.order_ref, e.detail FROM order_events e JOIN orders o ON o.id = e.order_id WHERE e.state = 'escrow_deployed'")
@@ -419,7 +422,7 @@ ordered.forEach((s, i) => {
       balance.set(a, after);
       const through = d === 0n && moved.has(a) ? ` (received and passed on ${usdc(moved.get(a)!)})` : "";
       // Customers' wallets are not tracked from the starting point: show only the change.
-      const tracked = accounts.has(a) || escrowOrder.has(a) || a in baseline.usdc;
+      const tracked = a !== shared && (accounts.has(a) || escrowOrder.has(a) || a in baseline.usdc);
       body += `<tr><td>${esc(nameOf(a))}${through}</td><td class="num">${tracked ? usdc(before) : "–"}</td><td class="num ${d > 0n ? "pos" : d < 0n ? "neg" : ""}">${signed(d)}</td><td class="num">${tracked ? usdc(after) : "–"}</td></tr>`;
     }
     body += `</table>`;
@@ -439,6 +442,10 @@ for (const a of shown) {
   if (!accounts.has(a) && !escrowOrder.has(a)) continue; // customers: their other activity is not tracked
   const start = BigInt(Math.round(Number(baseline.usdc[a] ?? "0") * 1e7));
   const now = get(a);
+  if (a === shared) {
+    body += `<tr><td>${esc(nameOf(a))}</td><td class="num">–</td><td class="num">–</td><td class="num">${signed(now - start)}</td><td>not checked: shared by every Trustless Work user</td></tr>`;
+    continue;
+  }
   const live = await liveUsdc(a);
   const ok = live === now;
   if (!ok) mismatches++;
