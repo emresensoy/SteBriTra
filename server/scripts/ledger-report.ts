@@ -363,7 +363,9 @@ ordered.forEach((s, i) => {
       const after = before + d;
       balance.set(a, after);
       const through = d === 0n && moved.has(a) ? ` (received and passed on ${usdc(moved.get(a)!)})` : "";
-      body += `<tr><td>${esc(nameOf(a))}${through}</td><td class="num">${usdc(before)}</td><td class="num ${d > 0n ? "pos" : d < 0n ? "neg" : ""}">${signed(d)}</td><td class="num">${usdc(after)}</td></tr>`;
+      // Customers' wallets are not tracked from the starting point: show only the change.
+      const tracked = accounts.has(a) || escrowOrder.has(a) || a in baseline.usdc;
+      body += `<tr><td>${esc(nameOf(a))}${through}</td><td class="num">${tracked ? usdc(before) : "–"}</td><td class="num ${d > 0n ? "pos" : d < 0n ? "neg" : ""}">${signed(d)}</td><td class="num">${tracked ? usdc(after) : "–"}</td></tr>`;
     }
     body += `</table>`;
     body += `<p class="transfers">Transfers: ${tx.transfers.map((t) => `${esc(nameOf(t.from))} → ${esc(nameOf(t.to))} ${usdc(BigInt(t.amount))}`).join("; ")}.</p>`;
