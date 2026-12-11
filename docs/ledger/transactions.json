@@ -858,5 +858,13 @@
         "amount": "41100000"
       }
     ]
+  },
+  "51452ac7485b2e5725aa43d12ce438599859d3a47024381153f9eb071ebffcbd": {
+    "hash": "51452ac7485b2e5725aa43d12ce438599859d3a47024381153f9eb071ebffcbd",
+    "ledger": 6199789,
+    "time": "2026-12-11T20:56:36Z",
+    "fee": "41678",
+    "feeAccount": "GAE63L3PXPWRJIM3DGS55UDQVL3FGZ7MMBWY5GIOIIYRZTIIKPZKK7GO",
+    "transfers": []
   }
 }
