@@ -68,11 +68,16 @@ Prices are in TRY and converted at order time with the TRY/USD rate from the Ref
 
 | Item | Supplier | Unit | Price |
 |---|---|---|---|
-| Coffee | Card B | 10 portions | 45 TRY |
-| Cups | Card C | 10 pieces | 10 TRY |
-| Milk | Card C | 1 litre | 75 TRY |
-| Water | Card C | 2 litres | 25 TRY |
-| Cleaning | Card C | 1 service | 35 TRY |
+| Coffee | Card B | 10 portions | 150 TRY |
+| Cups | Card C | 10 pieces | 30 TRY |
+| Milk | Card C | 1 litre | 60 TRY |
+| Water | Card C | 2 litres | 20 TRY |
+| Cleaning | Card C | 1 service | 120 TRY |
+
+Sale price: one cup of coffee is 100 TRY, charged as a fixed 2 USDC (about 100 TRY at the rate of 2026-12-11; the
+QR code carries no amount, so the price is fixed in USDC). Materials cost about 31.5 TRY per cup: coffee 15, cup 3,
+milk 6 (100 ml), water 1.5 (150 ml), cleaning 6 (one service per 20 cups). The largest possible order (cups, milk,
+water and cleaning, 230 TRY) stays below the 5 USDC per-order limit.
 
 Split of every order:
 
@@ -132,7 +137,7 @@ What you have to trust:
 | Wallet limits, escrow, split | Real, on Stellar testnet |
 | TRY/USD rate | Real value from Reflector mainnet, read by the server; the testnet feed has no TRY |
 | VND payout | Gaian sandbox with Gaian's test VietQR beneficiary |
-| Coffee sale | Real on testnet: the customer scans the QR code on the machine with a mobile wallet (tested with Freighter) and pays 1 USDC (test USDC) to the machine wallet contract; the sale request reaches the card over LoRaWAN. |
+| Coffee sale | Real on testnet: the customer scans the QR code on the machine with a mobile wallet (tested with Freighter) and pays 2 USDC (test USDC; one cup, 100 TRY) to the machine wallet contract; the sale request reaches the card over LoRaWAN. |
 | Delivery proof | Button press; NFC authenticity tag is on the roadmap |
 | Gateway attribution | Reported by the server from TTN metadata; not proven on-chain |
 | Fystack custody | Real in the Fystack sandbox: the supplier wallet holds USDC (opt-in through the API) and receives the coffee share. Moving it on to Gaian needs a withdrawal approved in the Fystack dashboard; not automated yet |

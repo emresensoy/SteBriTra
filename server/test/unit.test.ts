@@ -104,17 +104,17 @@ describe("protocol", () => {
 describe("pricing", () => {
   it("converts TRY to USDC and rounds up to cents", () => {
     const p = priceOrder(1, [{ itemId: 1, quantity: 1 }], RATE, LIMIT);
-    assert.equal(p.totalTry, 45);
-    // 45 * 0.01954 = 0.8793 -> 0.88
-    assert.equal(formatUsdc(p.amountStroops), "0.8800000");
+    assert.equal(p.totalTry, 150);
+    // 150 * 0.01954 = 2.931 -> 2.94
+    assert.equal(formatUsdc(p.amountStroops), "2.9400000");
     const cupsMilk = priceOrder(2, [{ itemId: 2, quantity: 1 }, { itemId: 3, quantity: 1 }], RATE, LIMIT);
-    assert.equal(cupsMilk.totalTry, 85);
+    assert.equal(cupsMilk.totalTry, 90);
   });
 
   it("rejects wrong supplier, unknown item and orders above the limit", () => {
     assert.throws(() => priceOrder(2, [{ itemId: 1, quantity: 1 }], RATE, LIMIT), PricingError);
     assert.throws(() => priceOrder(1, [{ itemId: 99, quantity: 1 }], RATE, LIMIT), PricingError);
-    assert.throws(() => priceOrder(2, [{ itemId: 3, quantity: 4 }], RATE, LIMIT), PricingError); // 300 TRY > 5 USDC
+    assert.throws(() => priceOrder(2, [{ itemId: 3, quantity: 5 }], RATE, LIMIT), PricingError); // 300 TRY > 5 USDC
   });
 
   it("computes the supplier share like the splitter", () => {
@@ -260,7 +260,7 @@ describe("order pipeline", () => {
 
   it("ignores duplicate uplinks and rejects orders above the limit", async () => {
     const { service, card, store } = pipeline();
-    const o = card.order(2, [[3, 4]]); // 300 TRY > 5 USDC
+    const o = card.order(2, [[3, 5]]); // 300 TRY > 5 USDC
     const r = await service.submit(uplink(o.payload));
     assert.deepEqual(r, { kind: "order", orderId: 1, state: "rejected" });
     assert.match(store.get(1)!.error!, /per-order limit/);

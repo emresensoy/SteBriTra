@@ -46,9 +46,9 @@ config STEBRITRA_PAY_ADDRESS
 
 config STEBRITRA_PRICE_TEXT
     string "Price shown on the display (at most 6 characters)"
-    default "1 USDC"
+    default "2 USDC"
     help
-        Must match SALE_PRICE in server/src/sales/payments.ts.
+        Must match SALE_PRICE in server/src/sales/qr.ts.
 
 config STEBRITRA_FAST_WINDOW_S
     int "Fast polling after an uplink or downlink (seconds)"

@@ -6,7 +6,7 @@ Duration: about 10 minutes live, or 3 minutes as a video (see [video-script.md](
 
 Two modes:
 
-- **Hardware mode (main):** customers pay 1 USDC by scanning Card A's QR code with a wallet. Card A signs with its SE050 chip and sends over LoRa through TTN.
+- **Hardware mode (main):** customers pay 2 USDC (one cup, 100 TRY) by scanning Card A's QR code with a wallet. Card A signs with its SE050 chip and sends over LoRa through TTN.
 - **Simulator mode (fallback):** `tools/simulate` plays Card A with a software key. Use it only if the boards or LoRa coverage fail, and say so to the audience. There are no paid sales in this mode: the simulator records sales by itself. Simulated orders carry a purple **simulated** badge in the web pages.
 
 ## 1. Setup
@@ -15,7 +15,7 @@ Two modes:
 |---|---|
 | Card A (machine), Card B (coffee supplier), Card C (service provider) | Powered, joined to TTN, in range of at least one of the three registered gateways |
 | Card A serial console | A laptop on Card A's USB port (`idf.py -p <port> monitor`, or `tools/serial-bridge`), for the preparation sales |
-| Customer phone | Freighter on **Testnet** with some XLM for fees and at least 1 USDC (Circle test USDC, issuer `GBBD47IF…FLA5`) per sale. Check the network before paying: a payment from mainnet to the machine address is lost (no contract there) |
+| Customer phone | Freighter on **Testnet** with some XLM for fees and 2 USDC (Circle test USDC, issuer `GBBD47IF…FLA5`) per sale. Check the network before paying: a payment from mainnet to the machine address is lost (no contract there) |
 | Screen 1 | https://stebritra.com/live/ |
 | Screen 2 | https://stebritra.com/supplier/?id=1 (coffee supplier) |
 | Screen 3 (optional) | https://stebritra.com/gateways/ |
@@ -34,7 +34,7 @@ Run these 15 minutes before. Each check must pass.
 6. Card A: on its console run `stock-reset`, then `sale` nine times (sales without payment, so that one paid sale reaches the thresholds). `status` must show no open orders. In simulator mode: `npm run sim -- reset`.
 7. The coffee supplier panel shows "Unpaid share 0.00 USDC", so the payout in step 5 pays only this demo's order.
 8. Hardware mode: each card has sent an uplink in the last minutes. Check the TTN console or the server log.
-9. Card A shows the QR code and "Pay 1 USDC". The QR code is the machine wallet address; scan it once with Freighter's Send screen and cancel, to see that it fills the address.
+9. Card A shows the QR code and "Pay 2 USDC". The QR code is the machine wallet address; scan it once with Freighter's Send screen and cancel, to see that it fills the address.
 10. TTN fair use: about 10 downlinks per device per day. Each paid sale and each acknowledgement is one downlink to Card A. Avoid long rehearsals on the demo day.
 
 Switching to simulator mode: the wallet contract must hold the simulator's public key (`set_device`, signed by the machine owner). The simulator refuses to run while the card's key is registered. Register the card's key again afterwards with `tools/provision-card` (written together with the firmware).
@@ -76,7 +76,7 @@ Show Card B: the order notice arrives after Card B's next uplink (supplier cards
 ### Step 3: More sales (1 min, optional)
 
 Four more paid sales (sale 14): a water order to Card C. Six more (sale 20): a cleaning order to Card C.
-Each sale is a 1 USDC payment; for a short demo record them on the console (`sale`) and say so.
+Each sale is a 2 USDC payment; for a short demo record them on the console (`sale`) and say so.
 Simulator: `npm run sim -- sale 10`.
 
 Skip this step when time is short.
@@ -129,4 +129,4 @@ Name what is simulated:
 | Release fails | The server retries every 10 minutes. Show the error in the order timeline. |
 | Payout fails | The order state becomes **payout failed** and the share stays unpaid. Press the button again. Gaian needs at least 10,000 VND per payout. |
 | Downlink does not show on Card B or C | Class A: it arrives after the card's next uplink. Wait one heartbeat interval. |
-| A payment shows no sale on Card A | Server log: "not a sale" means the amount was not exactly 1 USDC (the USDC stays in the machine wallet; record the sale with `sale` on the console and say so). "downlink refused" means TTN did not take the sale request; the server retries every 5 s. No log line: wait 10 s for the next check of the payment watcher. |
+| A payment shows no sale on Card A | Server log: "not a sale" means the amount was not exactly 2 USDC (the USDC stays in the machine wallet; record the sale with `sale` on the console and say so). "downlink refused" means TTN did not take the sale request; the server retries every 5 s. No log line: wait 10 s for the next check of the payment watcher. |

@@ -12,8 +12,8 @@ Rules for the video:
 | # | Time | Picture | Voice-over | On-screen text |
 |---|---|---|---|---|
 | 1 | 0:00–0:15 | Coffee machine mock-up with Card A. Cut to Card B with a Vietnam label and Card C with a Türkiye label | "This coffee machine in Türkiye buys its own supplies. Coffee from Vietnam, cups and milk from Türkiye. Nobody sends an invoice, and nobody approves a bank transfer." | SteBriTra: a machine that pays its own suppliers |
-| 2 | 0:15–0:35 | Close-up of Card A: ESP32-S3, LoRa radio, SE050 chip, the QR code and "Pay 1 USDC" on its display. Then the live view tiles | "The machine has a wallet contract on Stellar. Customers pay into it, and only this secure chip can approve a payment out of it, within the owner's limits: five dollars per order, fifty per day." | Signer: SE050 P-256 key · Limits: 5 USDC / order, 50 USDC / day |
-| 3 | 0:35–0:55 | A phone with Freighter scans the QR code on Card A and sends 1 USDC. Card A shows "Paid sale" and its stock screen: coffee, cups and milk turn yellow | "A customer scans the machine with a wallet and pays one dollar in USDC. The server sees the payment on Stellar and tells the machine over LoRa within seconds. This was the tenth sale: coffee, cups and milk reach their limits, and the card builds two orders and signs them in the chip." | Sales 1–9 recorded earlier on the console (no payment) · test USDC on Stellar testnet |
+| 2 | 0:15–0:35 | Close-up of Card A: ESP32-S3, LoRa radio, SE050 chip, the QR code and "Pay 2 USDC" on its display. Then the live view tiles | "The machine has a wallet contract on Stellar. Customers pay into it, and only this secure chip can approve a payment out of it, within the owner's limits: five dollars per order, fifty per day." | Signer: SE050 P-256 key · Limits: 5 USDC / order, 50 USDC / day |
+| 3 | 0:35–0:55 | A phone with Freighter scans the QR code on Card A and sends 2 USDC. Card A shows "Paid sale" and its stock screen: coffee, cups and milk turn yellow | "A customer scans the machine with a wallet and pays two dollars in USDC, one hundred lira for a cup. The server sees the payment on Stellar and tells the machine over LoRa within seconds. This was the tenth sale: coffee, cups and milk reach their limits, and the card builds two orders and signs them in the chip." | Sales 1–9 recorded earlier on the console (no payment) · test USDC on Stellar testnet |
 | 4 | 0:55–1:20 | Live view: two orders appear as requested, then escrowed. Click the coffee order; the timeline opens | "The order travels over LoRa through a community gateway and The Things Network. The server prices it in lira with the Reflector rate and deploys a Trustless Work escrow. The wallet contract checks the chip's signature, the counter, the supplier and the limits, and then locks the USDC." | 45 TRY = 0.88 USDC · locked in escrow |
 | 5 | 1:20–1:30 | Stellar Expert: the funding transaction | "Everything is on-chain and public." | Stellar testnet |
 | 6 | 1:30–1:40 | Card B display: order notice | "The supplier's board receives the order." | |
@@ -26,7 +26,7 @@ Rules for the video:
 
 - Run the checks in [demo-script.md](demo-script.md) section 2 first.
 - Use a fresh demo state: stock reset, then nine sales on Card A's console (demo-script.md section 2), no open orders, unpaid share 0.
-- The phone: Freighter on Testnet with at least 1 USDC (Circle test USDC) and some XLM for fees.
+- The phone: Freighter on Testnet with at least 2 USDC (Circle test USDC) and some XLM for fees.
 - TTN fair use allows about 10 downlinks per device per day. Each paid sale and each acknowledgement is one downlink to Card A, so rehearse on a different day from the recording or keep rehearsals short.
 - Browser zoom 125 %, window 1920 × 1080, dark terminal theme.
 - Record the board shots and the screen at the same time, or cut them together by the order timestamps.

@@ -12,11 +12,11 @@ export interface CatalogEntry {
 }
 
 export const CATALOG: CatalogEntry[] = [
-  { itemId: ITEM.COFFEE, name: "Coffee", supplierId: SUPPLIER.COFFEE, unit: "10 portions", priceTry: 45 },
-  { itemId: ITEM.CUPS, name: "Cups", supplierId: SUPPLIER.SERVICE, unit: "10 pieces", priceTry: 10 },
-  { itemId: ITEM.MILK, name: "Milk", supplierId: SUPPLIER.SERVICE, unit: "1 litre", priceTry: 75 },
-  { itemId: ITEM.WATER, name: "Water", supplierId: SUPPLIER.SERVICE, unit: "2 litres", priceTry: 25 },
-  { itemId: ITEM.CLEANING, name: "Cleaning", supplierId: SUPPLIER.SERVICE, unit: "1 service", priceTry: 35 },
+  { itemId: ITEM.COFFEE, name: "Coffee", supplierId: SUPPLIER.COFFEE, unit: "10 portions", priceTry: 150 },
+  { itemId: ITEM.CUPS, name: "Cups", supplierId: SUPPLIER.SERVICE, unit: "10 pieces", priceTry: 30 },
+  { itemId: ITEM.MILK, name: "Milk", supplierId: SUPPLIER.SERVICE, unit: "1 litre", priceTry: 60 },
+  { itemId: ITEM.WATER, name: "Water", supplierId: SUPPLIER.SERVICE, unit: "2 litres", priceTry: 20 },
+  { itemId: ITEM.CLEANING, name: "Cleaning", supplierId: SUPPLIER.SERVICE, unit: "1 service", priceTry: 120 },
 ];
 
 export const SUPPLIER_NAMES: Record<number, string> = {

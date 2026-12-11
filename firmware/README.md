@@ -19,8 +19,8 @@ TypeScript code; the rest syntax-checked against stub headers). Not yet built wi
 
 **Machine (Card A)**
 
-- The display shows the machine wallet address as a QR code and "Pay 1 USDC" (menuconfig: `STEBRITRA_PAY_ADDRESS`,
-  `STEBRITRA_PRICE_TEXT`). A customer scans it with a wallet and pays 1 USDC on Stellar testnet. The server sees
+- The display shows the machine wallet address as a QR code and "Pay 2 USDC" (menuconfig: `STEBRITRA_PAY_ADDRESS`,
+  `STEBRITRA_PRICE_TEXT`). A customer scans it with a wallet and pays 2 USDC (one cup, 100 TRY) on Stellar testnet. The server sees
   the payment and sends a sale request downlink (`0x84`, sale id); the card records one sale per sale id and shows
   the stock for 10 s, then the QR code again. `status` on the console prints the address and price.
 - Card A runs LoRaWAN Class C (receiver always on), so a sale request or an acknowledgement arrives within

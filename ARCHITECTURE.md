@@ -175,11 +175,11 @@ Used only if Trustless Work cannot accept a contract address as funder or receiv
 - **offramp**: one interface, two backends (Gaian sandbox, mock). Quote is requested only after the escrow is released, because a quote is short-lived.
 - **orders**: state machine (section 8) and storage.
 - **api**: read endpoints for the live view; supplier actions; QR sale requests.
-- **sales**: paid sales. Watches USDC transfer events to the machine wallet contract on Soroban RPC. Every payment of exactly the price (1 USDC) is one sale: stored once per transaction, then a sale request downlink with the sale id goes to Card A (retried if TTN refuses it). Other amounts, for example an operator top-up, are logged and are not sales.
+- **sales**: paid sales. Watches USDC transfer events to the machine wallet contract on Soroban RPC. Every payment of exactly the price (2 USDC, one cup) is one sale: stored once per transaction, then a sale request downlink with the sale id goes to Card A (retried if TTN refuses it). Other amounts, for example an operator top-up, are logged and are not sales.
 
 ### 5.5 firmware
 
-- Role **machine**: a sale comes from a paid QR code. The USER button only confirms deliveries (long press); a short press does nothing. The display shows the machine wallet address as a QR code and the price (1 USDC). The customer scans it with a wallet (tested: Freighter mobile) and pays 1 USDC on Stellar testnet. The server sees the payment and sends a sale request downlink; the card records one sale per sale id and shows the stock for 10 s. Card A runs LoRaWAN Class C (receiver always on, mains powered), so the request arrives within seconds.
+- Role **machine**: a sale comes from a paid QR code. The USER button only confirms deliveries (long press); a short press does nothing. The display shows the machine wallet address as a QR code and the price (2 USDC, one cup). The customer scans it with a wallet (tested: Freighter mobile) and pays 1 USDC on Stellar testnet. The server sees the payment and sends a sale request downlink; the card records one sale per sale id and shows the stock for 10 s. Card A runs LoRaWAN Class C (receiver always on, mains powered), so the request arrives within seconds.
 - Each sale reduces stock. When stock reaches a threshold, the card signs and sends an order. Long press on USER (3 s) confirms delivery for the open orders, signs and sends the confirmation, and refills the stock counters.
 - Role **supplier**: shows incoming orders and received payments. Sends nothing that moves money.
 - The card signs only messages that it builds itself. It never signs data received from the network. A sale request can cause one sale and nothing else: orders are still built from the card's own stock and limited by the wallet contract.
@@ -199,11 +199,16 @@ Used only if Trustless Work cannot accept a contract address as funder or receiv
 
 | Item | Supplier | Order unit | Price |
 |---|---|---|---|
-| Coffee | Card B (Vietnam) | 10 portions | 45 TRY |
-| Cups | Card C | 10 pieces | 10 TRY |
-| Milk | Card C | 1 litre | 75 TRY |
-| Water | Card C | 2 litres | 25 TRY |
-| Cleaning | Card C | 1 service | 35 TRY |
+| Coffee | Card B (Vietnam) | 10 portions | 150 TRY |
+| Cups | Card C | 10 pieces | 30 TRY |
+| Milk | Card C | 1 litre | 60 TRY |
+| Water | Card C | 2 litres | 20 TRY |
+| Cleaning | Card C | 1 service | 120 TRY |
+
+Sale price: one cup of coffee is 100 TRY, charged as a fixed 2 USDC (about 100 TRY at the rate of 2026-12-11; the
+QR code carries no amount, so the price is fixed in USDC). Materials cost about 31.5 TRY per cup: coffee 15, cup 3,
+milk 6 (100 ml), water 1.5 (150 ml), cleaning 6 (one service per 20 cups). The largest possible order (cups, milk,
+water and cleaning, 230 TRY) stays below the 5 USDC per-order limit.
 
 ### 6.2 Stock table (demo values)
 
@@ -309,7 +314,7 @@ Secrets are stored only in `.env` on the server. They are never committed and ne
 | Wallet limits, escrow, split | Real, on testnet |
 | TRY/USD rate | Real value from Reflector mainnet, read by the server; the testnet feed has no TRY |
 | VND payout | Gaian sandbox with Gaian's test VietQR beneficiary |
-| Coffee sale | Real on testnet: the customer scans the QR code on the machine with a mobile wallet (tested with Freighter) and pays 1 USDC (test USDC) to the machine wallet contract; the sale request reaches the card over LoRaWAN. |
+| Coffee sale | Real on testnet: the customer scans the QR code on the machine with a mobile wallet (tested with Freighter) and pays 2 USDC (test USDC; one cup, 100 TRY) to the machine wallet contract; the sale request reaches the card over LoRaWAN. |
 | Delivery proof | Button press; NFC authenticity tag is on the roadmap |
 | Gateway attribution | Reported by the server from TTN metadata; not proven on-chain |
 

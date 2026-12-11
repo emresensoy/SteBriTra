@@ -77,7 +77,7 @@ Downlinks carry no money authority; cards only display them.
 | `0x84` | Sale request (to Card A) | sale_id u32: the server's id of a paid sale |
 
 Sale request: the machine's QR code holds the machine wallet address (alphanumeric mode, version 3). Each payment of
-exactly 1 USDC to it is one sale; the server sends its sale id. The card records one sale per sale id (a repeated id
+exactly 2 USDC (one cup) to it is one sale; the server sends its sale id. The card records one sale per sale id (a repeated id
 is ignored). Example, sale 1: `01 84 00 00 00 01`.
 
 Card A runs Class C, so the server's downlinks reach it within seconds. The supplier cards are Class A.

@@ -11,8 +11,12 @@ import { now } from "../db.ts";
 import { encodeSaleRequest } from "../protocol/index.ts";
 import { formatUsdc } from "../pricing/index.ts";
 
-/** 1 USDC (7 decimals). The card shows the same price (firmware CONFIG_STEBRITRA_PRICE_TEXT). */
-export const SALE_PRICE = 10_000_000n;
+/**
+ * 2 USDC (7 decimals): one cup of coffee, priced at 100 TRY (about 2 USDC at the rate of 2026-12-11; the
+ * price is fixed in USDC because the QR code carries no amount). The card shows the same price
+ * (firmware CONFIG_STEBRITRA_PRICE_TEXT).
+ */
+export const SALE_PRICE = 20_000_000n;
 
 export type SaleState = "paid" | "sent";
 

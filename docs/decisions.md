@@ -61,3 +61,12 @@ the machine wallet address, and the display shows the price. The amount is fixed
 1 USDC to the machine wallet is one sale. A payment with another amount is not a sale and stays in the machine wallet.
 The quote page of D-005 is no longer used.
 
+
+## D-007 (2026-12-11): A cup costs 100 TRY; material prices
+
+Emre set the sale price to 100 TRY per cup and left the material prices to Claude. The price is charged as a fixed
+2 USDC (about 100 TRY at 51.2 TRY/USD on 2026-12-11): the QR code carries no amount and a sale is recognised by an
+exact amount, so the price cannot follow the rate. Order prices (TRY): coffee 150 per 10 portions, cups 30 per 10,
+milk 60 per litre, water 20 per 2 litres, cleaning 120 per service. Materials cost about 31.5 TRY per cup. The
+largest order the card can build (cups, milk, water and cleaning, 230 TRY, about 4.5 USDC) stays below the 5 USDC
+per-order limit.
