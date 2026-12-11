@@ -34,6 +34,8 @@ Node.js 24 is in `/opt/node-24/bin` (system node is 20, EOL; do not change the s
 `export PATH=/opt/node-24/bin:$PATH`.
 - Contracts: `cd contracts && cargo test && stellar contract build`
 - Testnet setup: `cd tools/setup-testnet && npm start && npm run deploy`
-- Server: `cd server && npm test && npm start` (port from `PORT` in `.env`; 8787 is taken on this host, use 8790)
+- Server: `cd server && npm test`. On this host it runs as the systemd service `stebritra-server` on 127.0.0.1:8790
+  behind nginx at https://stebritra.com (see `deploy/README.md`). After a server or web change: `systemctl restart stebritra-server`
+  (web files are served from disk, no restart needed for them). Do not also run `npm start` on 8790. DB: `/var/lib/stebritra-server/stebritra.db`.
 - Simulator: `cd tools/simulate && npm test && npm run sim -- demo`
 - Firmware: `cd firmware && idf.py build`

@@ -101,6 +101,7 @@ The coffee supplier is paid out in VND through Gaian. Gaian charges a fixed fee 
 | `tools/simulate` | Card simulator: stock rules plus signed uplinks with a software key, marked as simulated |
 | `firmware` | ESP-IDF firmware for the boards (in progress) |
 | `web` | Live view, supplier panel with "pay out to VND", gateway registration and commission history. Static pages served by the server |
+| `deploy` | systemd service and nginx site for https://stebritra.com |
 | `docs` | Message format, decisions, verification log |
 
 LoRa messages are compact: a signed order is 78 to 80 bytes and a confirmation of four orders is 91 bytes, which fits SF7 to SF9 in EU868. See [docs/message-format.md](docs/message-format.md).

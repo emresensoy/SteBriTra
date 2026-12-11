@@ -44,6 +44,7 @@ Working end to end on testnet with the card simulator: signed order â†’ escrow â
 
 ## More
 
+- Live demo (Stellar testnet): https://stebritra.com
 - How it works, the money flow, trust assumptions and how to run it: [README_DETAILED.md](README_DETAILED.md)
 - Specification: [ARCHITECTURE.md](ARCHITECTURE.md)
 - Test evidence with transaction links: [docs/verification-log.md](docs/verification-log.md)

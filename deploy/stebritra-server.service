@@ -1,0 +1,32 @@
+# SteBriTra server (server/): TTN webhook, API and web pages on 127.0.0.1:8790, behind nginx (deploy/nginx-stebritra.conf).
+# Install:
+#   cp deploy/stebritra-server.service /etc/systemd/system/ && systemctl daemon-reload
+#   systemctl enable --now stebritra-server
+[Unit]
+Description=SteBriTra server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/home/stebritra/server
+ExecStart=/opt/node-24/bin/node --import tsx src/main.ts
+# Unprivileged throwaway user. The env file with the sandbox keys stays root-only on disk;
+# systemd hands a copy to the service.
+DynamicUser=yes
+LoadCredential=server-env:/root/secrets/stebritra/server.env
+Environment=ENV_FILE=%d/server-env
+Environment=NODE_ENV=production
+StateDirectory=stebritra-server
+Environment=DB_FILE=/var/lib/stebritra-server/stebritra.db
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+MemoryMax=512M
+
+[Install]
+WantedBy=multi-user.target
