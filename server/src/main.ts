@@ -59,7 +59,7 @@ async function main(): Promise<void> {
   );
   setInterval(() => void rate.refresh().catch(() => undefined), 5 * 60 * 1000).unref();
 
-  const walletConfig = await chain.read<{ per_order_limit: bigint; order_timeout: bigint }>(config.contracts.machineWallet, "config");
+  const walletConfig = await chain.read<{ per_order_limit: bigint; daily_limit: bigint; order_timeout: bigint }>(config.contracts.machineWallet, "config");
   const service = new OrderService({
     db,
     store,
@@ -98,6 +98,8 @@ async function main(): Promise<void> {
       usdc: config.stellar.usdcContractId,
       escrowBackend: escrow.name,
       perOrderLimitUsdc: Number(BigInt(walletConfig.per_order_limit) / STROOPS_PER_USDC),
+      dailyLimitUsdc: Number(BigInt(walletConfig.daily_limit) / STROOPS_PER_USDC),
+      orderTimeoutSeconds: Number(walletConfig.order_timeout),
       explorer: config.stellar.explorer,
     },
   });

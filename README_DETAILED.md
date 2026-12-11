@@ -100,7 +100,7 @@ The coffee supplier is paid out in VND through Gaian. Gaian charges a fixed fee 
 | `tools/setup-testnet` | Creates the testnet accounts, adds USDC trustlines, buys test USDC on the testnet DEX, deploys and wires the contracts |
 | `tools/simulate` | Card simulator: stock rules plus signed uplinks with a software key, marked as simulated |
 | `firmware` | ESP-IDF firmware for the boards (in progress) |
-| `web` | Live view, supplier panel, gateway registration (in progress) |
+| `web` | Live view, supplier panel with "pay out to VND", gateway registration and commission history. Static pages served by the server |
 | `docs` | Message format, decisions, verification log |
 
 LoRa messages are compact: a signed order is 78 to 80 bytes and a confirmation of four orders is 91 bytes, which fits SF7 to SF9 in EU868. See [docs/message-format.md](docs/message-format.md).
@@ -179,13 +179,14 @@ Requirements and the versions used:
    npm test
    npm start
    ```
-5. Simulated machine (in a second terminal):
+5. Web pages: open `http://127.0.0.1:<PORT>/` (live view, supplier panel, gateways).
+6. Simulated machine (in a second terminal):
    ```sh
    cd tools/simulate
    npm ci
    npm run sim -- demo
    ```
-6. Coffee supplier payout:
+7. Coffee supplier payout: the "Pay out to VND" button in the supplier panel, or
    ```sh
    curl -X POST -H "Authorization: Bearer <ADMIN_TOKEN>" http://127.0.0.1:<PORT>/api/suppliers/1/payout
    ```
@@ -195,7 +196,6 @@ The same commands work in Windows PowerShell. For `curl` on Windows, use `curl.e
 ## 10. Roadmap
 
 - Firmware: LoRaWAN, SE050 signing, stock logic, buttons, display.
-- Web: live view, supplier panel, gateway registration.
 - Factory-signed NFC tag on each package as delivery proof (`proof` field in `confirm_delivery`).
 - Fystack as the supplier's custody wallet with automatic payout.
 - Customer payments for coffee; mainnet.

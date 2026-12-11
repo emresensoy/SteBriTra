@@ -40,7 +40,7 @@ The machine never holds a private key that can leave the chip. It can only spend
 
 ## Status (11 Dec 2026)
 
-Working end to end on testnet with the card simulator: signed order → escrow → confirmation → release → split → VND payout. Firmware for the boards is next.
+Working end to end on testnet with the card simulator: signed order → escrow → confirmation → release → split → VND payout. Web pages: live view, supplier panel, gateway registration. Firmware for the boards is next.
 
 ## More
 

@@ -2,7 +2,9 @@
   "name": "@stebritra/server",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "start": "tsx src/main.ts",
     "dev": "tsx watch src/main.ts",
@@ -11,6 +13,7 @@
   },
   "dependencies": {
     "@fastify/cors": "11.4.3",
+    "@fastify/static": "11.0.0",
     "@stellar/stellar-sdk": "17.5.0",
     "fastify": "5.12.8"
   },

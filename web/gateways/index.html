@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SteBriTra · Gateways</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script type="module" src="gateways.js"></script>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="brand">SteBriTra<small>a vending machine that pays its own suppliers</small></div>
+  <nav aria-label="Pages">
+    <a href="../live/">Live</a>
+    <a href="../supplier/">Supplier</a>
+    <a href="../gateways/" aria-current="page">Gateways</a>
+  </nav>
+  <div class="net">Stellar testnet · sandbox payouts</div>
+</div></header>
+<main class="wrap">
+  <h1>Gateways</h1>
+  <p class="lead">A LoRa gateway that carries the machine's order packet earns about 1&nbsp;% of the order. The gateway that carries the delivery confirmation earns another 1&nbsp;%. When several gateways hear a packet, the registered one with the best signal (RSSI, then SNR) is credited. Shares of unregistered gateways go to the fund.</p>
+
+  <section class="card">
+    <h2>Registered gateways</h2>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>TTN gateway id</th><th>Owner</th><th>Registered</th><th class="num">Packets paid</th><th class="num">Earned</th></tr></thead>
+        <tbody id="gateways"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="gateways-empty" hidden>No gateways registered yet.</div>
+  </section>
+
+  <section class="card" id="history" hidden></section>
+
+  <section class="card">
+    <h2>Register a gateway</h2>
+    <p class="lead">Enter the gateway id as shown in The Things Network console and the Stellar account that receives the commission. The account needs a USDC trustline, otherwise its share goes to the fund. Changing the owner of a gateway that is already registered needs the operator token.</p>
+    <form class="stack" id="register">
+      <label>TTN gateway id
+        <input id="gatewayId" required pattern="[a-z0-9](?:[-]?[a-z0-9]){2,}" maxlength="36" placeholder="my-gateway" autocomplete="off">
+      </label>
+      <label>Owner Stellar account (G…)
+        <input id="owner" required pattern="G[A-Z2-7]{55}" placeholder="G…" autocomplete="off" spellcheck="false">
+      </label>
+      <label>Operator token (only to change an existing owner)
+        <input type="password" id="token" autocomplete="off">
+      </label>
+      <button type="submit">Register</button>
+      <div class="msg" id="register-msg" role="status"></div>
+    </form>
+  </section>
+</main>
+<footer class="note">Orders marked <span class="badge sim">simulated</span> come from <code>tools/simulate</code>: a software key replaces the SE050 secure element and no LoRa radio is involved. Contracts, escrow, split and the Gaian payout are real calls on Stellar testnet and the Gaian sandbox. See <a href="https://github.com/emresensoy/SteBriTra#what-is-real-and-what-is-simulated">what is real and what is simulated</a>.</footer>
+</body>
+</html>

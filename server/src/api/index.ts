@@ -1,7 +1,9 @@
 // HTTP API: TTN webhook, read endpoints for the live view, supplier and gateway actions.
 
 import crypto from "node:crypto";
+import path from "node:path";
 import cors from "@fastify/cors";
+import fastifyStatic from "@fastify/static";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type { Db } from "../db.ts";
 import type { GatewayRegistry } from "../gateway-registry/index.ts";
@@ -27,6 +29,8 @@ export interface ApiDeps {
   serviceProvider: string;
   offrampBackend: string;
 }
+
+const WEB_ROOT = path.resolve(import.meta.dirname, "../../../web");
 
 const tx = (explorer: string, hash: string | null) => (hash ? `${explorer}/tx/${hash}` : null);
 
@@ -75,6 +79,8 @@ function requireAdmin(req: FastifyRequest, token: string): void {
 export async function buildApi(d: ApiDeps): Promise<FastifyInstance> {
   const app = Fastify({ logger: false, bodyLimit: 64 * 1024 });
   await app.register(cors, { origin: true, methods: ["GET", "POST"] });
+  // Web app (web/live, web/supplier, web/gateways): static files, same origin as the API.
+  await app.register(fastifyStatic, { root: WEB_ROOT, prefix: "/", redirect: true });
 
   // ---- TTN webhook (also used by tools/simulate, which marks its requests as simulated)
   app.post("/ttn/uplink", async (req, reply) => {

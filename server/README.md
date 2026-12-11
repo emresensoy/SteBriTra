@@ -13,7 +13,7 @@ Node.js 24 + TypeScript. Receives TTN uplinks, prices orders, deploys Trustless 
 | `src/custody` | Fystack supplier wallet (assets, withdrawals) |
 | `src/offramp` | Gaian sandbox payout (USDC → VND on VietQR); `mock` backend that moves no money |
 | `src/orders` | State machine (`ARCHITECTURE.md` section 8), SQLite store, pipeline, wallet contract access |
-| `src/api` | HTTP API for the web app |
+| `src/api` | HTTP API for the web app; also serves `web/` at `/` |
 
 ## Pipeline
 
@@ -52,4 +52,4 @@ npm start
 
 Windows (PowerShell): the same commands.
 
-The server listens on `127.0.0.1:$PORT` (default 8787). Data is in `server/data/stebritra.db`.
+The server listens on `127.0.0.1:$PORT` (default 8787). Web pages: `http://127.0.0.1:$PORT/`. Data is in `server/data/stebritra.db`.

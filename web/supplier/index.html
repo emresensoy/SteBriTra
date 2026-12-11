@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SteBriTra · Supplier</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script type="module" src="supplier.js"></script>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="brand">SteBriTra<small>a vending machine that pays its own suppliers</small></div>
+  <nav aria-label="Pages">
+    <a href="../live/">Live</a>
+    <a href="../supplier/" aria-current="page">Supplier</a>
+    <a href="../gateways/">Gateways</a>
+  </nav>
+  <div class="net">Stellar testnet · sandbox payouts</div>
+</div></header>
+<main class="wrap">
+  <h1>Supplier panel</h1>
+  <p class="lead">Orders, balance and payouts per supplier. The coffee supplier in Vietnam is paid in VND on a VietQR bank code through Gaian. The service provider in Türkiye is paid in USDC to its own Stellar account.</p>
+
+  <div class="tabs" role="tablist" aria-label="Supplier">
+    <button role="tab" id="tab-1" aria-selected="true" data-supplier="1">Coffee supplier (Vietnam)</button>
+    <button role="tab" id="tab-2" aria-selected="false" data-supplier="2">Service provider (Türkiye)</button>
+  </div>
+
+  <div class="tiles" id="tiles" aria-live="polite"></div>
+
+  <section class="card" id="payout-card">
+    <h2>Pay out to VND</h2>
+    <p class="lead">Pays the whole unpaid share in one Gaian order. Gaian charges a fixed fee per payout (about 0.19 USDC in the sandbox) and needs at least 10,000 VND, so the balance is paid out on request and not after every order.</p>
+    <form class="stack" id="payout-form">
+      <label>Operator token
+        <input type="password" id="token" autocomplete="off" required>
+      </label>
+      <button type="submit" id="payout-btn">Pay out to VND</button>
+      <div class="msg" id="payout-msg" role="status"></div>
+    </form>
+  </section>
+
+  <section class="card" id="payouts-card">
+    <h2>Payouts</h2>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>#</th><th>Time</th><th class="num">USDC</th><th class="num">Received</th><th>State</th><th>Provider order</th><th>Transaction</th></tr></thead>
+        <tbody id="payouts"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="payouts-empty" hidden>No payouts yet.</div>
+  </section>
+
+  <section class="card">
+    <h2>Orders</h2>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>#</th><th>Time</th><th>Items</th><th class="num">Price</th><th class="num">Supplier share</th><th>State</th><th>Escrow</th></tr></thead>
+        <tbody id="orders"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="orders-empty" hidden>No orders yet.</div>
+  </section>
+</main>
+<footer class="note">Orders marked <span class="badge sim">simulated</span> come from <code>tools/simulate</code>: a software key replaces the SE050 secure element and no LoRa radio is involved. Contracts, escrow, split and the Gaian payout are real calls on Stellar testnet and the Gaian sandbox. See <a href="https://github.com/emresensoy/SteBriTra#what-is-real-and-what-is-simulated">what is real and what is simulated</a>.</footer>
+</body>
+</html>

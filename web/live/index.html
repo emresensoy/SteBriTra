@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SteBriTra · Live</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script type="module" src="live.js"></script>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="brand">SteBriTra<small>a vending machine that pays its own suppliers</small></div>
+  <nav aria-label="Pages">
+    <a href="../live/" aria-current="page">Live</a>
+    <a href="../supplier/">Supplier</a>
+    <a href="../gateways/">Gateways</a>
+  </nav>
+  <div class="net">Stellar testnet · sandbox payouts</div>
+</div></header>
+<main class="wrap">
+  <h1>Live view</h1>
+  <p class="lead">Every supply order of the coffee machine, from the signed request to the payout. Updates every 5 seconds.</p>
+
+  <div class="tiles" id="tiles" aria-live="polite"></div>
+
+  <section class="card">
+    <h2>Orders</h2>
+    <div class="flow" aria-label="Order states">
+      <span class="step">signed order</span><span class="sep">›</span>
+      <span class="step">priced (Reflector)</span><span class="sep">›</span>
+      <span class="step">escrowed (Trustless Work)</span><span class="sep">›</span>
+      <span class="step">delivery confirmed</span><span class="sep">›</span>
+      <span class="step">released + split</span><span class="sep">›</span>
+      <span class="step">paid out (VND)</span>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead><tr>
+          <th>#</th><th>Time</th><th>Supplier</th><th>Items</th><th class="num">Price</th><th class="num">Escrow</th><th>State</th><th>Gateways (order / confirmation)</th>
+        </tr></thead>
+        <tbody id="orders"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="orders-empty" hidden>No orders yet.</div>
+  </section>
+
+  <section class="card" id="detail" hidden aria-live="polite"></section>
+
+  <section class="card">
+    <h2>Contracts</h2>
+    <dl class="kv" id="contracts"></dl>
+  </section>
+</main>
+<footer class="note">Orders marked <span class="badge sim">simulated</span> come from <code>tools/simulate</code>: a software key replaces the SE050 secure element and no LoRa radio is involved. Contracts, escrow, split and the Gaian payout are real calls on Stellar testnet and the Gaian sandbox. See <a href="https://github.com/emresensoy/SteBriTra#what-is-real-and-what-is-simulated">what is real and what is simulated</a>.</footer>
+</body>
+</html>
