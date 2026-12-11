@@ -1,0 +1,20 @@
+[package]
+name = "machine-wallet"
+description = "Vending machine wallet: verifies SE050 P-256 signed orders, enforces limits, drives the Trustless Work escrow"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+splitter = { path = "../splitter" }
+p256 = { version = "0.13", features = ["ecdsa"] }
+sha2 = "0.10"

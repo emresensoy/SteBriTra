@@ -2,18 +2,13 @@
 // Idempotent: existing secrets in the env file are reused; missing steps are done, finished steps are skipped.
 // Secrets are written to the env file only. Only public addresses are printed.
 
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { Asset, Horizon, Keypair, Networks, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
+import { envFile, readEnv, writeEnv } from "./env.js";
 
 const HORIZON_URL = "https://horizon-testnet.stellar.org";
 const FRIENDBOT_URL = "https://friendbot.stellar.org";
 const BASE_FEE = "1000";
 const MAX_XLM_PER_SWAP = "5000";
-
-const here = path.dirname(fileURLToPath(import.meta.url));
-const envFile = process.env.ENV_FILE ?? path.resolve(here, "../../../server/.env");
 
 interface AccountSpec {
   key: string; // env prefix: <key>_SECRET, <key>_ADDRESS
@@ -32,40 +27,6 @@ const ACCOUNTS: AccountSpec[] = [
   { key: "SERVICE_PROVIDER", role: "Card C supplier (cups, milk, water, cleaning)", usdc: 0 },
   { key: "PAYOUT_ACCOUNT", role: "coffee supplier payout account, signs Gaian transactions", usdc: 20 },
 ];
-
-// ---- env file ----
-
-function readEnv(file: string): { lines: string[]; values: Map<string, string> } {
-  const text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
-  const lines = text.split("\n");
-  const values = new Map<string, string>();
-  for (const line of lines) {
-    const m = /^([A-Z0-9_]+)=(.*)$/.exec(line);
-    if (m) values.set(m[1], m[2].trim());
-  }
-  return { lines, values };
-}
-
-function writeEnv(file: string, updates: Map<string, string>): void {
-  const { lines } = readEnv(file);
-  const pending = new Map(updates);
-  const out = lines.map((line) => {
-    const m = /^([A-Z0-9_]+)=/.exec(line);
-    if (m && pending.has(m[1])) {
-      const v = pending.get(m[1])!;
-      pending.delete(m[1]);
-      return `${m[1]}=${v}`;
-    }
-    return line;
-  });
-  while (out.length > 0 && out[out.length - 1] === "") out.pop();
-  if (pending.size > 0) {
-    out.push("", "# Testnet accounts (tools/setup-testnet)");
-    for (const [k, v] of pending) out.push(`${k}=${v}`);
-  }
-  // writeFileSync follows a symlinked server/.env to its target.
-  fs.writeFileSync(file, out.join("\n") + "\n", { mode: 0o600 });
-}
 
 // ---- stellar helpers ----
 

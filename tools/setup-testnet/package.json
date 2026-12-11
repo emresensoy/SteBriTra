@@ -2,10 +2,13 @@
   "name": "@stebritra/setup-testnet",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "start": "tsx src/index.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "deploy": "tsx src/deploy.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.5.0"

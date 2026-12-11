@@ -45,3 +45,14 @@ Consequences:
 - The platform share (3 %) can be taken by the Trustless Work `platformFee`. The protocol fee (0.3 %) is extra and comes out of the escrow too.
 - The splitter receives 96.7 % of the order amount. It divides its balance in the ratio 9500 : 100 : 100, so the supplier gets about 94.7 % of the order amount instead of 95 %.
 - Earlier PoC (2026-12-03): the dispute resolver can send the whole escrow to any address. The dispute resolver key is a trust point and must be stated in the README.
+
+## 2026-12-11 — Machine wallet + splitter + Trustless Work on testnet: end to end
+
+Order 1, signed with the simulator card key (P-256, low-S), 0.9 USDC, coffee supplier:
+
+- Escrow `CBFTRF72XNE73XM67GFVHB6XK7PP2W7M77E7KIG6YJMOVYP47MY2XV4P` deployed through the Trustless Work API (wallet as approver, release signer and service provider; splitter as receiver).
+- `place_order`: signature, counter, limits and escrow roles checked; escrow funded by the wallet contract.
+- `confirm_delivery`: order confirmed; confirmation hash `55dcbff0…1991` stored and later written as milestone evidence.
+- `release`: splitter received 0.8703 USDC (96.7 %). Supplier (payout account) +0.8523558 (94.7 %), gateway owner 1 +0.0089721, gateway owner 2 +0.0089721, platform +0.027 (3 %).
+
+The SE050 key is not used yet; that is verification 4.
