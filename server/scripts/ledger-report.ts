@@ -7,6 +7,7 @@
 //
 //   cd server && npm run ledger                      # writes docs/ledger/money-flow.html
 //   cd server && npm run ledger -- --pdf             # and docs/ledger/money-flow.pdf (headless Chrome)
+//   cd server && npm run ledger -- --zero-day --pdf  # new baseline from the live balances (scripts/zero-day.sh)
 //
 // Environment: ENV_FILE (server env), DB_FILE (server database), CHROME (Chrome or Chromium binary),
 // BASELINE (another baseline file), OUT_DIR (another output folder).
@@ -52,8 +53,9 @@ interface Baseline {
   note: string;
   usdc: Record<string, string>;
 }
-const baseline = JSON.parse(fs.readFileSync(process.env.BASELINE ?? path.join(ledgerDir, "zero-day.json"), "utf8")) as Baseline;
-const baselineUnix = Math.floor(Date.parse(baseline.time) / 1000);
+const baselineFile = process.env.BASELINE ?? path.join(ledgerDir, "zero-day.json");
+let baseline = JSON.parse(fs.readFileSync(baselineFile, "utf8")) as Baseline;
+let baselineUnix = Math.floor(Date.parse(baseline.time) / 1000);
 
 const db = new DatabaseSync(dbFile, { readOnly: true });
 const gatewayOf = new Map<string, string>();
@@ -95,6 +97,37 @@ interface Manual {
 const manualFile = path.join(ledgerDir, "manual.json");
 const manual: Manual = fs.existsSync(manualFile) ? JSON.parse(fs.readFileSync(manualFile, "utf8")) : { accounts: {}, steps: [] };
 for (const [a, k] of Object.entries(manual.accounts)) if (!accounts.has(a)) accounts.set(a, k);
+
+const usdc = (stroops: bigint): string => {
+  const neg = stroops < 0n;
+  const v = neg ? -stroops : stroops;
+  return `${neg ? "-" : ""}${v / STROOPS}.${(v % STROOPS).toString().padStart(7, "0")}`;
+};
+
+// --zero-day: the current baseline is kept as zero-day-N.json and a new one is taken from the live
+// balances of every project account (not the customers, Trustless Work or Gaian).
+if (process.argv.includes("--zero-day")) {
+  let n = 1;
+  const dir = path.dirname(baselineFile);
+  while (fs.existsSync(path.join(dir, `zero-day-${n}.json`))) n++;
+  fs.copyFileSync(baselineFile, path.join(dir, `zero-day-${n}.json`));
+  const usdcNow: Record<string, string> = {};
+  const tracked = new Set([...accounts.keys(), ...Object.keys(baseline.usdc)]);
+  tracked.delete(env.get("TW_FEE_ADDRESS") ?? "");
+  for (const a of tracked) usdcNow[a] = usdc(await liveUsdc(a));
+  const commit = execFileSync("git", ["-C", repo, "rev-parse", "--short", "HEAD"]).toString().trim();
+  baseline = {
+    label: `Zero day ${n + 1}`,
+    time: new Date().toISOString().replace(/\.\d+Z$/, "Z"),
+    ledger: (await server.getLatestLedger()).sequence,
+    commit,
+    note: process.env.ZERO_DAY_NOTE ?? "Server database cleared, cards reset; balances as on Stellar testnet at this moment.",
+    usdc: usdcNow,
+  };
+  baselineUnix = Math.floor(Date.parse(baseline.time) / 1000);
+  fs.writeFileSync(baselineFile, JSON.stringify(baseline, null, 2) + "\n");
+  console.log(`new baseline ${baseline.label} at ledger ${baseline.ledger}; previous kept as zero-day-${n}.json`);
+}
 
 const escrowOrder = new Map<string, number>(); // escrow contract -> order ref
 for (const r of db
@@ -200,11 +233,6 @@ const add = (hash: string, title: string, text: string): void => {
     if (!s.title.includes(title)) s.title += `; ${title}`;
     if (!s.text.includes(text)) s.text += ` ${text}`;
   } else steps.set(hash, { hash, title, text });
-};
-const usdc = (stroops: bigint): string => {
-  const neg = stroops < 0n;
-  const v = neg ? -stroops : stroops;
-  return `${neg ? "-" : ""}${v / STROOPS}.${(v % STROOPS).toString().padStart(7, "0")}`;
 };
 
 for (const s of db.prepare("SELECT id, amount_stroops, payer, tx_hash FROM paid_sales WHERE created_at >= ? ORDER BY id").all(baselineUnix) as Array<{
