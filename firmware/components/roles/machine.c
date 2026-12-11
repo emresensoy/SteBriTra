@@ -1,8 +1,8 @@
 // Machine role (Card A): sales use stock; low stock creates signed orders; a long press confirms
 // delivery of the orders the server reported as escrowed. The card signs only messages it builds.
-// A sale comes from a short press or from a QR code: the display shows a one-time token, the
-// customer's phone sends it to the server, and the server passes it back in a sale request
-// downlink. The card accepts a token once; a sale request can only cause one sale, never a payment.
+// A sale comes from a QR code: the display shows a one-time token, the customer pays for it from a
+// wallet, and the server passes the token back in a sale request downlink. The card accepts a token
+// once; a sale request can only cause one sale. The USER button only confirms deliveries (long press).
 #include <stdio.h>
 #include <string.h>
 
@@ -179,7 +179,12 @@ static void confirm(void)
 void machine_button(bool long_press)
 {
     if (long_press) confirm();
-    else sale(false);
+    // A short press does nothing: sales are paid through the QR code.
+}
+
+void machine_sale(void)
+{
+    sale(false);
 }
 
 // Sale request downlink: one sale if the token is the one on the display.

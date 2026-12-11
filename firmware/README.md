@@ -25,7 +25,8 @@ TypeScript code; the rest syntax-checked against stub headers). Not yet built wi
   new QR code. The server sends the request only after the customer paid (1 USDC to the machine wallet). `status` on the console prints the current QR text.
 - Card A runs LoRaWAN Class C (receiver always on), so a sale request or an acknowledgement arrives within
   seconds. The TTN device needs "supports Class C"; after changing it, run `rejoin` once.
-- Short press on USER: one sale (same as a QR sale). Stock goes down (ARCHITECTURE.md 6.2). When an item reaches its threshold,
+- A short press on USER does nothing. The console command `sale` records a sale without payment (service and
+  tests only). Each sale lowers stock (ARCHITECTURE.md 6.2). When an item reaches its threshold,
   the card builds an order, signs `SHA-256(message)` with the SE050 key and sends `message || r || s` on port 1.
   `s` is normalised to low-S.
 - The message counter is saved in NVS before anything is signed, so it never repeats.
@@ -129,7 +130,7 @@ From then on the simulator key is no longer accepted.
    (without `--yes`) verifies it: this checks SE050 signing and low-S normalisation (open verification 4).
 3. After `lorawan ...` and `reboot`: `joined` in the log, an uplink appears in the TTN console.
    `join failed: -1116` means no join accept (gateway range, keys, or TTN device settings).
-4. Card A, after provisioning: 10 short presses create the coffee order and the cups + milk order.
+4. Card A, after provisioning: 10 sales (paid QR codes, or `sale` on the console) create the coffee order and the cups + milk order.
    The live page on https://stebritra.com shows them; the card shows `escrow` after the acknowledgement.
 5. Long press: delivery confirmation; the live page shows `released`; Card B / C show the payment.
 

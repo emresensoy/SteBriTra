@@ -171,7 +171,7 @@ void console_start(void)
     reg("role", "role machine | supplier1 | supplier2 | none", cmd_role);
     reg("device-id", "device-id <n>: device id in the wallet contract (machine)", cmd_device_id);
     reg("lorawan", "lorawan <DevEUI> <JoinEUI> <AppKey>: TTN OTAA keys", cmd_lorawan);
-    reg("sale", "Same as a short press on USER", cmd_sale);
+    reg("sale", "Machine: one sale without payment (service and tests)", cmd_sale);
     reg("confirm", "Same as a long press on USER", cmd_confirm);
     reg("poll", "Send an uplink now (receives queued downlinks)", cmd_poll);
     reg("rejoin", "Drop the LoRaWAN session and join again", cmd_rejoin);

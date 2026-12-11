@@ -10,6 +10,7 @@
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "qrcode.h"
+#include "sdkconfig.h"
 #include "font6x10.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -34,13 +35,23 @@ static void cmd(uint8_t c, const uint8_t *args, size_t n)
     send(true, args, n);
 }
 
-static void window(int x0, int y0, int x1, int y1)
+// Controller memory is 132 x 162; the visible 128 x 160 starts at the configured offset.
+#define GRAM_W 132
+#define GRAM_H 162
+
+static void window_raw(int x0, int y0, int x1, int y1)
 {
     uint8_t ca[4] = {0, (uint8_t)x0, 0, (uint8_t)x1};
     uint8_t ra[4] = {0, (uint8_t)y0, 0, (uint8_t)y1};
     cmd(0x2A, ca, 4);  // CASET
     cmd(0x2B, ra, 4);  // RASET
     cmd(0x2C, NULL, 0);  // RAMWR
+}
+
+static void window(int x0, int y0, int x1, int y1)
+{
+    window_raw(x0 + CONFIG_STEBRITRA_TFT_X_OFFSET, y0 + CONFIG_STEBRITRA_TFT_Y_OFFSET,
+               x1 + CONFIG_STEBRITRA_TFT_X_OFFSET, y1 + CONFIG_STEBRITRA_TFT_Y_OFFSET);
 }
 
 esp_err_t display_init(void)
@@ -81,6 +92,11 @@ esp_err_t display_init(void)
     cmd(0x20, NULL, 0);                     // INVOFF
     cmd(0x13, NULL, 0);                     // NORON
     cmd(0x29, NULL, 0);                     // DISPON
+    // Clear the whole controller memory, also the rows and columns outside the visible area.
+    for (int i = 0; i < ROW_PIXELS; i++) s_buf[i] = 0;
+    window_raw(0, 0, GRAM_W - 1, GRAM_H - 1);
+    for (int left = GRAM_W * GRAM_H; left > 0; left -= ROW_PIXELS)
+        send(true, s_buf, (size_t)(left < ROW_PIXELS ? left : ROW_PIXELS) * 2);
     spi_device_release_bus(s_dev);
     vTaskDelay(pdMS_TO_TICKS(20));
 

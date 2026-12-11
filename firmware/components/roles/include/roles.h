@@ -15,6 +15,9 @@ void roles_init(const card_config_t *cfg, bool se_ok);
 
 void roles_button(button_event_t ev);
 
+// Console "sale" (machine role): one sale without a payment, for service and tests.
+void roles_sale(void);
+
 // Joins if needed, then sends pending messages or a heartbeat (lets Class A downlinks in).
 void roles_poll(void);
 

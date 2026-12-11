@@ -3,7 +3,8 @@
 #include <stdint.h>
 
 typedef enum {
-    EV_SALE,      // short press or console "sale"
+    EV_SHORT_PRESS,  // short press on USER
+    EV_SALE,      // console "sale": a sale without payment (service and tests)
     EV_CONFIRM,   // long press or console "confirm"
     EV_POLL,      // console "poll": uplink now
     EV_REJOIN,    // console "rejoin"

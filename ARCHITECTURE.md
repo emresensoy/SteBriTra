@@ -180,7 +180,7 @@ Used only if Trustless Work cannot accept a contract address as funder or receiv
 
 ### 5.5 firmware
 
-- Role **machine**: a sale comes from a QR code or a short press on USER. The display shows a QR code with the device id and a random one-time token. The customer's phone opens `web/buy`; the server sends the token to the card in a sale request downlink. The card records one sale only if the token is the one on its display, then shows a new token. Card A runs LoRaWAN Class C (receiver always on, mains powered), so the request arrives within seconds.
+- Role **machine**: a sale comes from a paid QR code. The USER button only confirms deliveries (long press); a short press does nothing. The display shows a QR code with the device id and a random one-time token. The customer's phone opens `web/buy`; the server sends the token to the card in a sale request downlink. The card records one sale only if the token is the one on its display, then shows a new token. Card A runs LoRaWAN Class C (receiver always on, mains powered), so the request arrives within seconds.
 - Each sale reduces stock. When stock reaches a threshold, the card signs and sends an order. Long press on USER (3 s) confirms delivery for the open orders, signs and sends the confirmation, and refills the stock counters.
 - Role **supplier**: shows incoming orders and received payments. Sends nothing that moves money.
 - The card signs only messages that it builds itself. It never signs data received from the network. A sale request can cause one sale and nothing else: orders are still built from the card's own stock and limited by the wallet contract.
@@ -310,7 +310,7 @@ Secrets are stored only in `.env` on the server. They are never committed and ne
 | Wallet limits, escrow, split | Real, on testnet |
 | TRY/USD rate | Real value from Reflector mainnet, read by the server; the testnet feed has no TRY |
 | VND payout | Gaian sandbox with Gaian's test VietQR beneficiary |
-| Coffee sale | Real on testnet: the customer scans the QR code on the machine and pays 1 USDC (test USDC) from a mobile wallet (tested with Freighter) to the machine wallet contract; the sale request reaches the card over LoRaWAN. A button press also records a sale (no payment) |
+| Coffee sale | Real on testnet: the customer scans the QR code on the machine and pays 1 USDC (test USDC) from a mobile wallet (tested with Freighter) to the machine wallet contract; the sale request reaches the card over LoRaWAN. |
 | Delivery proof | Button press; NFC authenticity tag is on the roadmap |
 | Gateway attribution | Reported by the server from TTN metadata; not proven on-chain |
 

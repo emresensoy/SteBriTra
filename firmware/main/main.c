@@ -34,7 +34,7 @@ const uint8_t *app_public_key(void)
 
 static void on_button(button_event_t ev)
 {
-    app_post(ev == BUTTON_LONG ? EV_CONFIRM : EV_SALE, 0);
+    app_post(ev == BUTTON_LONG ? EV_CONFIRM : EV_SHORT_PRESS, 0);
 }
 
 static void print_public_key(void)
@@ -67,7 +67,8 @@ static void sign_test(void)
 static void handle(const app_event_t *ev)
 {
     switch (ev->type) {
-    case EV_SALE: roles_button(BUTTON_SHORT); break;
+    case EV_SHORT_PRESS: roles_button(BUTTON_SHORT); break;
+    case EV_SALE: roles_sale(); break;
     case EV_CONFIRM: roles_button(BUTTON_LONG); break;
     case EV_POLL: roles_poll(); break;
     case EV_REJOIN: roles_rejoin(); break;

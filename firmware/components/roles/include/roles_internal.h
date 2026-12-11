@@ -26,6 +26,7 @@ void roles_downlink(const lorawan_downlink_t *down);
 
 void machine_init(bool se_ok);
 void machine_button(bool long_press);
+void machine_sale(void);
 void machine_downlink(const proto_downlink_t *d);
 void machine_poll(void);  // sends pending orders; returns after at most one heartbeat
 bool machine_waiting(void);

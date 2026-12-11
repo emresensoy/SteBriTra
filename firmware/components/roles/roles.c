@@ -148,6 +148,16 @@ void roles_button(button_event_t ev)
     render();
 }
 
+void roles_sale(void)
+{
+    if (g_cfg->role != ROLE_MACHINE) {
+        printf("only the machine role sells\n");
+        return;
+    }
+    machine_sale();
+    render();
+}
+
 static bool waiting(void)
 {
     if (roles_now_ms() < s_fast_until) return true;

@@ -24,6 +24,19 @@ config STEBRITRA_FAST_POLL_S
     range 15 300
     default 30
 
+config STEBRITRA_TFT_X_OFFSET
+    int "ST7735 column offset (pixels)"
+    range 0 4
+    default 2
+    help
+        The ST7735 controller has 132 x 162 pixels of memory; this panel shows 128 x 160 of them starting
+        at this column. With 0 the picture sits too far left and the right edge shows noise.
+
+config STEBRITRA_TFT_Y_OFFSET
+    int "ST7735 row offset (pixels)"
+    range 0 4
+    default 1
+
 config STEBRITRA_BUY_URL
     string "Start of the URL in the machine's QR code"
     default "HTTPS://STEBRITRA.COM/B/"
