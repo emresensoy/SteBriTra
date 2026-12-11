@@ -72,3 +72,10 @@ The SE050 key is not used yet; that is verification 4.
 - Gateway shares: `emre-gateway-ucuncu` (order packets) and `emre-gateway-one` (confirmation) each earned 0.0371844 USDC.
 - Coffee payout: Gaian order `3f5d4515-c904-49bb-b03c-3f34576c442a`, 16,000 VND for 0.8137958 USDC, `completed`. Tx `8ed603512763e2819dfe6e48b4d1958061b10f1319ce91b6ae694b42add27e51`.
 - Gaian sandbox needs at least 10,000 VND per payout and charged a fixed fee of about 0.19 USDC.
+
+## 2026-12-11 — Public deployment and TTN webhook
+
+- https://stebritra.com serves the web pages and the API (systemd `stebritra-server` behind nginx, Let's Encrypt). See `deploy/README.md`.
+- TTN webhook `stebritra-server` on application `stebritra`: uplink messages only, JSON, `https://stebritra.com/ttn/uplink`, `Authorization: Bearer` with the webhook secret.
+- Check with TTN's "simulate uplink" from `card-d` (unused device, 1-byte payload): TTN delivered it (nginx log `POST /ttn/uplink 202` from a TTN address), the server accepted the webhook secret and ignored the message. No order was created. A request without the secret gets 401.
+- Not yet tested: a real uplink from a board, downlinks to the boards.
