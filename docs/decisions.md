@@ -1,0 +1,31 @@
+# Decisions
+
+Decisions taken during the build that refine `ARCHITECTURE.md`. Newest last.
+
+## D-001 (2026-12-11): Trustless Work escrow, called directly by the wallet contract
+
+Trustless Work accepts contract addresses in every role on-chain, but its API builds transactions only for `G…` signers.
+The machine wallet contract therefore calls the Trustless Work escrow contract directly (`fund_escrow`, `approve_milestone`, `release_funds`).
+The server deploys each escrow through the API and marks the milestone as delivered as the service provider.
+`contracts/escrow` (fallback) is not built. Evidence: `docs/verification-log.md`.
+
+## D-002 (2026-12-11): Platform share is the Trustless Work `platformFee` of 3
+
+The platform's 3 % is collected by Trustless Work as `platformFee` 3. Trustless Work also takes its own protocol fee of 0.3 % from the escrow.
+The splitter receives 96.7 % of the order amount and divides it 9500 : 100 : 100.
+
+Effective shares of the order amount:
+
+| Receiver | Share |
+|---|---|
+| Supplier | about 94.7 % (96.7 × 95 / 97) |
+| Order-packet gateway | about 1.0 % (96.7 / 97) |
+| Confirmation-packet gateway | about 1.0 % |
+| Platform | 3 % |
+| Trustless Work protocol fee | 0.3 % |
+
+The README states the supplier share as 94.7 %.
+
+## D-003 (2026-12-11): Node.js 24 LTS
+
+Node.js 20 reached end of life in April 2026. Server and tools use Node.js 24 LTS (`.nvmrc`).
