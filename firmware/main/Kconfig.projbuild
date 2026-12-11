@@ -1,0 +1,32 @@
+menu "SteBriTra card"
+
+config STEBRITRA_LORA_DR
+    int "LoRaWAN uplink data rate (EU868: DR3 = SF9, DR4 = SF8, DR5 = SF7)"
+    range 3 5
+    default 5
+    help
+        Signed uplinks are up to 91 bytes and need SF7 to SF9. ADR is off.
+
+config STEBRITRA_LORA_TCXO_MV
+    int "SX1262 TCXO voltage on DIO3 in mV (0 = crystal)"
+    range 0 3300
+    default 0
+    help
+        DIO3 is not connected on the EserLink Core Board v1.0; keep 0.
+
+config STEBRITRA_HEARTBEAT_S
+    int "Heartbeat interval when nothing is pending (seconds)"
+    range 60 3600
+    default 300
+
+config STEBRITRA_FAST_POLL_S
+    int "Poll interval while waiting for the server (seconds)"
+    range 15 300
+    default 30
+
+config STEBRITRA_FAST_WINDOW_S
+    int "Fast polling after an uplink or downlink (seconds)"
+    range 0 1800
+    default 180
+
+endmenu

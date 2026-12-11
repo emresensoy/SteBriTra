@@ -1,0 +1,122 @@
+#include "display.h"
+
+#include <stdbool.h>
+
+#include <string.h>
+
+#include "board_pins.h"
+#include "driver/gpio.h"
+#include "driver/spi_master.h"
+#include "esp_heap_caps.h"
+#include "esp_log.h"
+#include "font6x10.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+
+static const char *TAG = "display";
+static spi_device_handle_t s_dev;
+static uint16_t *s_buf;  // one text row: 128 x 10 pixels, big-endian RGB565
+
+#define ROW_PIXELS (BOARD_TFT_WIDTH * FONT_H)
+
+static void send(bool data, const void *buf, size_t len)
+{
+    if (len == 0) return;
+    gpio_set_level(BOARD_TFT_DC, data);
+    spi_transaction_t t = {.length = len * 8, .tx_buffer = buf};
+    spi_device_polling_transmit(s_dev, &t);
+}
+
+static void cmd(uint8_t c, const uint8_t *args, size_t n)
+{
+    send(false, &c, 1);
+    send(true, args, n);
+}
+
+static void window(int x0, int y0, int x1, int y1)
+{
+    uint8_t ca[4] = {0, (uint8_t)x0, 0, (uint8_t)x1};
+    uint8_t ra[4] = {0, (uint8_t)y0, 0, (uint8_t)y1};
+    cmd(0x2A, ca, 4);  // CASET
+    cmd(0x2B, ra, 4);  // RASET
+    cmd(0x2C, NULL, 0);  // RAMWR
+}
+
+esp_err_t display_init(void)
+{
+    gpio_config_t out = {
+        .pin_bit_mask = (1ULL << BOARD_TFT_DC) | (1ULL << BOARD_TFT_RST) | (1ULL << BOARD_TFT_BL),
+        .mode = GPIO_MODE_OUTPUT,
+    };
+    gpio_config(&out);
+    gpio_set_level(BOARD_TFT_BL, 0);
+
+    spi_device_interface_config_t dev = {
+        .mode = 0,
+        .clock_speed_hz = 16 * 1000 * 1000,
+        .spics_io_num = BOARD_TFT_CS,
+        .queue_size = 1,
+    };
+    esp_err_t err = spi_bus_add_device(BOARD_SPI_HOST, &dev, &s_dev);
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "spi_bus_add_device: %s", esp_err_to_name(err));
+        return err;
+    }
+    s_buf = heap_caps_malloc(ROW_PIXELS * 2, MALLOC_CAP_DMA);
+    if (!s_buf) return ESP_ERR_NO_MEM;
+
+    gpio_set_level(BOARD_TFT_RST, 0);
+    vTaskDelay(pdMS_TO_TICKS(10));
+    gpio_set_level(BOARD_TFT_RST, 1);
+    vTaskDelay(pdMS_TO_TICKS(120));
+
+    spi_device_acquire_bus(s_dev, portMAX_DELAY);
+    cmd(0x01, NULL, 0);  // SWRESET
+    vTaskDelay(pdMS_TO_TICKS(150));
+    cmd(0x11, NULL, 0);  // SLPOUT
+    vTaskDelay(pdMS_TO_TICKS(150));
+    cmd(0x3A, (const uint8_t[]){0x05}, 1);  // COLMOD: 16-bit
+    cmd(0x36, (const uint8_t[]){0x00}, 1);  // MADCTL: portrait, RGB order (verified on the board)
+    cmd(0x20, NULL, 0);                     // INVOFF
+    cmd(0x13, NULL, 0);                     // NORON
+    cmd(0x29, NULL, 0);                     // DISPON
+    spi_device_release_bus(s_dev);
+    vTaskDelay(pdMS_TO_TICKS(20));
+
+    display_clear(COLOR_BLACK);
+    gpio_set_level(BOARD_TFT_BL, 1);
+    ESP_LOGI(TAG, "ST7735 ready");
+    return ESP_OK;
+}
+
+void display_clear(uint16_t bg)
+{
+    if (!s_dev) return;
+    uint16_t px = (uint16_t)((bg >> 8) | (bg << 8));
+    for (int i = 0; i < ROW_PIXELS; i++) s_buf[i] = px;
+    spi_device_acquire_bus(s_dev, portMAX_DELAY);
+    window(0, 0, BOARD_TFT_WIDTH - 1, BOARD_TFT_HEIGHT - 1);
+    for (int y = 0; y < BOARD_TFT_HEIGHT; y += FONT_H) send(true, s_buf, ROW_PIXELS * 2);
+    spi_device_release_bus(s_dev);
+}
+
+void display_row(int row, const char *text, uint16_t fg, uint16_t bg)
+{
+    if (!s_dev || row < 0 || row >= DISPLAY_ROWS) return;
+    uint16_t f = (uint16_t)((fg >> 8) | (fg << 8)), b = (uint16_t)((bg >> 8) | (bg << 8));
+    size_t n = text ? strlen(text) : 0;
+    for (int col = 0; col < DISPLAY_COLS; col++) {
+        char c = col < (int)n ? text[col] : ' ';
+        const uint8_t *g = FONT6X10[(c >= 32 && c <= 126) ? c - 32 : '?' - 32];
+        for (int y = 0; y < FONT_H; y++)
+            for (int x = 0; x < FONT_W; x++)
+                s_buf[y * BOARD_TFT_WIDTH + col * FONT_W + x] = (g[y] & (1 << (FONT_W - 1 - x))) ? f : b;
+    }
+    // 21 x 6 = 126 columns; the last two stay background.
+    for (int y = 0; y < FONT_H; y++)
+        for (int x = DISPLAY_COLS * FONT_W; x < BOARD_TFT_WIDTH; x++) s_buf[y * BOARD_TFT_WIDTH + x] = b;
+    spi_device_acquire_bus(s_dev, portMAX_DELAY);
+    window(0, row * FONT_H, BOARD_TFT_WIDTH - 1, row * FONT_H + FONT_H - 1);
+    send(true, s_buf, ROW_PIXELS * 2);
+    spi_device_release_bus(s_dev);
+}

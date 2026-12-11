@@ -1,0 +1,11 @@
+{
+  "name": "@stebritra/provision-card",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "provision": "node src/index.ts"
+  }
+}

@@ -91,11 +91,12 @@ SteBriTra/
 │   │   ├── board/             Pin map of EserLink Core Board v1.0
 │   │   ├── lorawan/           SX1262 driver binding, OTAA join, uplink, downlink
 │   │   ├── secure-element/    SE050 key generation, public key export, P-256 signing, low-S normalisation
+│   │   ├── se05x-nano/        NXP Plug and Trust nano package (SE050 host library) with an ESP-IDF port
 │   │   ├── protocol/          Message encoding and decoding (shared format, section 7)
 │   │   ├── stock/             Stock counters, thresholds, order trigger rules (machine role)
 │   │   ├── storage/           NVS: stock, message counter, open orders
 │   │   ├── buttons/           Short press and long press detection
-│   │   ├── display/           Display interface; driver chosen later (ILI9341 or ST7735)
+│   │   ├── display/           ST7735 1.8" 128 x 160 text display
 │   │   ├── status-led/        WS2812B states
 │   │   └── roles/             machine, supplier
 │   ├── sdkconfig.defaults

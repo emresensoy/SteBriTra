@@ -42,6 +42,14 @@ One long press confirms every open order in one message. Four open orders: `27` 
 
 Signed uplinks must use SF7 to SF9 (EU868).
 
+## LoRaWAN ports
+
+| Port | Direction | Content |
+|---|---|---|
+| 1 | Uplink, Card A | Signed order or delivery confirmation |
+| 2 | Downlink | Order notice, payment notice, acknowledgement |
+| 3 | Uplink, all cards | Heartbeat: one byte `0x01`. Lets TTN deliver queued Class A downlinks; the server takes no action. |
+
 ## Identifiers
 
 | supplier_id | Supplier |
