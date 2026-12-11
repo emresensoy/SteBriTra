@@ -1,0 +1,38 @@
+# Secrets and key material
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p8
+*.p12
+*.jks
+*.keystore
+secrets/
+**/identity*.toml
+
+# Local helpers
+claude.sh
+
+# Node
+node_modules/
+dist/
+coverage/
+*.log
+
+# Rust / Soroban
+target/
+contracts/**/test_snapshots/
+*.wasm
+
+# ESP-IDF
+firmware/build/
+firmware/sdkconfig
+firmware/sdkconfig.old
+firmware/managed_components/
+firmware/dependencies.lock
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store

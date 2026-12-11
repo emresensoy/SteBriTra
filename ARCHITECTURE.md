@@ -1,0 +1,336 @@
+# SteBriTra — Architecture and Project Structure
+
+Status: structure only. No implementation yet. This document is the specification for the build session.
+
+Hackathon: Build Your Bridge (Stellar Passport). Submission deadline: 21 Dec 2026, 05:59 (Europe/Istanbul).
+Repository: `emresensoy/SteBriTra` (existing content is tagged `archive-old`, then removed).
+
+---
+
+## 1. What the project does
+
+A coffee vending machine in Türkiye pays its suppliers by itself.
+
+The machine counts its stock. When an item runs low, the machine places a signed order. The payment is locked in escrow. When the delivery is confirmed at the machine, the escrow is released and split between the supplier, the LoRa gateways that carried the packets, and the platform. The coffee supplier in Vietnam receives local currency (VND) through a VietQR payout.
+
+Scope of this version:
+
+- Supply flow only (machine pays supplier). No end-customer coffee payment.
+- Stellar testnet, USDC.
+- Delivery proof is a long button press on the machine card. A factory-signed NFC tag on the package replaces it in the next version.
+
+---
+
+## 2. Actors and hardware
+
+| Unit | Role | Location | Receives / pays |
+|---|---|---|---|
+| Card A | Vending machine | Türkiye | Pays. Funds are held in a Soroban wallet contract. Signer: SE050 on the card (P-256). |
+| Card B | Coffee supplier | Vietnam | USDC to a Fystack wallet, then Gaian pays the supplier's VietQR in VND. |
+| Card C | Service provider (cups, milk, water, cleaning) | Türkiye | USDC, kept in the provider's own Stellar account. |
+| Card D | Spare | — | — |
+| 3 x HT-M2808 | LoRa gateways | — | Forward packets to TTN only. No keys, no accounts on the device. |
+
+All cards are the EserLink Core Board v1.0: ESP32-S3-WROOM-1-N16R8, Ra-01SH (SX1262, 868 MHz), SE050C1 secure element (I2C 0x48), 2 relays, TFT header, USER and BOOT buttons, WS2812B status LED.
+
+One firmware image serves all roles. The role is a configuration value.
+
+---
+
+## 3. External services
+
+| Service | Use | Environment | Verified |
+|---|---|---|---|
+| The Things Network (TTN) | LoRaWAN network server, uplink webhook, downlink | EU868, OTAA | Gateways and devices are registered |
+| Stellar / Soroban | Contracts and payments | Testnet | — |
+| USDC | Payment asset | Testnet, issuer `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5` | Same issuer is used by Gaian, Fystack and Trustless Work |
+| Reflector | TRY/USD rate | Mainnet fiat feed `CBKGPWGKSKZF52CFHMTRR23TBWTPMRDIYZ4O2P5VS65BMHYH4DXMCJZC` (read-only) | TRY exists on mainnet, not on testnet |
+| Trustless Work | Escrow | Testnet API `https://dev.api.trustlesswork.com`, header `x-api-key` | API is up. Contract-address roles are not verified |
+| Fystack | Custody wallet for the coffee supplier (MPC) | Sandbox API `https://api.enterprise-sandbox.fystack.io/api/v1`, network `STELLAR_TESTNET` | Key works. Memo and XDR signing are not verified |
+| Gaian | USDC to VND payout to VietQR | Sandbox `https://sandbox.gaian.network`, `chainId` 148 | User, wallet link, quote and order work on testnet |
+
+Ecosystem tools claimed for the hackathon bonus: Smart Wallet (hardware-signed wallet contract), Reflector, Trustless Work.
+Sponsored track requirement (Fystack or Gaian): both are integrated.
+
+---
+
+## 4. Repository layout
+
+```
+SteBriTra/
+├── README.md                  Project summary, how to run, tools used, what is simulated
+├── ARCHITECTURE.md            This document
+├── LICENSE
+├── .gitignore                 Must exclude .env and all key material
+├── .env.example               Variable names only, no values
+│
+├── contracts/                 Soroban (Rust)
+│   ├── machine-wallet/        Holds machine funds, verifies SE050 signatures, enforces limits
+│   ├── splitter/              Distributes released funds: supplier / gateways / fund
+│   ├── escrow/                Fallback escrow, used only if Trustless Work cannot be used
+│   └── README.md              Build, test, deploy steps and deployed addresses
+│
+├── server/                    Node.js + TypeScript
+│   ├── src/
+│   │   ├── ttn/               Uplink webhook, downlink sender, payload decoding
+│   │   ├── gateway-registry/  gateway_id to owner address mapping, gateway selection
+│   │   ├── pricing/           Price list (TRY), Reflector rate reader, order amount calculation
+│   │   ├── chain/             Soroban RPC client, transaction building, fee payment
+│   │   ├── escrow/            Escrow interface with two backends: trustless-work, own-contract
+│   │   ├── custody/           Custody interface with one backend: fystack
+│   │   ├── offramp/           Off-ramp interface with two backends: gaian, mock
+│   │   ├── orders/            Order state machine and persistence
+│   │   ├── api/               HTTP API for the web app
+│   │   └── config/            Environment loading and validation
+│   ├── test/
+│   └── README.md
+│
+├── firmware/                  ESP-IDF
+│   ├── main/                  Start-up, role selection, main loop
+│   ├── components/
+│   │   ├── board/             Pin map of EserLink Core Board v1.0
+│   │   ├── lorawan/           SX1262 driver binding, OTAA join, uplink, downlink
+│   │   ├── secure-element/    SE050 key generation, public key export, P-256 signing, low-S normalisation
+│   │   ├── protocol/          Message encoding and decoding (shared format, section 7)
+│   │   ├── stock/             Stock counters, thresholds, order trigger rules (machine role)
+│   │   ├── storage/           NVS: stock, message counter, open orders
+│   │   ├── buttons/           Short press and long press detection
+│   │   ├── display/           Display interface; driver chosen later (ILI9341 or ST7735)
+│   │   ├── status-led/        WS2812B states
+│   │   └── roles/             machine, supplier
+│   ├── sdkconfig.defaults
+│   └── README.md
+│
+├── web/                       stebritra.com
+│   ├── live/                  Public live view: orders, escrow state, payouts, explorer links
+│   ├── supplier/              Supplier panel: orders, balance, payout to VND
+│   └── gateways/              Gateway registration: gateway_id and owner address
+│
+├── tools/
+│   ├── setup-testnet/         Creates testnet accounts, adds USDC trustlines, deploys contracts
+│   ├── provision-card/        Reads SE050 public key, registers the card in the wallet contract
+│   └── simulate/              Sends test uplinks without hardware
+│
+└── docs/
+    ├── demo-script.md         Step-by-step demo
+    ├── message-format.md      Byte layout of LoRa messages
+    └── roadmap.md             NFC authenticity tag, customer payments, mainnet
+```
+
+---
+
+## 5. Component responsibilities
+
+### 5.1 contracts/machine-wallet
+
+Holds the machine's USDC. Releases money only for valid, signed orders.
+
+State:
+
+- Device public key (P-256, uncompressed, 65 bytes)
+- Last accepted message counter
+- Allowed payees (coffee supplier, service provider)
+- Per-order limit: 5 USDC
+- Daily limit: 50 USDC, with the spent amount of the current day
+- Token address (parameter, not hard-coded)
+- Administrator address (machine owner)
+
+Operations:
+
+- Initialise: owner, device public key, token, limits, payees
+- Place order: takes the device message and its signature; checks signature, counter, payee and limits; funds the escrow
+- Confirm delivery: takes the device message and its signature; checks signature and counter; triggers escrow release
+- Owner operations: add or remove payee, change limits, replace device key, withdraw
+
+Rules:
+
+- The signature is verified over the SHA-256 hash of the device message with the Soroban P-256 host function. The signature must be low-S.
+- A message with a counter equal to or lower than the last accepted counter is rejected.
+- The network fee is paid by the server account. The machine holds no XLM.
+
+### 5.2 contracts/splitter
+
+Receives released escrow funds and distributes them.
+
+- Shares are parameters in basis points. Sum must be 10000.
+- Current shares: supplier 9500, order-packet gateway 100, confirmation-packet gateway 100, platform 300.
+- If the platform share is collected by the Trustless Work platform fee, the splitter distributes only the remaining three shares.
+- If both packets were carried by the same gateway, that gateway receives both gateway shares.
+- If a gateway transfer fails (for example, missing trustline) or the gateway is not registered, the share goes to the fund account.
+
+### 5.3 contracts/escrow (fallback)
+
+Used only if Trustless Work cannot accept a contract address as funder or receiver. Locks the order amount, releases it to the splitter on a valid delivery confirmation, refunds the machine wallet after a timeout.
+
+### 5.4 server
+
+- **ttn**: receives uplinks, validates the webhook, decodes payloads, sends downlinks (order notice to supplier card, payment notice, acknowledgements).
+- **gateway-registry**: maps TTN `gateway_id` to an owner Stellar address. Selects the registered gateway with the best signal from `rx_metadata`. Unregistered: fund account.
+- **pricing**: holds the price list in TRY. Reads TRY/USD from the Reflector mainnet fiat feed. Computes the USDC amount at order time. Cuts an order that would exceed the per-order limit.
+- **chain**: builds, signs (fee payer only) and submits Soroban transactions. Never holds the machine key.
+- **escrow**: one interface, two backends. Chosen by configuration.
+- **custody**: Fystack wallet for the coffee supplier. Reports incoming funds. Moves funds for payout.
+- **offramp**: one interface, two backends (Gaian sandbox, mock). Quote is requested only after the escrow is released, because a quote is short-lived.
+- **orders**: state machine (section 8) and storage.
+- **api**: read endpoints for the live view; supplier actions.
+
+### 5.5 firmware
+
+- Role **machine**: short press on USER records one sale and reduces stock. When stock reaches a threshold, the card signs and sends an order. Long press on USER (3 s) confirms delivery for the open orders, signs and sends the confirmation, and refills the stock counters.
+- Role **supplier**: shows incoming orders and received payments. Sends nothing that moves money.
+- The card signs only messages that it builds itself. It never signs data received from the network.
+- Stock, counter and open orders survive a reset (NVS).
+
+### 5.6 web
+
+- **live**: public, read-only. Shows each order from request to payout with explorer links.
+- **supplier**: balance, orders, "pay out to VND" action.
+- **gateways**: registration form and commission history per gateway.
+
+---
+
+## 6. Business data
+
+### 6.1 Price list (TRY)
+
+| Item | Supplier | Order unit | Price |
+|---|---|---|---|
+| Coffee | Card B (Vietnam) | 10 portions | 45 TRY |
+| Cups | Card C | 10 pieces | 10 TRY |
+| Milk | Card C | 1 litre | 75 TRY |
+| Water | Card C | 2 litres | 25 TRY |
+| Cleaning | Card C | 1 service | 35 TRY |
+
+### 6.2 Stock table (demo values)
+
+| Item | Used per sale | Full stock | Order threshold | Order quantity |
+|---|---|---|---|---|
+| Coffee | 1 portion | 20 portions | 10 | 1 pack (10 portions) |
+| Cups | 1 piece | 20 pieces | 10 | 1 pack (10 pieces) |
+| Milk | 100 ml | 2000 ml | 1000 ml | 1 litre |
+| Water | 150 ml | 4000 ml | 2000 ml | 2 litres |
+| Cleaning | counter +1 | — | counter = 20 | 1 service |
+
+Rules:
+
+- Order condition: stock is at or below the threshold. Cleaning: counter is at or above 20.
+- An item with an open order does not create a second order.
+- Items of the same supplier that reach the threshold together are combined into one order.
+- A sale is rejected when any item is at zero.
+- On delivery confirmation the stock rises by the ordered quantity; the cleaning counter returns to zero.
+
+Expected demo sequence: sale 10 creates a coffee order (Card B) and a cups + milk order (Card C); sale 14 creates a water order; sale 20 creates a cleaning order.
+
+### 6.3 Payment split
+
+| Receiver | Share |
+|---|---|
+| Supplier | 95% |
+| Gateway that carried the order packet | 1% |
+| Gateway that carried the confirmation packet | 1% |
+| Platform | 3% |
+
+### 6.4 Limits
+
+- Per order: 5 USDC
+- Per day: 50 USDC
+
+### 6.5 Accounts (testnet, all separate)
+
+Platform, fund, three gateway owners, service provider (Card C), payout account for the coffee supplier, fee payer (server). All USDC receivers need a USDC trustline.
+
+---
+
+## 7. LoRa message format
+
+Details are fixed in `docs/message-format.md`. Outline:
+
+| Message | Direction | Content | Signed |
+|---|---|---|---|
+| Order | Card A uplink | version, type, device id, counter, supplier id, list of (item id, quantity) | Yes, 64-byte P-256 signature |
+| Delivery confirmation | Card A uplink | version, type, device id, counter, order reference | Yes |
+| Order notice | Downlink to Card B or C | order reference, items, amount | No |
+| Payment notice | Downlink to Card B or C | order reference, amount | No |
+| Acknowledgement | Downlink to Card A | order reference, result code | No |
+
+Constraints:
+
+- Signed uplinks are about 80 to 100 bytes. Use SF7 to SF9 (EU868). SF10 and above cannot carry them.
+- Class A: a downlink is delivered only after the next uplink of that card. Supplier cards send a periodic uplink.
+- The card signs quantities, not prices. Prices are applied by the server and checked against the limits by the contract.
+
+---
+
+## 8. Order life cycle
+
+1. `requested` — signed order received from TTN; order-packet gateway recorded.
+2. `priced` — TRY total converted to USDC.
+3. `escrowed` — wallet contract accepted the order; funds are in escrow.
+4. `notified` — supplier card shows the order.
+5. `confirmed` — signed delivery confirmation received; confirmation-packet gateway recorded.
+6. `released` — escrow released; splitter paid supplier, gateways, platform.
+7. `paid_out` — coffee supplier only: Gaian order reached `completed`.
+
+Failure states: `rejected` (signature, counter, limit or payee check failed), `expired` (no confirmation before timeout; funds return to the machine wallet), `payout_failed` (Gaian order failed; USDC stays in the supplier wallet).
+
+Payout path for the coffee supplier: escrow release to the Fystack wallet, then transfer to a plain payout account, which signs the Gaian transaction (with the Gaian memo). If Fystack can send with a memo or sign the Gaian XDR, the payout account is removed.
+
+---
+
+## 9. Configuration (names only)
+
+| Group | Variables |
+|---|---|
+| Stellar | `STELLAR_NETWORK`, `SOROBAN_RPC_URL`, `USDC_ISSUER`, `FEE_PAYER_SECRET` |
+| Contracts | `MACHINE_WALLET_ID`, `SPLITTER_ID`, `ESCROW_BACKEND` |
+| Accounts | `PLATFORM_ADDRESS`, `FUND_ADDRESS`, `PAYOUT_ACCOUNT_SECRET` |
+| TTN | `TTN_APP_ID`, `TTN_API_KEY`, `TTN_WEBHOOK_SECRET`, device identifiers |
+| Reflector | `REFLECTOR_RPC_URL`, `REFLECTOR_FIAT_CONTRACT` |
+| Trustless Work | `TW_API_URL`, `TW_API_KEY` |
+| Fystack | `FYSTACK_API_URL`, `FYSTACK_API_KEY`, `FYSTACK_API_SECRET`, `FYSTACK_WORKSPACE_ID` |
+| Gaian | `GAIAN_BASE_URL`, `GAIAN_API_KEY`, `GAIAN_API_SECRET`, `GAIAN_USER_ID`, `OFFRAMP_BACKEND` |
+
+Secrets are stored only in `.env` on the server. They are never committed and never pasted into chats or issues.
+
+---
+
+## 10. What is real and what is simulated
+
+| Part | Status |
+|---|---|
+| Hardware signature (SE050) | Real |
+| LoRa transport through TTN and three gateways | Real |
+| Wallet limits, escrow, split | Real, on testnet |
+| TRY/USD rate | Real value from Reflector mainnet, read by the server; the testnet feed has no TRY |
+| VND payout | Gaian sandbox with Gaian's test VietQR beneficiary |
+| Coffee sale | Simulated by a button press |
+| Delivery proof | Button press; NFC authenticity tag is on the roadmap |
+| Gateway attribution | Reported by the server from TTN metadata; not proven on-chain |
+
+The README must state these points.
+
+---
+
+## 11. Open verifications (first tasks of the build session)
+
+1. Trustless Work: can a contract address fund an escrow and be the receiver? If not, use `contracts/escrow`.
+2. Trustless Work: request a testnet API key; confirm how `platformFee` and any protocol fee change the split.
+3. Fystack: create the supplier wallet on `STELLAR_TESTNET`; test a transfer with a memo and signing an external XDR.
+4. SE050C1: P-256 signing on the card; low-S normalisation; public key export.
+5. Gaian: sign and broadcast an order transaction, verify, and check whether the sandbox reaches `completed`.
+6. Gaian API notes found in testing: `X-Request-ID` is mandatory and must be a UUID; the verify endpoint returns HTTP 200 even when verification fails.
+7. Stellar Passport: registration state, builder profile with GitHub, repository link, possibility of a second submission.
+
+---
+
+## 12. Build order
+
+| Days | Work |
+|---|---|
+| 1–3 | Contracts and server with simulated uplinks (`tools/simulate`); verifications 1 to 3 |
+| 4–6 | Firmware: LoRaWAN, SE050, stock logic, buttons; verification 4 |
+| 7–8 | End to end with cards and gateways; Fystack and Gaian payout; verification 5 |
+| 9 | README, demo script, demo video |
+| 10 | Reserve |
+
+Decision point at the end of day 6: if the on-chain SE050 signature check does not work, move the check to the server, keep the flow, and state it in the README.

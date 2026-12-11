@@ -1,0 +1,35 @@
+# SteBriTra — rules for Claude sessions
+
+Hackathon: Build Your Bridge (Stellar Passport). Deadline 2026-12-21 05:59 Europe/Istanbul.
+`ARCHITECTURE.md` is the binding specification. Read it before changing structure, formats or flows.
+
+## Language
+- Talk to Emre in Turkish; technical terms stay English.
+- Code, comments, commit messages, README and docs are English.
+- Answer first, short. State assumptions at the top ("Varsayımlar:") in 1-3 lines.
+
+## Secrets
+- The repository is public. Never commit secrets. Check `git diff --cached` before every commit.
+- Server secrets live in `/root/secrets/stebritra/server.env` (600). `server/.env` is a symlink to it.
+- Never print secret values in output, logs, commits, README or chat.
+- Sandbox / testnet only. Never send requests to Gaian or Fystack production.
+
+## Needs Emre's approval first
+- Rewriting git history, deleting files.
+- Moving money (except contract deploys and testnet funding through friendbot).
+- Creating accounts, wallets, users, applications or webhooks on external services (Fystack, TTN, Gaian, GitHub).
+- Flashing or monitoring a board: ask for the serial port first.
+
+## Honesty
+- Never present a simulated part as real. `ARCHITECTURE.md` section 10 goes into the README.
+- If an integration fails, switch to the fallback and say so. No silent mocks.
+
+## GitHub
+- Repo `emresensoy/SteBriTra`. Commit author (repo-local): `Emre Şensoy <emresensoy@gmail.com>`.
+- For gh commands use the `emresensoy` account: `GH_TOKEN=$(gh auth token --user emresensoy) gh ...`.
+
+## Build commands
+Filled in as each component lands:
+- Contracts: `cd contracts && cargo test` / `stellar contract build`
+- Server: `cd server && npm ci && npm test`
+- Firmware: `cd firmware && idf.py build`
