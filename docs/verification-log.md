@@ -79,3 +79,23 @@ The SE050 key is not used yet; that is verification 4.
 - TTN webhook `stebritra-server` on application `stebritra`: uplink messages only, JSON, `https://stebritra.com/ttn/uplink`, `Authorization: Bearer` with the webhook secret.
 - Check with TTN's "simulate uplink" from `card-d` (unused device, 1-byte payload): TTN delivered it (nginx log `POST /ttn/uplink 202` from a TTN address), the server accepted the webhook secret and ignored the message. No order was created. A request without the secret gets 401.
 - Not yet tested: a real uplink from a board, downlinks to the boards.
+
+## 2026-12-11 — Card A (real board): SE050 signature and LoRaWAN end to end (verification 4)
+
+Firmware `firmware/` (ESP-IDF 5.3.1) built on the server, flashed on Card A through an RFC2217 tunnel.
+
+- SE050C1: key pair generated inside the chip (object `0x5B7E0001`), public key read (65 bytes, uncompressed).
+  `sign-test` signature verified with Node.js crypto and in low-S form (`tools/provision-card`).
+- `set_device`: Card A's key replaced the simulator key in the machine wallet (device id 160).
+- TTN: OTAA join (LoRaWAN 1.0.3, EU868), DevAddr `260B14BC`, DR5. Packets received by `emre-gateway-one` only.
+- Sales 1–10 on the card: order #2 (cups + milk, 1.66 USDC) escrowed; the coffee order was rejected with
+  `OrderExists`: after `set_device` the contract counter restarted at 0 and refs 1–9 were taken by simulator orders.
+  The card counter was raised to 10 (`counter 10`); the next coffee order #11 (0.88 USDC) was escrowed.
+- Acknowledgements (`escrow`) and later `released` arrived on the card as Class A downlinks after heartbeats.
+- Long press equivalent (`confirm`): one signed confirmation (83 bytes) for orders 2 and 11; the wallet verified the
+  SE050 signature on-chain; both escrows released (splitter received 1.6052200 and 0.8509600 USDC).
+- Found and fixed: an acknowledgement arriving while orders were being sent shifted the open order list
+  (`flush_unsent`); one order was sent twice (the server ignored the duplicate).
+- Not yet tested: supplier cards B and C (order and payment notices on the display), the three-gateway setup,
+  the USER button on the board (sales and confirmation were sent from the serial console).
+

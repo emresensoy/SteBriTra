@@ -317,7 +317,7 @@ The README must state these points.
 1. Trustless Work: can a contract address fund an escrow and be the receiver? If not, use `contracts/escrow`.
 2. Trustless Work: request a testnet API key; confirm how `platformFee` and any protocol fee change the split.
 3. Fystack: create the supplier wallet on `STELLAR_TESTNET`; test a transfer with a memo and signing an external XDR.
-4. SE050C1: P-256 signing on the card; low-S normalisation; public key export.
+4. SE050C1: P-256 signing on the card; low-S normalisation; public key export. **Done 2026-12-11** (docs/verification-log.md).
 5. Gaian: sign and broadcast an order transaction, verify, and check whether the sandbox reaches `completed`.
 6. Gaian API notes found in testing: `X-Request-ID` is mandatory and must be a UUID; the verify endpoint returns HTTP 200 even when verification fails.
 7. Stellar Passport: registration state, builder profile with GitHub, repository link, possibility of a second submission.

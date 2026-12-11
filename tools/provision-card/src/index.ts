@@ -94,3 +94,9 @@ stellar(["contract", "invoke", "--id", wallet, ...net, "--", "set_device", "--pu
 const after = JSON.parse(stellar(["contract", "invoke", "--id", wallet, ...net, "--send=no", "--", "device"], owner)) as typeof current;
 if (after.public_key.toLowerCase() !== pubHex || after.device_id !== deviceId) fail("set_device did not take effect");
 console.log(`registered      device id ${after.device_id}, counter ${after.last_counter}. The simulator key is no longer accepted.`);
+// The wallet keys orders by order_ref only, and the server keys them by (device id, ref). Refs used
+// before this registration stay taken, so the card must continue above the previous counter.
+if (current.last_counter > 0) {
+  console.log(`\nIMPORTANT: on the card's console run   counter ${current.last_counter}`);
+  console.log("Order refs up to that value are already used by earlier orders (OrderExists / duplicate).");
+}

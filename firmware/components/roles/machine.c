@@ -78,16 +78,21 @@ static void flush_unsent(void)
         open_order_t *o = &s.open[i];
         if (o->status != ORDER_UNSENT) continue;
         if (!lorawan_joined() || g_cfg->device_id == 0) return;
-        uint8_t msg[PROTO_MAX_MESSAGE];
-        size_t len = proto_encode_order(msg, g_cfg->device_id, o->ref, o->supplier_id, o->lines, o->n_lines);
-        if (len == 0 || !send_signed(msg, len)) return;
-        o = &s.open[i];  // a downlink may have changed the list
-        if (o->status == ORDER_UNSENT) o->status = ORDER_SENT;
-        save();
+        uint32_t ref = o->ref;
         char items[40];
         order_items(o, items, sizeof(items));
-        roles_message(COLOR_GREEN, "Order #%lu sent", (unsigned long)o->ref);
-        ESP_LOGI(TAG, "order %lu (%s, supplier %u) sent", (unsigned long)o->ref, items, o->supplier_id);
+        uint8_t msg[PROTO_MAX_MESSAGE];
+        size_t len = proto_encode_order(msg, g_cfg->device_id, ref, o->supplier_id, o->lines, o->n_lines);
+        if (len == 0 || !send_signed(msg, len)) return;
+        ESP_LOGI(TAG, "order %lu (%s) sent", (unsigned long)ref, items);
+        // The downlink of this uplink may have removed an order: look the order up again.
+        o = stock_find_order(&s, ref);
+        if (o && o->status == ORDER_UNSENT) {
+            o->status = ORDER_SENT;
+            roles_message(COLOR_GREEN, "Order #%lu sent", (unsigned long)ref);
+        }
+        save();
+        i = (uint32_t)-1;  // restart: indices may have shifted
     }
 }
 

@@ -29,8 +29,8 @@ The machine never holds a private key that can leave the chip. It can only spend
 
 | Part | Status |
 |---|---|
-| Hardware signature (SE050 secure element) | Real by design. **Today:** a software key on the simulator; the board firmware is in progress |
-| LoRa transport through TTN and three gateways | Real by design. **Today:** simulated uplinks; devices are registered on TTN |
+| Hardware signature (SE050 secure element) | Real. Card A signs with its SE050 key; the wallet contract checks the signature on-chain (tested 11 Dec 2026) |
+| LoRa transport through TTN and three gateways | Real for Card A: orders, confirmation and acknowledgements went over LoRaWAN (11 Dec 2026; one gateway received them). Supplier cards B and C: not flashed yet |
 | Wallet limits, escrow, split | Real, on Stellar testnet |
 | TRY/USD rate | Real value from Reflector mainnet, read by the server (the testnet feed has no TRY) |
 | VND payout | Gaian sandbox with Gaian's test VietQR beneficiary |
@@ -40,7 +40,7 @@ The machine never holds a private key that can leave the chip. It can only spend
 
 ## Status (11 Dec 2026)
 
-Working end to end on testnet with the card simulator: signed order → escrow → confirmation → release → split → VND payout. Web pages: live view, supplier panel, gateway registration. Firmware for the boards is next.
+Working end to end on testnet: signed order → escrow → confirmation → release → split → VND payout. Card A (real board) has placed and confirmed orders over LoRaWAN with its SE050 signature. The VND payout was tested with the card simulator. Web pages: live view, supplier panel, gateway registration. Next: supplier cards B and C.
 
 ## More
 

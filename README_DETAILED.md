@@ -99,7 +99,7 @@ The coffee supplier is paid out in VND through Gaian. Gaian charges a fixed fee 
 | `server` | Node.js + TypeScript. TTN webhook, signature pre-check, pricing, escrow deploy, contract calls, downlinks, gateway registry and commissions, Gaian payout, order state machine (SQLite), HTTP API |
 | `tools/setup-testnet` | Creates the testnet accounts, adds USDC trustlines, buys test USDC on the testnet DEX, deploys and wires the contracts |
 | `tools/simulate` | Card simulator: stock rules plus signed uplinks with a software key, marked as simulated |
-| `firmware` | ESP-IDF firmware for the boards (in progress) |
+| `firmware` | ESP-IDF firmware for the boards (see `firmware/README.md`) |
 | `web` | Live view, supplier panel with "pay out to VND", gateway registration and commission history. Static pages served by the server |
 | `deploy` | systemd service and nginx site for https://stebritra.com |
 | `docs` | Message format, decisions, verification log |
@@ -127,8 +127,8 @@ What you have to trust:
 
 | Part | Status |
 |---|---|
-| Hardware signature (SE050) | Real by design. **Today:** software key on the simulator; firmware in progress |
-| LoRa transport through TTN and three gateways | Real by design. **Today:** simulated uplinks; devices and gateways are registered on TTN |
+| Hardware signature (SE050) | Real. Card A signs with its SE050 key; the wallet contract verifies it on-chain (tested 2026-12-11) |
+| LoRa transport through TTN and three gateways | Real for Card A (uplinks and downlinks, 2026-12-11; one gateway received them). Supplier cards B and C not flashed yet |
 | Wallet limits, escrow, split | Real, on Stellar testnet |
 | TRY/USD rate | Real value from Reflector mainnet, read by the server; the testnet feed has no TRY |
 | VND payout | Gaian sandbox with Gaian's test VietQR beneficiary |
@@ -157,7 +157,7 @@ Requirements and the versions used:
 | Stellar CLI | 30.0.1 |
 | soroban-sdk | 30.0.0 |
 | Node.js | 24.22.1 (LTS) |
-| ESP-IDF | to be fixed with the firmware |
+| ESP-IDF | 5.3.1 (RadioLib 7.8.1, NXP Plug and Trust nano package 1.6.1) |
 
 1. Configuration: copy `.env.example` to `server/.env` and fill in the sandbox keys (Gaian, Fystack, Trustless Work, TTN). Never commit it.
 2. Contracts:
@@ -195,8 +195,6 @@ Requirements and the versions used:
 The same commands work in Windows PowerShell. For `curl` on Windows, use `curl.exe`.
 
 ## 10. Roadmap
-
-The firmware for the boards is being written now.
 
 After this version (details in [docs/roadmap.md](docs/roadmap.md)):
 
