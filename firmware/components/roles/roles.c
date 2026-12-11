@@ -1,5 +1,6 @@
 #include <stdarg.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "esp_log.h"
 #include "esp_timer.h"
@@ -7,6 +8,7 @@
 #include "roles.h"
 #include "roles_internal.h"
 #include "sdkconfig.h"
+#include "secure_element.h"
 #include "status_led.h"
 
 static const char *TAG = "roles";
@@ -107,6 +109,24 @@ bool roles_uplink(uint8_t port, const uint8_t *buf, size_t len)
     return true;
 }
 
+bool roles_send_signed(const uint8_t *msg, size_t len, bool se_ok)
+{
+    if (!se_ok) {
+        roles_message(COLOR_RED, "SE050 not ready");
+        return false;
+    }
+    uint8_t payload[PROTO_MAX_MESSAGE + PROTO_SIGNATURE_LEN];
+    if (len > PROTO_MAX_MESSAGE) return false;
+    memcpy(payload, msg, len);
+    status_led_set(LED_BUSY);
+    if (se_sign(msg, len, payload + len) != ESP_OK) {
+        roles_message(COLOR_RED, "SE050 sign failed");
+        status_led_flash(false);
+        return false;
+    }
+    return roles_uplink(PROTO_PORT_SIGNED, payload, len + PROTO_SIGNATURE_LEN);
+}
+
 void roles_downlink(const lorawan_downlink_t *down)
 {
     proto_downlink_t d;
@@ -137,7 +157,7 @@ void roles_init(const card_config_t *cfg, bool se_ok)
     // The machine listens all the time (Class C), so a QR sale reaches it within seconds.
     lorawan_set_class_c(cfg->role == ROLE_MACHINE);
     if (cfg->role == ROLE_MACHINE) machine_init(se_ok);
-    else if (cfg->role == ROLE_SUPPLIER) supplier_init();
+    else if (cfg->role == ROLE_SUPPLIER) supplier_init(se_ok);
     s_next_poll = roles_now_ms();
     s_next_join = roles_now_ms();
     render();
@@ -201,7 +221,7 @@ void roles_poll(void)
     }
     if (g_cfg->role == ROLE_MACHINE) {
         machine_poll();
-    } else {
+    } else if (!supplier_poll()) {
         uint8_t hb = PROTO_VERSION;
         roles_uplink(PROTO_PORT_HEARTBEAT, &hb, 1);
     }

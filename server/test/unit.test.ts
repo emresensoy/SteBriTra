@@ -12,11 +12,13 @@ import { formatUsdc, priceOrder, PricingError } from "../src/pricing/index.ts";
 import {
   decodeMessage,
   decodeSignedUplink,
+  encodeAccept,
   encodeConfirm,
   encodeOrder,
   isLowS,
   normalizeLowS,
   ProtocolError,
+  TYPE_ACCEPT,
   TYPE_CONFIRM,
   TYPE_ORDER,
 } from "../src/protocol/index.ts";
@@ -44,6 +46,10 @@ function makeCard(deviceId = 0xa0) {
     },
     confirm(orderRefs: number[]) {
       const m = encodeConfirm({ deviceId, counter: ++counter, orderRefs });
+      return { counter, payload: Buffer.concat([m, sign(m)]) };
+    },
+    accept(supplierId: number, orderRefs: number[]) {
+      const m = encodeAccept({ deviceId, counter: ++counter, supplierId, orderRefs });
       return { counter, payload: Buffer.concat([m, sign(m)]) };
     },
   };
@@ -170,7 +176,7 @@ describe("ttn", () => {
 
 // ---------------------------------------------------------------- pipeline with fakes
 
-function pipeline() {
+function pipeline(opts: { cardB?: ReturnType<typeof makeCard> } = {}) {
   const db = openDb(":memory:");
   const store = new OrderStore(db);
   const registry = new GatewayRegistry(db);
@@ -180,8 +186,18 @@ function pipeline() {
   let lastCounter = 0;
   const calls: string[] = [];
   const downlinks: string[] = [];
+  let cardBCounter = 0;
+  const accepted = new Set<number>();
   const wallet: WalletPort = {
     device: async () => ({ publicKey: card.pub, deviceId: card.deviceId, lastCounter }),
+    supplierDevice: async (id) => (id === 1 && opts.cardB ? { publicKey: opts.cardB.pub, deviceId: opts.cardB.deviceId, lastCounter: cardBCounter } : null),
+    acceptOrders: async (m) => {
+      const d = decodeMessage(m);
+      cardBCounter = d.counter;
+      if (d.type === TYPE_ACCEPT) d.orderRefs.forEach((r) => accepted.add(r));
+      calls.push("accept_orders");
+      return "tx-accept";
+    },
     payee: async () => "GPAYOUT",
     placeOrder: async (m) => {
       lastCounter = decodeMessage(m).counter;
@@ -195,6 +211,8 @@ function pipeline() {
       return { hash: "tx-confirm", orderRefs: d.type === TYPE_CONFIRM ? d.orderRefs : [] };
     },
     release: async (ref, og, cg) => {
+      // Supplier 1's orders need Card B's acceptance when Card B is registered (all orders here are coffee).
+      if (opts.cardB && !accepted.has(ref)) throw new Error("HostError: Error(Contract, #17)");
       calls.push(`release ${ref} ${og ?? "fund"} ${cg ?? "fund"}`);
       return { hash: "tx-release", received: 8_703_000n };
     },
@@ -227,6 +245,44 @@ function pipeline() {
   });
   return { service, store, card, calls, downlinks };
 }
+
+describe("supplier card acceptance", () => {
+  it("releases a coffee order only after Card B's signed acceptance, and acknowledges it", async () => {
+    const cardB = makeCard(0xb0);
+    const { service, store, card, calls, downlinks } = pipeline({ cardB });
+    const order = card.order(1, [[1, 1]]);
+    await service.submit(uplink(order.payload));
+    // Card A confirms first: the release waits for the supplier.
+    await service.submit(uplink(card.confirm([order.counter]).payload, "gw-b"));
+    assert.equal(store.get(1)!.state, "confirmed");
+    assert.match(store.get(1)!.error ?? "", /NotAcceptedBySupplier/);
+
+    const acc = cardB.accept(1, [order.counter]);
+    const r = await service.submit({ ...uplink(acc.payload), deviceId: "card-b" });
+    assert.deepEqual(r, { kind: "acceptance", orderIds: [1] });
+    assert.equal(store.get(1)!.state, "released");
+    assert.deepEqual(calls, ["place_order", "confirm_delivery", "accept_orders", `release 1 ${G1} ${G2}`]);
+    assert.ok(downlinks.includes(`card-b:0183`)); // acknowledgement to Card B
+    assert.ok(store.events(1).some((e) => e.state === "supplier_accepted" && e.tx_hash === "tx-accept"));
+
+    // Card B sends the same acceptance again (lost acknowledgement): acknowledged, not submitted again.
+    const before = calls.length;
+    await service.submit({ ...uplink(acc.payload), deviceId: "card-b" });
+    assert.equal(calls.length, before);
+  });
+
+  it("rejects an acceptance signed by another key or for another supplier's order", async () => {
+    const cardB = makeCard(0xb0);
+    const { service, card, calls } = pipeline({ cardB });
+    const order = card.order(1, [[1, 1]]);
+    await service.submit(uplink(order.payload));
+    const forged = makeCard(0xb0).accept(1, [order.counter]);
+    assert.equal((await service.submit({ ...uplink(forged.payload), deviceId: "card-b" })).kind, "rejected");
+    const wrong = cardB.accept(2, [order.counter]);
+    assert.equal((await service.submit({ ...uplink(wrong.payload), deviceId: "card-b" })).kind, "rejected");
+    assert.ok(!calls.includes("accept_orders"));
+  });
+});
 
 describe("order pipeline", () => {
   it("runs order -> escrow -> confirmation -> release -> payout", async () => {

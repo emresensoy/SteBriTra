@@ -209,3 +209,14 @@ Recorded at Emre's request after the machine wallet change; everything below sta
 - Card B: no orders held (no order since zero day 1); its console did not answer this time. Card C: not connected.
 - TTN downlink queues of card-a and card-b: empty.
 - Snapshots kept on the server (not in the repository): the server env and the database at this point.
+
+## 2026-12-11 — Card B signs its acceptance of coffee orders (D-009)
+
+- Contract: machine wallet `CDIXKBBC…62GG` upgraded in place (wasm `4fe36e62…c8c2`): `accept_orders`,
+  `set_supplier_device`, `supplier_device`, `accepted`; release needs the supplier card's acceptance when one is
+  registered. State kept (Card A device 160, counter 20). `cargo test`: 20 + 8 passed.
+- Card B (COM7) flashed; `device-id 176`; SE050 key read with `pubkey`; registered for supplier 1 with
+  `set_supplier_device` (tx `92a5b56a…c01d`). Supplier 2 has no card.
+- Server: decodes type `0x03` from supplier cards, submits it with `accept_orders`, acknowledges with result `4`,
+  then releases confirmed orders. Tests 26 passed; firmware host tests 88 passed.
+- Not yet tested live: the next coffee order will be the first one Card B accepts.

@@ -7,6 +7,7 @@ use crate::Error;
 pub const VERSION: u8 = 1;
 pub const TYPE_ORDER: u8 = 0x01;
 pub const TYPE_CONFIRM: u8 = 0x02;
+pub const TYPE_ACCEPT: u8 = 0x03;
 pub const HEADER_LEN: u32 = 10;
 pub const MAX_ENTRIES: u32 = 8;
 
@@ -71,4 +72,23 @@ pub fn confirmation(env: &Env, m: &Bytes) -> Result<Vec<u32>, Error> {
         refs.push_back(r);
     }
     Ok(refs)
+}
+
+/// Supplier card's acceptance: `supplier_id`, then the accepted order references.
+pub fn acceptance(env: &Env, m: &Bytes) -> Result<(u32, Vec<u32>), Error> {
+    let supplier_id = u8_at(m, HEADER_LEN)? as u32;
+    let n = u8_at(m, HEADER_LEN + 1)? as u32;
+    let start = HEADER_LEN + 2;
+    if n == 0 || n > MAX_ENTRIES || m.len() != start + 4 * n {
+        return Err(Error::MalformedMessage);
+    }
+    let mut refs = Vec::new(env);
+    for k in 0..n {
+        let r = u32_at(m, start + 4 * k)?;
+        if refs.contains(r) {
+            return Err(Error::MalformedMessage);
+        }
+        refs.push_back(r);
+    }
+    Ok((supplier_id, refs))
 }

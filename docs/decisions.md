@@ -88,3 +88,16 @@ on the server; it was replaced the same day because `withdraw` has no limit.
 This needed a new deploy (the old wallet had no `upgrade`), so the wallet address and Card A's QR code changed. The
 new wallet has `upgrade` (admin only): later code changes keep the address. Sale 1 after zero day was paid to the old
 wallet before this change and was not split.
+
+## D-009 (2026-12-11): The supplier card signs its acceptance of an order
+
+Emre: "Card B should sign the order acceptance as the supplier", with "the release waits for it" and "automatically
+when the notice arrives". Before this, Card B had an SE050 key but signed nothing.
+
+Mechanism: message type `0x03` (supplier acceptance) signed by the supplier card's SE050 key with its own counter. The
+machine wallet keeps an optional card per supplier (`set_supplier_device`, admin) and records accepted orders
+(`accept_orders`, anyone may submit; only the card can sign). `release` returns `NotAcceptedBySupplier` (17) for an
+order whose supplier has a registered card and no acceptance. Card B (device id 176) is registered for supplier 1;
+supplier 2 (Card C, not connected) has none, so its orders work as before. The card accepts automatically, so the
+acceptance proves the order notice reached the supplier's card, not that a person agreed; a button-press acceptance is
+a later option. The wallet was changed with `upgrade`; its address stays.

@@ -141,6 +141,10 @@ export const WALLET_ERRORS: Record<number, string> = {
   13: "NotExpiredYet",
   14: "ProofNotSupported",
   15: "InvalidConfig",
+  16: "NothingToSplit",
+  17: "NotAcceptedBySupplier",
+  18: "UnknownSupplierDevice",
+  19: "WrongSupplier",
 };
 
 export function walletErrorName(message: string): string {

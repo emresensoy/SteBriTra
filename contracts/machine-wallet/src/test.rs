@@ -97,12 +97,17 @@ const SERVICE: u32 = 2;
 
 struct Card {
     key: SigningKey,
+    device_id: u32,
     counter: u32,
 }
 
 impl Card {
     fn new() -> Self {
-        Card { key: SigningKey::from_slice(&[7u8; 32]).unwrap(), counter: 0 }
+        Card { key: SigningKey::from_slice(&[7u8; 32]).unwrap(), device_id: DEVICE_ID, counter: 0 }
+    }
+    /// The coffee supplier's card (Card B).
+    fn supplier() -> Self {
+        Card { key: SigningKey::from_slice(&[9u8; 32]).unwrap(), device_id: 0xB0, counter: 0 }
     }
     fn public_key(&self, env: &Env) -> BytesN<65> {
         let p = self.key.verifying_key().to_encoded_point(false);
@@ -111,7 +116,7 @@ impl Card {
     fn header(&mut self, kind: u8) -> std::vec::Vec<u8> {
         self.counter += 1;
         let mut m = std::vec![1u8, kind];
-        m.extend_from_slice(&DEVICE_ID.to_be_bytes());
+        m.extend_from_slice(&self.device_id.to_be_bytes());
         m.extend_from_slice(&self.counter.to_be_bytes());
         m
     }
@@ -127,6 +132,15 @@ impl Card {
     }
     fn confirm(&mut self, refs: &[u32]) -> std::vec::Vec<u8> {
         let mut m = self.header(0x02);
+        m.push(refs.len() as u8);
+        for r in refs {
+            m.extend_from_slice(&r.to_be_bytes());
+        }
+        m
+    }
+    fn accept(&mut self, supplier_id: u8, refs: &[u32]) -> std::vec::Vec<u8> {
+        let mut m = self.header(0x03);
+        m.push(supplier_id);
         m.push(refs.len() as u8);
         for r in refs {
             m.extend_from_slice(&r.to_be_bytes());
@@ -570,4 +584,67 @@ fn only_the_operator_splits_and_only_incoming_money() {
         },
     }]);
     assert!(s.wallet.try_split_sale(&None).is_err());
+}
+
+// ------------------------------------------------------------------ supplier acceptance
+
+fn accept(s: &Setup, card: &mut Card, supplier: u8, refs: &[u32]) -> Result<Vec<u32>, Error> {
+    let msg = card.accept(supplier, refs);
+    let sig = card.sign(&msg);
+    match s.wallet.try_accept_orders(&Bytes::from_slice(&s.env, &msg), &sig_bytes(&s.env, &sig)) {
+        Ok(r) => Ok(r.unwrap()),
+        Err(e) => Err(e.unwrap()),
+    }
+}
+
+#[test]
+fn a_supplier_with_a_card_must_accept_before_release() {
+    let mut s = setup();
+    let mut card_b = Card::supplier();
+    s.wallet.set_supplier_device(&1, &Some(card_b.public_key(&s.env)), &0xB0);
+    let (coffee, _) = place(&mut s, 1, &[(1, 1)], USDC);
+    let (service, _) = place(&mut s, 2, &[(2, 1)], USDC);
+    confirm(&mut s, &[coffee, service]);
+
+    // Coffee (supplier 1 has a card): no release without its acceptance.
+    assert_eq!(s.wallet.try_release(&coffee, &None, &None).unwrap_err(), Ok(Error::NotAcceptedBySupplier));
+    // Service (supplier 2 has no card): released as before.
+    assert!(s.wallet.release(&service, &None, &None) > 0);
+
+    assert_eq!(accept(&s, &mut card_b, 1, &[coffee]), Ok(vec![&s.env, coffee]));
+    assert!(s.wallet.accepted(&coffee).is_some());
+    assert!(s.wallet.release(&coffee, &None, &None) > 0);
+    assert_eq!(s.token.balance(&s.coffee_supplier) > 0, true);
+}
+
+#[test]
+fn acceptance_is_checked_like_the_machine_messages() {
+    let mut s = setup();
+    let mut card_b = Card::supplier();
+    let (coffee, _) = place(&mut s, 1, &[(1, 1)], USDC);
+    let (service, _) = place(&mut s, 2, &[(2, 1)], USDC);
+    // No card registered for supplier 1 yet.
+    assert_eq!(accept(&s, &mut card_b, 1, &[coffee]), Err(Error::UnknownSupplierDevice));
+    s.wallet.set_supplier_device(&1, &Some(card_b.public_key(&s.env)), &0xB0);
+    // A supplier accepts only its own orders.
+    assert_eq!(accept(&s, &mut card_b, 1, &[service]), Err(Error::WrongSupplier));
+    // Another key cannot accept for supplier 1.
+    let mut other = Card::new();
+    other.device_id = 0xB0;
+    let msg = other.accept(1, &[coffee]);
+    let sig = sig_bytes(&s.env, &other.sign(&msg));
+    assert!(s.wallet.try_accept_orders(&Bytes::from_slice(&s.env, &msg), &sig).is_err()); // signature traps
+    // Replay of an accepted message is rejected (counter).
+    let msg = card_b.accept(1, &[coffee]);
+    let sig = sig_bytes(&s.env, &card_b.sign(&msg));
+    s.wallet.accept_orders(&Bytes::from_slice(&s.env, &msg), &sig);
+    assert_eq!(
+        s.wallet.try_accept_orders(&Bytes::from_slice(&s.env, &msg), &sig).unwrap_err(),
+        Ok(Error::CounterNotIncreasing)
+    );
+    // The machine's counter is separate from the supplier card's.
+    assert_eq!(s.wallet.supplier_device(&1).unwrap().last_counter, card_b.counter);
+    // Removing the card lifts the rule.
+    s.wallet.set_supplier_device(&1, &None, &0);
+    assert!(s.wallet.supplier_device(&1).is_none());
 }

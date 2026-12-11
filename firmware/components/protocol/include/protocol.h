@@ -11,6 +11,7 @@ extern "C" {
 #define PROTO_VERSION 0x01
 #define PROTO_TYPE_ORDER 0x01
 #define PROTO_TYPE_CONFIRM 0x02
+#define PROTO_TYPE_ACCEPT 0x03  // supplier card accepts orders of its supplier
 #define PROTO_TYPE_ORDER_NOTICE 0x81
 #define PROTO_TYPE_PAYMENT_NOTICE 0x82
 #define PROTO_TYPE_ACK 0x83
@@ -19,10 +20,10 @@ extern "C" {
 #define PROTO_HEADER_LEN 10
 #define PROTO_SIGNATURE_LEN 64
 #define PROTO_MAX_LINES 8
-#define PROTO_MAX_MESSAGE (PROTO_HEADER_LEN + 1 + 4 * PROTO_MAX_LINES)  // largest: confirmation of 8 orders
+#define PROTO_MAX_MESSAGE (PROTO_HEADER_LEN + 2 + 4 * PROTO_MAX_LINES)  // largest: acceptance of 8 orders
 
 // LoRaWAN ports
-#define PROTO_PORT_SIGNED 1     // signed order / confirmation (machine)
+#define PROTO_PORT_SIGNED 1     // signed order / confirmation (machine), acceptance (supplier)
 #define PROTO_PORT_DOWNLINK 2   // server notices and acknowledgements
 #define PROTO_PORT_HEARTBEAT 3  // unsigned keep-alive so Class A downlinks can be delivered
 
@@ -31,7 +32,7 @@ extern "C" {
 
 enum { ITEM_COFFEE = 1, ITEM_CUPS = 2, ITEM_MILK = 3, ITEM_WATER = 4, ITEM_CLEANING = 5 };
 
-enum { ACK_ACCEPTED = 0, ACK_REJECTED = 1, ACK_RELEASED = 2, ACK_EXPIRED = 3 };
+enum { ACK_ACCEPTED = 0, ACK_REJECTED = 1, ACK_RELEASED = 2, ACK_EXPIRED = 3, ACK_SUPPLIER_ACCEPTED = 4 };
 
 typedef struct {
     uint8_t item_id;
@@ -44,6 +45,10 @@ size_t proto_encode_order(uint8_t *out, uint32_t device_id, uint32_t counter, ui
 
 // Builds the delivery confirmation message (without signature). Returns its length, or 0 if invalid.
 size_t proto_encode_confirm(uint8_t *out, uint32_t device_id, uint32_t counter, const uint32_t *order_refs, size_t n);
+
+// Builds a supplier card's acceptance of orders (without signature). Returns its length, or 0 if invalid.
+size_t proto_encode_accept(uint8_t *out, uint32_t device_id, uint32_t counter, uint8_t supplier_id,
+                           const uint32_t *order_refs, size_t n);
 
 typedef struct {
     uint8_t type;  // PROTO_TYPE_ORDER_NOTICE, PROTO_TYPE_PAYMENT_NOTICE, PROTO_TYPE_ACK or PROTO_TYPE_SALE

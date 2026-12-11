@@ -4,6 +4,7 @@
 export const VERSION = 1;
 export const TYPE_ORDER = 0x01;
 export const TYPE_CONFIRM = 0x02;
+export const TYPE_ACCEPT = 0x03;
 export const TYPE_ORDER_NOTICE = 0x81;
 export const TYPE_PAYMENT_NOTICE = 0x82;
 export const TYPE_ACK = 0x83;
@@ -20,6 +21,8 @@ export enum AckResult {
   Rejected = 1,
   Released = 2,
   Expired = 3,
+  /** To a supplier card: its signed acceptance of the order is recorded on-chain. */
+  SupplierAccepted = 4,
 }
 
 export interface Item {
@@ -42,7 +45,16 @@ export interface ConfirmMessage {
   orderRefs: number[];
 }
 
-export type DeviceMessage = OrderMessage | ConfirmMessage;
+/** A supplier card accepts orders of its supplier (signed with its SE050 key). */
+export interface AcceptMessage {
+  type: typeof TYPE_ACCEPT;
+  deviceId: number;
+  counter: number;
+  supplierId: number;
+  orderRefs: number[];
+}
+
+export type DeviceMessage = OrderMessage | ConfirmMessage | AcceptMessage;
 
 export interface SignedUplink {
   message: Buffer;
@@ -81,6 +93,15 @@ export function encodeConfirm(m: Omit<ConfirmMessage, "type">): Buffer {
   return Buffer.concat([header(TYPE_CONFIRM, m.deviceId, m.counter), body]);
 }
 
+export function encodeAccept(m: Omit<AcceptMessage, "type">): Buffer {
+  if (m.orderRefs.length < 1 || m.orderRefs.length > MAX_ENTRIES) throw new ProtocolError("accept: 1 to 8 orders");
+  const body = Buffer.alloc(2 + 4 * m.orderRefs.length);
+  body[0] = m.supplierId;
+  body[1] = m.orderRefs.length;
+  m.orderRefs.forEach((r, i) => body.writeUInt32BE(r, 2 + 4 * i));
+  return Buffer.concat([header(TYPE_ACCEPT, m.deviceId, m.counter), body]);
+}
+
 /** Decodes a device message (without signature). Applies the same checks as the wallet contract. */
 export function decodeMessage(m: Buffer): DeviceMessage {
   if (m.length < HEADER_LEN || m[0] !== VERSION) throw new ProtocolError("bad header");
@@ -111,6 +132,17 @@ export function decodeMessage(m: Buffer): DeviceMessage {
     for (let i = 0; i < n; i++) orderRefs.push(m.readUInt32BE(HEADER_LEN + 1 + 4 * i));
     if (new Set(orderRefs).size !== orderRefs.length) throw new ProtocolError("duplicate order reference");
     return { type: TYPE_CONFIRM, deviceId, counter, orderRefs };
+  }
+  if (type === TYPE_ACCEPT) {
+    const supplierId = m[HEADER_LEN];
+    const n = m[HEADER_LEN + 1];
+    if (supplierId === undefined || n === undefined || n < 1 || n > MAX_ENTRIES || m.length !== HEADER_LEN + 2 + 4 * n) {
+      throw new ProtocolError("bad acceptance body");
+    }
+    const orderRefs: number[] = [];
+    for (let i = 0; i < n; i++) orderRefs.push(m.readUInt32BE(HEADER_LEN + 2 + 4 * i));
+    if (new Set(orderRefs).size !== orderRefs.length) throw new ProtocolError("duplicate order reference");
+    return { type: TYPE_ACCEPT, deviceId, counter, supplierId, orderRefs };
   }
   throw new ProtocolError(`unknown message type ${type}`);
 }

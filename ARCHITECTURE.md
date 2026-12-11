@@ -131,6 +131,7 @@ State:
 
 - Device public key (P-256, uncompressed, 65 bytes)
 - Last accepted message counter
+- Supplier cards (optional, per supplier): public key, device id, last counter; and the accepted orders
 - Allowed payees (coffee supplier, service provider)
 - Per-order limit: 5 USDC
 - Daily limit: 50 USDC, with the spent amount of the current day
@@ -143,9 +144,11 @@ Operations:
 - Initialise: owner, device public key, token, limits, payees
 - Place order: takes the device message and its signature; checks signature, counter, payee and limits; funds the escrow
 - Confirm delivery: takes the device message and its signature; checks signature and counter; triggers escrow release
+- Accept orders: takes a supplier card's message and signature; checks them against that supplier's registered card
+  and records the acceptance. Release of an order whose supplier has a registered card needs this acceptance too.
 - Split sale (operator): pays the fixed shares of one sale price (3 % platform, 2 % gateway owner or fund); only
   for incoming money not yet split
-- Owner operations: add or remove payee, change limits, replace device key, withdraw, record a deposit (not a
+- Owner operations: add or remove payee, change limits, replace device key, register or remove a supplier card, withdraw, record a deposit (not a
   sale), upgrade the code (address stays)
 
 Rules:
@@ -185,7 +188,8 @@ Used only if Trustless Work cannot accept a contract address as funder or receiv
 
 - Role **machine**: a sale comes from a paid QR code. The USER button only confirms deliveries (long press); a short press does nothing. The display shows the machine wallet address as a QR code and the price (2 USDC, one cup). The customer scans it with a wallet (tested: Freighter mobile) and pays 1 USDC on Stellar testnet. The server sees the payment and sends a sale request downlink; the card records one sale per sale id and shows the stock for 10 s. Card A runs LoRaWAN Class C (receiver always on, mains powered), so the request arrives within seconds.
 - Each sale reduces stock. When stock reaches a threshold, the card signs and sends an order. Long press on USER (3 s) confirms delivery for the open orders, signs and sends the confirmation, and refills the stock counters.
-- Role **supplier**: shows incoming orders and received payments. Sends nothing that moves money.
+- Role **supplier**: shows incoming orders and received payments. When an order notice arrives, it signs an
+  acceptance of the order with its SE050 key and sends it (Card B; device id 176). It sends nothing that moves money.
 - The card signs only messages that it builds itself. It never signs data received from the network. A sale request can cause one sale and nothing else: orders are still built from the card's own stock and limited by the wallet contract.
 - Stock, counter and open orders survive a reset (NVS).
 
@@ -277,7 +281,8 @@ Details are fixed in `docs/message-format.md`. Outline:
 | Delivery confirmation | Card A uplink | version, type, device id, counter, order reference | Yes |
 | Order notice | Downlink to Card B or C | order reference, items, amount | No |
 | Payment notice | Downlink to Card B or C | order reference, amount | No |
-| Acknowledgement | Downlink to Card A | order reference, result code | No |
+| Supplier acceptance | Supplier card uplink | version, type, device id, counter, supplier id, order references | Yes |
+| Acknowledgement | Downlink to Card A (or supplier card) | order reference, result code | No |
 | Sale request | Downlink to Card A | sale id of a paid sale | No |
 
 Constraints:
@@ -296,6 +301,8 @@ Constraints:
 3. `escrowed` — wallet contract accepted the order; funds are in escrow.
 4. `notified` — supplier card shows the order.
 5. `confirmed` — signed delivery confirmation received; confirmation-packet gateway recorded.
+   Event `supplier_accepted` (not a state): the supplier card's signed acceptance is recorded on-chain. It can come
+   before or after the confirmation; with a registered supplier card, the release waits for it.
 6. `released` — escrow released; splitter paid supplier, gateways, platform.
 7. `paid_out` — coffee supplier only: Gaian order reached `completed`.
 
@@ -326,7 +333,7 @@ Secrets are stored only in `.env` on the server. They are never committed and ne
 
 | Part | Status |
 |---|---|
-| Hardware signature (SE050) | Real |
+| Hardware signature (SE050) | Real: Card A signs orders and confirmations, Card B signs its acceptance of coffee orders |
 | LoRa transport through TTN and three gateways | Real |
 | Wallet limits, escrow, split | Real, on testnet |
 | TRY/USD rate | Real value from Reflector mainnet, read by the server; the testnet feed has no TRY |

@@ -10,6 +10,9 @@ export interface DeviceInfo {
 
 export interface WalletPort {
   device(): Promise<DeviceInfo>;
+  /** The supplier's registered card, or null when that supplier has none. */
+  supplierDevice(supplierId: number): Promise<DeviceInfo | null>;
+  acceptOrders(message: Buffer, signature: Buffer): Promise<string>;
   payee(supplierId: number): Promise<string | null>;
   placeOrder(message: Buffer, signature: Buffer, amountStroops: bigint, escrowId: string): Promise<string>;
   confirmDelivery(message: Buffer, signature: Buffer): Promise<{ hash: string; orderRefs: number[] }>;
@@ -29,6 +32,19 @@ export class ChainWallet implements WalletPort {
   async device(): Promise<DeviceInfo> {
     const d = await this.chain.read<{ public_key: Buffer; device_id: number; last_counter: number }>(this.walletId, "device");
     return { publicKey: Buffer.from(d.public_key), deviceId: Number(d.device_id), lastCounter: Number(d.last_counter) };
+  }
+
+  async supplierDevice(supplierId: number): Promise<DeviceInfo | null> {
+    const d = await this.chain.read<{ public_key: Buffer; device_id: number; last_counter: number } | undefined>(
+      this.walletId,
+      "supplier_device",
+      sc.u32(supplierId),
+    );
+    return d ? { publicKey: Buffer.from(d.public_key), deviceId: Number(d.device_id), lastCounter: Number(d.last_counter) } : null;
+  }
+
+  async acceptOrders(message: Buffer, signature: Buffer): Promise<string> {
+    return (await this.chain.invoke(this.walletId, "accept_orders", sc.bytes(message), sc.bytes(signature))).hash;
   }
 
   async payee(supplierId: number): Promise<string | null> {

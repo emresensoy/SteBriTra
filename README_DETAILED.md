@@ -21,7 +21,7 @@ Scope of this version: supply orders only (the machine pays suppliers), Stellar 
 | Unit | Role | Location |
 |---|---|---|
 | Card A | Vending machine. Holds stock counters, signs orders and delivery confirmations with its SE050 chip | Türkiye |
-| Card B | Coffee supplier. Shows orders and payments. Paid in VND through Gaian | Vietnam |
+| Card B | Coffee supplier. Shows orders and payments; signs its acceptance of each order with its SE050 chip. Paid in VND through Gaian | Vietnam |
 | Card C | Service provider (cups, milk, water, cleaning). Paid in USDC to its own Stellar account | Türkiye |
 | Gateways | Forward LoRa packets to The Things Network. No keys, no accounts on the device | — |
 | Server | Prices orders, deploys escrows, submits transactions and pays network fees. Cannot sign for the machine | — |
@@ -132,6 +132,9 @@ What the design guarantees:
 - The server cannot spend more than the limits or pay anyone but a registered supplier. Per sale it can pay only the
   fixed shares (3 % platform, 2 % gateway owner), and only for money that came into the wallet.
 - The server cannot release an escrow before the card has confirmed the delivery.
+- The server cannot release a coffee order before the coffee supplier's card (Card B) has accepted it: the wallet
+  checks Card B's SE050 signature and counter. The service provider has no registered card yet, so its orders need
+  only Card A's confirmation.
 
 What you have to trust:
 
@@ -145,7 +148,7 @@ What you have to trust:
 
 | Part | Status |
 |---|---|
-| Hardware signature (SE050) | Real. Card A signs with its SE050 key; the wallet contract verifies it on-chain (tested 2026-12-11) |
+| Hardware signature (SE050) | Real. Card A signs orders and confirmations, Card B signs its acceptance of coffee orders; the wallet contract verifies both on-chain (Card A tested 2026-12-11) |
 | LoRa transport through TTN and three gateways | Real for Card A (uplinks and downlinks, 2026-12-11; one gateway received them). Supplier cards B and C not flashed yet |
 | Wallet limits, escrow, split | Real, on Stellar testnet |
 | TRY/USD rate | Real value from Reflector mainnet, read by the server; the testnet feed has no TRY |

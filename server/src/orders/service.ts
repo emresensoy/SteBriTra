@@ -17,7 +17,9 @@ import {
   isLowS,
   ProtocolError,
   SUPPLIER,
+  TYPE_ACCEPT,
   TYPE_ORDER,
+  type AcceptMessage,
   type ConfirmMessage,
   type Item,
   type OrderMessage,
@@ -80,7 +82,8 @@ export type UplinkOutcome =
   | { kind: "heartbeat"; device: string }
   | { kind: "rejected"; reason: string }
   | { kind: "order"; orderId: number; state: string }
-  | { kind: "confirmation"; orderIds: number[] };
+  | { kind: "confirmation"; orderIds: number[] }
+  | { kind: "acceptance"; orderIds: number[] };
 
 /** Supplier share of the splitter's amount: same integer maths as contracts/splitter. */
 export function supplierShare(received: bigint): bigint {
@@ -115,6 +118,10 @@ export class OrderService {
     const { log } = this.d;
     if (u.deviceId === this.d.machineDevice && !u.simulated && u.rx.length > 0) this.machineGateway = this.d.registry.choose(u.rx);
     if (u.deviceId !== this.d.machineDevice) {
+      const supplierId = Object.entries(this.d.supplierDevices).find(([, dev]) => dev === u.deviceId)?.[0];
+      if (supplierId !== undefined && u.fPort === this.d.uplinkPort && u.payload.length > 0) {
+        return this.handleAcceptance(u, Number(supplierId));
+      }
       // Supplier cards send periodic uplinks so that Class A downlinks can be delivered.
       return { kind: "heartbeat", device: u.deviceId };
     }
@@ -136,6 +143,7 @@ export class OrderService {
       return { kind: "rejected", reason: "bad or high-S signature" };
     }
     const gw = this.d.registry.choose(u.rx);
+    if (signed.decoded.type === TYPE_ACCEPT) return { kind: "rejected", reason: "acceptance from the machine card" };
     if (signed.decoded.type === TYPE_ORDER) {
       return this.handleOrder(signed.decoded, signed.message, signed.signature, dev, gw, u.simulated);
     }
@@ -281,6 +289,63 @@ export class OrderService {
     return { kind: "confirmation", orderIds: orders.map((o) => o.id) };
   }
 
+  // ------------------------------------------------------------ supplier acceptance
+
+  /**
+   * A supplier card's signed acceptance of its orders (sent automatically when an order notice
+   * arrives). The wallet contract checks the card's SE050 signature and records the acceptance;
+   * a supplier with a registered card gets no release without it.
+   */
+  private async handleAcceptance(u: Uplink, supplierId: number): Promise<UplinkOutcome> {
+    const { db, store, log } = this.d;
+    let signed;
+    try {
+      signed = decodeSignedUplink(u.payload);
+    } catch (e) {
+      log("supplier uplink rejected", { device: u.deviceId, reason: (e as Error).message });
+      return { kind: "rejected", reason: (e as ProtocolError).message };
+    }
+    if (signed.decoded.type !== TYPE_ACCEPT || signed.decoded.supplierId !== supplierId) {
+      return { kind: "rejected", reason: "not an acceptance of this supplier's orders" };
+    }
+    const m: AcceptMessage = signed.decoded;
+    const card = await this.d.wallet.supplierDevice(supplierId);
+    if (!card) return { kind: "rejected", reason: `supplier ${supplierId} has no registered card` };
+    if (m.deviceId !== card.deviceId) return { kind: "rejected", reason: "unknown device id" };
+    if (!(isLowS(signed.signature) && verifyP256(card.publicKey, signed.message, signed.signature))) {
+      log("supplier uplink rejected: bad signature", { device: u.deviceId, counter: m.counter });
+      return { kind: "rejected", reason: "bad or high-S signature" };
+    }
+    const machine = await this.device();
+    const orders: OrderRow[] = [];
+    for (const ref of m.orderRefs) {
+      const o = store.byRef(machine.deviceId, ref);
+      if (!o || o.supplier_id !== supplierId) return { kind: "rejected", reason: `order ${ref} is not an order of supplier ${supplierId}` };
+      orders.push(o);
+    }
+    const accepted = (o: OrderRow) => !!db.prepare("SELECT 1 FROM order_events WHERE order_id = ? AND state = 'supplier_accepted'").get(o.id);
+    const open = orders.filter((o) => !accepted(o) && ["escrowed", "notified", "confirmed"].includes(o.state));
+    if (open.length > 0) {
+      if (m.counter <= card.lastCounter) return { kind: "rejected", reason: "counter not increasing (replay)" };
+      let hash: string;
+      try {
+        hash = await this.d.wallet.acceptOrders(signed.message, signed.signature);
+      } catch (e) {
+        const reason = walletErrorName((e as Error).message);
+        log("supplier acceptance rejected", { device: u.deviceId, reason });
+        return { kind: "rejected", reason };
+      }
+      for (const o of open) store.event(o.id, "supplier_accepted", hash, `accepted by the supplier's card ${u.deviceId} (SE050 signature checked on-chain)`);
+      log("supplier accepted orders", { supplier: supplierId, refs: open.map((o) => o.order_ref), tx: hash });
+    }
+    // Acknowledge every accepted order (also when the card sent an acceptance again).
+    for (const o of orders.filter(accepted)) {
+      if (!o.simulated) await this.d.downlinks.push(u.deviceId, encodeAck(o.order_ref, AckResult.SupplierAccepted)).catch(() => false);
+    }
+    for (const o of open) if (store.get(o.id)?.state === "confirmed") await this.release(o.id);
+    return { kind: "acceptance", orderIds: orders.map((o) => o.id) };
+  }
+
   /** Releases a confirmed order. Safe to retry; failures leave the order confirmed. */
   async release(orderId: number): Promise<void> {
     const { store, log } = this.d;
@@ -301,8 +366,14 @@ export class OrderService {
       log("order released", { id: o.id, received: formatUsdc(r.received) });
     } catch (e) {
       const reason = walletErrorName((e as Error).message);
+      const changed = o.error !== `release: ${reason}`;
       store.update(o.id, { error: `release: ${reason}` });
-      log("release failed", { id: o.id, reason });
+      if (reason === "NotAcceptedBySupplier") {
+        // Released as soon as the supplier card's acceptance arrives.
+        if (changed) log("waiting for the supplier card's acceptance", { id: o.id, ref: o.order_ref });
+      } else {
+        log("release failed", { id: o.id, reason });
+      }
     }
   }
 

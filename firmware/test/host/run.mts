@@ -11,6 +11,7 @@ import {
   AckResult,
   encodeAck,
   encodeSaleRequest,
+  encodeAccept,
   encodeConfirm,
   encodeOrder,
   encodeOrderNotice,
@@ -43,6 +44,7 @@ check(
   encodeOrder({ deviceId: 0xa0, counter: 0xffffffff, supplierId: 2, items: [{ itemId: 2, quantity: 1 }, { itemId: 3, quantity: 1 }] }).toString("hex"),
 );
 check("confirm 160 9 7 8 12 13", encodeConfirm({ deviceId: 160, counter: 9, orderRefs: [7, 8, 12, 13] }).toString("hex"));
+check("accept 176 3 1 18 19", encodeAccept({ deviceId: 176, counter: 3, supplierId: 1, orderRefs: [18, 19] }).toString("hex"));
 
 // Downlinks
 const notice = encodeOrderNotice(12, 8137958n, [{ itemId: 2, quantity: 1 }, { itemId: 3, quantity: 1 }]);

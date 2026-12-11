@@ -81,6 +81,13 @@ int main(void)
             size_t len = proto_encode_confirm(buf, strtoul(argv[1], 0, 0), strtoul(argv[2], 0, 0), refs, n);
             hex(buf, len);
             printf("\n");
+        } else if (!strcmp(argv[0], "accept") && argc >= 5) {
+            uint32_t refs[PROTO_MAX_LINES];
+            size_t n = 0;
+            for (int i = 4; i < argc && n < PROTO_MAX_LINES; i++) refs[n++] = strtoul(argv[i], 0, 0);
+            size_t len = proto_encode_accept(buf, strtoul(argv[1], 0, 0), strtoul(argv[2], 0, 0), (uint8_t)atoi(argv[3]), refs, n);
+            hex(buf, len);
+            printf("\n");
         } else if (!strcmp(argv[0], "down") && argc == 2) {
             proto_downlink_t d;
             size_t len = unhex(argv[1], buf, sizeof(buf));

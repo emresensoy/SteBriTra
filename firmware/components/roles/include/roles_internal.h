@@ -21,6 +21,9 @@ bool roles_uplink(uint8_t port, const uint8_t *buf, size_t len);
 
 void roles_fast_poll(void);
 
+// Signs `msg` with the card's SE050 key and sends message || signature on the signed port.
+bool roles_send_signed(const uint8_t *msg, size_t len, bool se_ok);
+
 // Hands a received downlink to the role (Class A after an uplink, or Class C at any time).
 void roles_downlink(const lorawan_downlink_t *down);
 
@@ -37,7 +40,8 @@ bool machine_set_counter(uint32_t counter);
 void machine_reset_stock(void);
 bool machine_drop(uint32_t ref);
 
-void supplier_init(void);
+void supplier_init(bool se_ok);
+bool supplier_poll(void);  // sends a pending signed acceptance; false if there is none
 void supplier_button(bool long_press);
 void supplier_downlink(const proto_downlink_t *d);
 bool supplier_waiting(void);

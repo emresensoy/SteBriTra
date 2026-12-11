@@ -302,6 +302,17 @@ for (const e of db
       else add(e.tx_hash, `Delivery confirmed (#${ref})`, "The goods arrived: a long press on Card A sent a signed delivery confirmation. It is recorded on-chain; no USDC moves.");
       break;
     }
+    case "supplier_accepted": {
+      const s = steps.get(e.tx_hash);
+      if (s) s.title = s.title.replace(/\)$/, `, #${ref})`);
+      else
+        add(
+          e.tx_hash,
+          `Supplier accepted (#${ref})`,
+          "The order notice reached the supplier's card (Card B), which signed an acceptance with its SE050 key. The machine wallet checked that signature and recorded the acceptance; without it the escrow cannot be released. No USDC moves.",
+        );
+      break;
+    }
     case "released":
       add(
         e.tx_hash,

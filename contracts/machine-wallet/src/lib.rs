@@ -9,6 +9,8 @@
 //! - Each paid sale (a customer's USDC transfer of `sale_price`) is split by `split_sale`: fixed
 //!   shares to the platform and to a gateway owner, the rest stays. The contract counts how much of
 //!   its balance is not yet split (`unsplit`), so the operator can split only money that came in.
+//! - A supplier with a registered card (its SE050 key, `set_supplier_device`) must accept each of its
+//!   orders with a signed message (`accept_orders`) before the escrow can be released.
 //! - Funds are locked in a Trustless Work single-release escrow whose approver, release signer and
 //!   service provider are this contract and whose receiver is the splitter. The contract calls the
 //!   escrow directly.
@@ -45,6 +47,9 @@ pub enum Error {
     ProofNotSupported = 14,
     InvalidConfig = 15,
     NothingToSplit = 16,
+    NotAcceptedBySupplier = 17,
+    UnknownSupplierDevice = 18,
+    WrongSupplier = 19,
 }
 
 #[contracttype]
@@ -116,6 +121,10 @@ enum DataKey {
     Spent(u64),
     /// Part of the balance that is not sale income waiting to be split (orders, deposits, kept shares).
     Book,
+    /// Supplier card (by supplier id): its SE050 key, device id and last counter.
+    SupplierDevice(u32),
+    /// SHA-256 of the supplier card's message that accepted an order (by order reference).
+    Accepted(u32),
 }
 
 #[contractevent(topics = ["order_placed"])]
@@ -133,6 +142,14 @@ pub struct OrderPlaced {
 pub struct DeliveryConfirmed {
     pub order_refs: Vec<u32>,
     pub confirmation: BytesN<32>,
+}
+
+#[contractevent(topics = ["orders_accepted"])]
+pub struct OrdersAccepted {
+    #[topic]
+    pub supplier_id: u32,
+    pub order_refs: Vec<u32>,
+    pub acceptance: BytesN<32>,
 }
 
 #[contractevent(topics = ["order_released"])]
@@ -233,6 +250,20 @@ fn verify_device_message(
     kind: u8,
 ) -> Result<(message::Header, BytesN<32>), Error> {
     let mut device: Device = env.storage().instance().get(&DataKey::Device).unwrap();
+    let r = verify_signed(env, &mut device, msg, signature, kind)?;
+    env.storage().instance().set(&DataKey::Device, &device);
+    Ok(r)
+}
+
+/// Checks a message signed by `device` (type, device id, increasing counter, P-256 signature) and
+/// advances the device's counter. The caller stores the device.
+fn verify_signed(
+    env: &Env,
+    device: &mut Device,
+    msg: &Bytes,
+    signature: &BytesN<64>,
+    kind: u8,
+) -> Result<(message::Header, BytesN<32>), Error> {
     let header = message::header(msg)?;
     if header.kind != kind {
         return Err(Error::WrongMessageType);
@@ -247,7 +278,6 @@ fn verify_device_message(
     // Traps on an invalid or high-S signature.
     env.crypto().secp256r1_verify(&device.public_key, &digest, signature);
     device.last_counter = header.counter;
-    env.storage().instance().set(&DataKey::Device, &device);
     Ok((header, digest.to_bytes()))
 }
 
@@ -405,6 +435,35 @@ impl MachineWallet {
         Ok(refs)
     }
 
+    /// Records a supplier card's signed acceptance of one or more of its orders (escrowed or
+    /// confirmed). Anyone may submit it; only the supplier card can produce it. Already accepted
+    /// orders stay as they are.
+    pub fn accept_orders(env: Env, message: Bytes, signature: BytesN<64>) -> Result<Vec<u32>, Error> {
+        let (supplier_id, refs) = message::acceptance(&env, &message)?;
+        let key = DataKey::SupplierDevice(supplier_id);
+        let mut device: Device = env.storage().persistent().get(&key).ok_or(Error::UnknownSupplierDevice)?;
+        let (_, digest) = verify_signed(&env, &mut device, &message, &signature, message::TYPE_ACCEPT)?;
+        env.storage().persistent().set(&key, &device);
+        env.storage().persistent().extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
+        for order_ref in refs.iter() {
+            let order = load_order(&env, order_ref)?;
+            if order.supplier_id != supplier_id {
+                return Err(Error::WrongSupplier);
+            }
+            if order.status != OrderStatus::Escrowed && order.status != OrderStatus::Confirmed {
+                return Err(Error::WrongOrderStatus);
+            }
+            let akey = DataKey::Accepted(order_ref);
+            if !env.storage().persistent().has(&akey) {
+                env.storage().persistent().set(&akey, &digest);
+                env.storage().persistent().extend_ttl(&akey, TTL_THRESHOLD, TTL_EXTEND_TO);
+            }
+        }
+        bump_instance(&env);
+        OrdersAccepted { supplier_id, order_refs: refs.clone(), acceptance: digest }.publish(&env);
+        Ok(refs)
+    }
+
     /// Releases a confirmed order's escrow to the splitter and has it pay the supplier and the
     /// gateways. Gateways are the owners of the gateways that carried the order and the
     /// confirmation packets (`None` = not registered). Returns the amount the splitter received.
@@ -419,6 +478,12 @@ impl MachineWallet {
         let mut order = load_order(&env, order_ref)?;
         if order.status != OrderStatus::Confirmed {
             return Err(Error::WrongOrderStatus);
+        }
+        // A supplier with a registered card must have accepted the order.
+        if env.storage().persistent().has(&DataKey::SupplierDevice(order.supplier_id))
+            && !env.storage().persistent().has(&DataKey::Accepted(order_ref))
+        {
+            return Err(Error::NotAcceptedBySupplier);
         }
         let me = env.current_contract_address();
         let esc = tw::Client::new(&env, &order.escrow);
@@ -531,6 +596,20 @@ impl MachineWallet {
     }
 
     /// Adds, replaces (`Some`) or removes (`None`) the payee of a supplier id.
+    /// Registers a supplier card's SE050 key (`None` removes it: that supplier's orders no longer
+    /// need its acceptance). A new key starts at counter 0.
+    pub fn set_supplier_device(env: Env, supplier_id: u32, public_key: Option<BytesN<65>>, device_id: u32) {
+        config(&env).admin.require_auth();
+        let key = DataKey::SupplierDevice(supplier_id);
+        match public_key {
+            Some(public_key) => {
+                env.storage().persistent().set(&key, &Device { public_key, device_id, last_counter: 0 });
+                env.storage().persistent().extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
+            }
+            None => env.storage().persistent().remove(&key),
+        }
+    }
+
     pub fn set_payee(env: Env, supplier_id: u32, payee: Option<Address>) {
         config(&env).admin.require_auth();
         let key = DataKey::Payee(supplier_id);
@@ -566,6 +645,15 @@ impl MachineWallet {
 
     pub fn order(env: Env, order_ref: u32) -> Option<Order> {
         env.storage().persistent().get(&DataKey::Order(order_ref))
+    }
+
+    pub fn supplier_device(env: Env, supplier_id: u32) -> Option<Device> {
+        env.storage().persistent().get(&DataKey::SupplierDevice(supplier_id))
+    }
+
+    /// Hash of the supplier card's acceptance of an order, if accepted.
+    pub fn accepted(env: Env, order_ref: u32) -> Option<BytesN<32>> {
+        env.storage().persistent().get(&DataKey::Accepted(order_ref))
     }
 
     /// Sale income not yet split.

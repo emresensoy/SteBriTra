@@ -46,6 +46,17 @@ size_t proto_encode_confirm(uint8_t *out, uint32_t device_id, uint32_t counter, 
     return 11 + 4 * n;
 }
 
+size_t proto_encode_accept(uint8_t *out, uint32_t device_id, uint32_t counter, uint8_t supplier_id,
+                           const uint32_t *order_refs, size_t n)
+{
+    if (n < 1 || n > PROTO_MAX_LINES) return 0;
+    header(out, PROTO_TYPE_ACCEPT, device_id, counter);
+    out[10] = supplier_id;
+    out[11] = (uint8_t)n;
+    for (size_t i = 0; i < n; i++) put_u32(out + 12 + 4 * i, order_refs[i]);
+    return 12 + 4 * n;
+}
+
 bool proto_decode_downlink(const uint8_t *buf, size_t len, proto_downlink_t *out)
 {
     if (len < 2 || buf[0] != PROTO_VERSION) return false;

@@ -69,22 +69,9 @@ static void order_items(const open_order_t *o, char *buf, size_t size)
     }
 }
 
-// Signs message || signature and transmits it on the signed port.
 static bool send_signed(const uint8_t *msg, size_t len)
 {
-    if (!s_se_ok) {
-        roles_message(COLOR_RED, "SE050 not ready");
-        return false;
-    }
-    uint8_t payload[PROTO_MAX_MESSAGE + PROTO_SIGNATURE_LEN];
-    memcpy(payload, msg, len);
-    status_led_set(LED_BUSY);
-    if (se_sign(msg, len, payload + len) != ESP_OK) {
-        roles_message(COLOR_RED, "SE050 sign failed");
-        status_led_flash(false);
-        return false;
-    }
-    return roles_uplink(PROTO_PORT_SIGNED, payload, len + PROTO_SIGNATURE_LEN);
+    return roles_send_signed(msg, len, s_se_ok);
 }
 
 // Builds, signs and transmits an order. The message depends only on the order, so a repeated
