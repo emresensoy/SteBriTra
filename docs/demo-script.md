@@ -1,19 +1,21 @@
 # Demo script
 
-A live demo of one full supply cycle: the machine sells coffee, runs low, orders, the payment is locked in escrow, the delivery is confirmed, the escrow is split, and the coffee supplier in Vietnam receives VND.
+A live demo of one full supply cycle: a customer pays for a coffee from a wallet, the machine runs low, orders, the payment is locked in escrow, the delivery is confirmed, the escrow is split, and the coffee supplier in Vietnam receives VND.
 
 Duration: about 10 minutes live, or 3 minutes as a video (see [video-script.md](video-script.md)).
 
 Two modes:
 
-- **Hardware mode (main):** Card A signs with its SE050 chip and sends over LoRa through TTN.
-- **Simulator mode (fallback):** `tools/simulate` plays Card A with a software key. Use it only if the boards or LoRa coverage fail, and say so to the audience. Simulated orders carry a purple **simulated** badge in the web pages.
+- **Hardware mode (main):** customers pay 1 USDC by scanning Card A's QR code with a wallet. Card A signs with its SE050 chip and sends over LoRa through TTN.
+- **Simulator mode (fallback):** `tools/simulate` plays Card A with a software key. Use it only if the boards or LoRa coverage fail, and say so to the audience. There are no paid sales in this mode: the simulator records sales by itself. Simulated orders carry a purple **simulated** badge in the web pages.
 
 ## 1. Setup
 
 | What | Where |
 |---|---|
 | Card A (machine), Card B (coffee supplier), Card C (service provider) | Powered, joined to TTN, in range of at least one of the three registered gateways |
+| Card A serial console | A laptop on Card A's USB port (`idf.py -p <port> monitor`, or `tools/serial-bridge`), for the preparation sales |
+| Customer phone | Freighter on **Testnet** with some XLM for fees and at least 1 USDC (Circle test USDC, issuer `GBBD47IF…FLA5`) per sale |
 | Screen 1 | https://stebritra.com/live/ |
 | Screen 2 | https://stebritra.com/supplier/?id=1 (coffee supplier) |
 | Screen 3 (optional) | https://stebritra.com/gateways/ |
@@ -29,9 +31,11 @@ Run these 15 minutes before. Each check must pass.
 3. The machine wallet holds at least 5 USDC. The demo uses about 3.7 USDC.
 4. "Spent today" is below 46 USDC (the daily limit is 50 USDC).
 5. The machine card tile shows the device id of the card in use. Hardware mode: Card A's id. Simulator mode: `#160`.
-6. Card A has full stock and no open orders. In simulator mode: `npm run sim -- reset`.
+6. Card A: on its console run `stock-reset`, then `sale` nine times (sales without payment, so that one paid sale reaches the thresholds). `status` must show no open orders. In simulator mode: `npm run sim -- reset`.
 7. The coffee supplier panel shows "Unpaid share 0.00 USDC", so the payout in step 5 pays only this demo's order.
 8. Hardware mode: each card has sent an uplink in the last minutes. Check the TTN console or the server log.
+9. Card A shows the QR code and "Pay 1 USDC". The QR code is the machine wallet address; scan it once with Freighter's Send screen and cancel, to see that it fills the address.
+10. TTN fair use: about 10 downlinks per device per day. Each paid sale and each acknowledgement is one downlink to Card A. Avoid long rehearsals on the demo day.
 
 Switching to simulator mode: the wallet contract must hold the simulator's public key (`set_device`, signed by the machine owner). The simulator refuses to run while the card's key is registered. Register the card's key again afterwards with `tools/provision-card` (written together with the firmware).
 
@@ -45,10 +49,16 @@ Show Card A and the live view.
 
 Point to the tiles: TRY/USD rate from Reflector, wallet balance, spent today, card counter.
 
-### Step 2: Sell coffee until stock runs low (2 min)
+### Step 2: A customer pays, stock runs low (2 min)
 
-Press USER on Card A 10 times (one press = one sale).
-Simulator: `npm run sim -- sale 10`.
+> Nine coffees were sold before the demo; I recorded them on the console without payment. The tenth customer pays now.
+
+Scan the QR code on Card A with Freighter (Send → USDC → scan), enter **1** and send.
+Simulator: `npm run sim -- sale 10` (no payment in this mode; say so).
+
+Within a few seconds Card A shows "Paid sale" and its stock screen for 10 seconds, then the QR code again.
+
+> The payment went to the machine's own wallet. The server saw it on Stellar and sent the sale to the machine over LoRa. The machine listens all the time (LoRaWAN Class C), so there is no wait.
 
 At sale 10, coffee and cups reach their threshold, and milk too. Card A signs two orders:
 
@@ -57,16 +67,16 @@ At sale 10, coffee and cups reach their threshold, and milk too. Card A signs tw
 
 On the live view, both orders appear as **requested**. After about 10 to 20 seconds each one is **escrowed**.
 
-> The board built and signed the order itself. The server priced it in lira with the Reflector rate, deployed a Trustless Work escrow, and called the wallet contract. The contract checked the chip's signature, the message counter, the supplier and the limits, and then funded the escrow.
+> The board built and signed the order itself. The server priced it in lira with the Reflector rate, deployed a Trustless Work escrow, and called the wallet contract. The contract checked the chip's signature, the message counter, the supplier and the limits, and then funded the escrow from the money the customers paid in.
 
 Click the coffee order. Show the timeline: price, escrow contract, funding transaction. Open one transaction in the explorer.
 
-Show Card B: the order notice arrives after Card B's next uplink (LoRaWAN Class A).
+Show Card B: the order notice arrives after Card B's next uplink (supplier cards are LoRaWAN Class A).
 
 ### Step 3: More sales (1 min, optional)
 
-Press USER 4 more times (sale 14): a water order to Card C.
-Press 6 more times (sale 20): a cleaning order to Card C.
+Four more paid sales (sale 14): a water order to Card C. Six more (sale 20): a cleaning order to Card C.
+Each sale is a 1 USDC payment; for a short demo record them on the console (`sale`) and say so.
 Simulator: `npm run sim -- sale 10`.
 
 Skip this step when time is short.
@@ -106,7 +116,7 @@ Enter the operator token and press **Pay out to VND**. After 10 to 60 seconds th
 
 Name what is simulated:
 
-- The coffee sale is a button press.
+- The coffee sale is a real wallet payment, but with test USDC on Stellar testnet. The nine sales before the demo were recorded on the console without payment.
 - The delivery proof is a long button press; an NFC tag on the package is on the roadmap.
 - Payouts use the Gaian sandbox; contracts run on Stellar testnet.
 
@@ -118,4 +128,5 @@ Name what is simulated:
 | No uplink arrives | Check the card's join state and the gateways in the TTN console. Move the card nearer a gateway. Otherwise switch to simulator mode and say so. |
 | Release fails | The server retries every 10 minutes. Show the error in the order timeline. |
 | Payout fails | The order state becomes **payout failed** and the share stays unpaid. Press the button again. Gaian needs at least 10,000 VND per payout. |
-| Downlink does not show on a card | Class A: it arrives after the card's next uplink. Wait one heartbeat interval. |
+| Downlink does not show on Card B or C | Class A: it arrives after the card's next uplink. Wait one heartbeat interval. |
+| A payment shows no sale on Card A | Server log: "not a sale" means the amount was not exactly 1 USDC (the USDC stays in the machine wallet; record the sale with `sale` on the console and say so). "downlink refused" means TTN did not take the sale request; the server retries every 5 s. No log line: wait 10 s for the next check of the payment watcher. |
