@@ -1,4 +1,4 @@
-// LoRaWAN 1.0.x Class A on the SX1262 (RadioLib), EU868, OTAA. Call only from one task.
+// LoRaWAN 1.0.x Class A or C on the SX1262 (RadioLib), EU868, OTAA. Call only from one task.
 #pragma once
 #include <stdbool.h>
 #include <stddef.h>
@@ -32,6 +32,16 @@ bool lorawan_joined(void);
 // Sends an unconfirmed uplink and listens in RX1 / RX2. Waits for the duty cycle first.
 // Returns 1 if an application downlink was received (written to down), 0 if none, < 0 on error.
 int lorawan_send(uint8_t port, const uint8_t *data, size_t len, lorawan_downlink_t *down);
+
+// Class C: the receiver stays open between uplinks (RX2 settings), so the network server can send a
+// downlink at any time. The TTN device must have "supports Class C" set. Applied at every join.
+void lorawan_set_class_c(bool on);
+
+bool lorawan_class_c(void);
+
+// Class C only: returns 1 if an application downlink arrived since the last call (written to down),
+// 0 if none, < 0 on error. Cheap; call it often.
+int lorawan_poll_class_c(lorawan_downlink_t *down);
 
 // Drops the session (RAM and NVS); the next lorawan_join() sends a new join request.
 // The DevNonce counter is kept. Stored buffers of other credentials are refused by RadioLib.

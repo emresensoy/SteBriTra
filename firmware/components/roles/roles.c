@@ -99,24 +99,40 @@ bool roles_uplink(uint8_t port, const uint8_t *buf, size_t len)
     }
     if (port == PROTO_PORT_SIGNED) roles_fast_poll();
     if (r == 1) {
-        proto_downlink_t d;
-        if (down.port == PROTO_PORT_DOWNLINK && proto_decode_downlink(down.data, down.len, &d)) {
-            roles_fast_poll();  // more downlinks may be queued
-            if (g_cfg->role == ROLE_MACHINE) machine_downlink(&d);
-            else if (g_cfg->role == ROLE_SUPPLIER) supplier_downlink(&d);
-        } else {
-            ESP_LOGW(TAG, "ignored downlink on port %u (%u bytes)", down.port, (unsigned)down.len);
-        }
+        roles_fast_poll();  // more downlinks may be queued
+        roles_downlink(&down);
     }
     idle_led();
     render();
     return true;
 }
 
+void roles_downlink(const lorawan_downlink_t *down)
+{
+    proto_downlink_t d;
+    if (down->port != PROTO_PORT_DOWNLINK || !proto_decode_downlink(down->data, down->len, &d)) {
+        ESP_LOGW(TAG, "ignored downlink on port %u (%u bytes)", down->port, (unsigned)down->len);
+        return;
+    }
+    if (g_cfg->role == ROLE_MACHINE) machine_downlink(&d);
+    else if (g_cfg->role == ROLE_SUPPLIER) supplier_downlink(&d);
+}
+
+void roles_class_c(void)
+{
+    static lorawan_downlink_t down;
+    if (lorawan_poll_class_c(&down) != 1) return;
+    roles_downlink(&down);
+    idle_led();
+    render();
+}
+
 void roles_init(const card_config_t *cfg, bool se_ok)
 {
     g_cfg = cfg;
     display_clear(COLOR_BLACK);
+    // The machine listens all the time (Class C), so a QR sale reaches it within seconds.
+    lorawan_set_class_c(cfg->role == ROLE_MACHINE);
     if (cfg->role == ROLE_MACHINE) machine_init(se_ok);
     else if (cfg->role == ROLE_SUPPLIER) supplier_init();
     s_next_poll = roles_now_ms();

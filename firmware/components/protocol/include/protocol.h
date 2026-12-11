@@ -14,6 +14,7 @@ extern "C" {
 #define PROTO_TYPE_ORDER_NOTICE 0x81
 #define PROTO_TYPE_PAYMENT_NOTICE 0x82
 #define PROTO_TYPE_ACK 0x83
+#define PROTO_TYPE_SALE 0x84
 
 #define PROTO_HEADER_LEN 10
 #define PROTO_SIGNATURE_LEN 64
@@ -45,8 +46,9 @@ size_t proto_encode_order(uint8_t *out, uint32_t device_id, uint32_t counter, ui
 size_t proto_encode_confirm(uint8_t *out, uint32_t device_id, uint32_t counter, const uint32_t *order_refs, size_t n);
 
 typedef struct {
-    uint8_t type;  // PROTO_TYPE_ORDER_NOTICE, PROTO_TYPE_PAYMENT_NOTICE or PROTO_TYPE_ACK
+    uint8_t type;  // PROTO_TYPE_ORDER_NOTICE, PROTO_TYPE_PAYMENT_NOTICE, PROTO_TYPE_ACK or PROTO_TYPE_SALE
     uint32_t order_ref;
+    uint32_t token;   // sale request: the token of the QR code the customer scanned
     uint32_t amount;  // USDC, 7 decimals (order and payment notice)
     uint8_t result;   // ACK_* (acknowledgement)
     uint8_t n_lines;  // order notice

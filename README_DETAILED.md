@@ -132,7 +132,7 @@ What you have to trust:
 | Wallet limits, escrow, split | Real, on Stellar testnet |
 | TRY/USD rate | Real value from Reflector mainnet, read by the server; the testnet feed has no TRY |
 | VND payout | Gaian sandbox with Gaian's test VietQR beneficiary |
-| Coffee sale | Simulated by a button press |
+| Coffee sale | The customer scans the QR code on the machine and the request reaches the card over LoRaWAN; the customer payment is simulated (no money moves). A button press also records a sale |
 | Delivery proof | Button press; NFC authenticity tag is on the roadmap |
 | Gateway attribution | Reported by the server from TTN metadata; not proven on-chain |
 | Fystack custody | Supplier wallet created; it cannot hold USDC yet (no trustline API found), so the coffee share goes to a plain payout account for now |

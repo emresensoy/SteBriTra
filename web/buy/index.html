@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SteBriTra · Buy a coffee</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script type="module" src="buy.js"></script>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="brand">SteBriTra<small>a vending machine that pays its own suppliers</small></div>
+  <nav aria-label="Pages">
+    <a href="../live/">Live</a>
+    <a href="../supplier/">Supplier</a>
+    <a href="../gateways/">Gateways</a>
+  </nav>
+  <div class="net">Stellar testnet · sandbox payouts</div>
+</div></header>
+<main class="wrap">
+  <h1>Buy a coffee</h1>
+  <section class="card">
+    <p class="lead" id="machine">Scan the QR code on the machine's display.</p>
+    <form class="stack" id="buy-form" hidden>
+      <button type="submit" id="buy-btn">Buy one coffee (simulated payment)</button>
+      <div class="msg" id="buy-msg" role="status" aria-live="polite"></div>
+    </form>
+  </section>
+  <section class="card">
+    <h2>What happens</h2>
+    <p>The request goes to the machine (Card A) over LoRaWAN. The machine checks that the QR code is the one on its display, counts the sale and shows a new QR code. When its stock runs low, the machine signs an order with its secure element and pays the supplier through escrow on Stellar. See the <a href="../live/">live view</a>.</p>
+  </section>
+</main>
+<footer class="note">The customer payment is <strong>simulated</strong>: no money moves for a sale. Orders, escrow, split and supplier payouts are real calls on Stellar testnet. See <a href="https://github.com/emresensoy/SteBriTra#what-is-real-and-what-is-simulated">what is real and what is simulated</a>.</footer>
+</body>
+</html>

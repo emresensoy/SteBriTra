@@ -74,6 +74,10 @@ bool proto_decode_downlink(const uint8_t *buf, size_t len, proto_downlink_t *out
         out->order_ref = get_u32(buf + 2);
         out->result = buf[6];
         return true;
+    case PROTO_TYPE_SALE:
+        if (len != 6) return false;
+        out->token = get_u32(buf + 2);
+        return true;
     default:
         return false;
     }

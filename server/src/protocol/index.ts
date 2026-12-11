@@ -7,6 +7,7 @@ export const TYPE_CONFIRM = 0x02;
 export const TYPE_ORDER_NOTICE = 0x81;
 export const TYPE_PAYMENT_NOTICE = 0x82;
 export const TYPE_ACK = 0x83;
+export const TYPE_SALE = 0x84;
 export const SIGNATURE_LEN = 64;
 const HEADER_LEN = 10;
 const MAX_ENTRIES = 8;
@@ -153,6 +154,15 @@ export function encodeAck(orderRef: number, result: AckResult): Buffer {
   b[1] = TYPE_ACK;
   b.writeUInt32BE(orderRef, 2);
   b[6] = result;
+  return b;
+}
+
+/** Sale request for Card A: the token of the QR code the customer scanned (the card checks it). */
+export function encodeSaleRequest(token: number): Buffer {
+  const b = Buffer.alloc(6);
+  b[0] = VERSION;
+  b[1] = TYPE_SALE;
+  b.writeUInt32BE(token >>> 0, 2);
   return b;
 }
 

@@ -9,6 +9,7 @@
 #include "driver/spi_master.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
+#include "qrcode.h"
 #include "font6x10.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -119,4 +120,42 @@ void display_row(int row, const char *text, uint16_t fg, uint16_t bg)
     window(0, row * FONT_H, BOARD_TFT_WIDTH - 1, row * FONT_H + FONT_H - 1);
     send(true, s_buf, ROW_PIXELS * 2);
     spi_device_release_bus(s_dev);
+}
+
+static int s_qr_y, s_qr_max_h, s_qr_drawn;
+
+static void draw_qr(esp_qrcode_handle_t qr)
+{
+    const int quiet = 2;
+    int size = esp_qrcode_get_size(qr);
+    int total = size + 2 * quiet;
+    int scale = s_qr_max_h / total;
+    if (BOARD_TFT_WIDTH / total < scale) scale = BOARD_TFT_WIDTH / total;
+    if (scale < 1 || scale > FONT_H) return;
+    int w = total * scale, x0 = (BOARD_TFT_WIDTH - w) / 2;
+    const uint16_t black = 0x0000, white = 0xFFFF;  // byte order does not matter for these two
+    spi_device_acquire_bus(s_dev, portMAX_DELAY);
+    window(x0, s_qr_y, x0 + w - 1, s_qr_y + w - 1);
+    for (int my = -quiet; my < size + quiet; my++) {
+        // One module row: scale identical pixel lines of w pixels.
+        for (int mx = -quiet; mx < size + quiet; mx++) {
+            bool dark = my >= 0 && my < size && mx >= 0 && mx < size && esp_qrcode_get_module(qr, mx, my);
+            for (int i = 0; i < scale; i++) s_buf[(mx + quiet) * scale + i] = dark ? black : white;
+        }
+        for (int line = 1; line < scale; line++) memcpy(s_buf + line * w, s_buf, w * sizeof(uint16_t));
+        send(true, s_buf, (size_t)w * scale * 2);
+    }
+    spi_device_release_bus(s_dev);
+    s_qr_drawn = w;
+}
+
+int display_qr(const char *text, int y, int max_height)
+{
+    if (!s_dev || y < 0 || y + max_height > BOARD_TFT_HEIGHT) return 0;
+    s_qr_y = y;
+    s_qr_max_h = max_height;
+    s_qr_drawn = 0;
+    esp_qrcode_config_t cfg = {.display_func = draw_qr, .max_qrcode_version = 4, .qrcode_ecc_level = ESP_QRCODE_ECC_LOW};
+    if (esp_qrcode_generate(&cfg, text) != ESP_OK) ESP_LOGW(TAG, "QR code: text too long");
+    return s_qr_drawn;
 }

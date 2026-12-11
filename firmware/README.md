@@ -19,7 +19,13 @@ TypeScript code; the rest syntax-checked against stub headers). Not yet built wi
 
 **Machine (Card A)**
 
-- Short press on USER: one sale. Stock goes down (ARCHITECTURE.md 6.2). When an item reaches its threshold,
+- The display shows a QR code (`HTTPS://STEBRITRA.COM/B/<device id>/<token>`, random one-time token) above a
+  stock summary. A customer scans it and presses Buy on `stebritra.com/buy`; the server sends the token back in a
+  sale request downlink (`0x84`). The card records one sale if the token is the one on its display, then shows a
+  new QR code. The customer payment is simulated. `status` on the console prints the current QR text.
+- Card A runs LoRaWAN Class C (receiver always on), so a sale request or an acknowledgement arrives within
+  seconds. The TTN device needs "supports Class C"; after changing it, run `rejoin` once.
+- Short press on USER: one sale (same as a QR sale). Stock goes down (ARCHITECTURE.md 6.2). When an item reaches its threshold,
   the card builds an order, signs `SHA-256(message)` with the SE050 key and sends `message || r || s` on port 1.
   `s` is normalised to low-S.
 - The message counter is saved in NVS before anything is signed, so it never repeats.
@@ -36,8 +42,9 @@ TypeScript code; the rest syntax-checked against stub headers). Not yet built wi
 
 **All cards**
 
-- LoRaWAN 1.0.3 OTAA on EU868 (RadioLib 7.8.1), Class A, ADR off, DR5 (SF7) by default.
-- Downlinks arrive only after an uplink. The card polls every 30 s while it waits for the server
+- LoRaWAN 1.0.3 OTAA on EU868 (RadioLib 7.8.1), ADR off, DR5 (SF7) by default. Card A: Class C;
+  supplier cards: Class A.
+- Class A: downlinks arrive only after an uplink. The card polls every 30 s while it waits for the server
   (and for 3 minutes after any activity), otherwise every 5 minutes (menuconfig → SteBriTra card).
 - The LoRaWAN session and DevNonce are kept in NVS; a reboot does not need a new join.
 

@@ -1,9 +1,14 @@
 // Machine role (Card A): sales use stock; low stock creates signed orders; a long press confirms
 // delivery of the orders the server reported as escrowed. The card signs only messages it builds.
+// A sale comes from a short press or from a QR code: the display shows a one-time token, the
+// customer's phone sends it to the server, and the server passes it back in a sale request
+// downlink. The card accepts a token once; a sale request can only cause one sale, never a payment.
 #include <stdio.h>
 #include <string.h>
 
 #include "esp_log.h"
+#include "esp_random.h"
+#include "sdkconfig.h"
 #include "lorawan.h"
 #include "protocol.h"
 #include "roles_internal.h"
@@ -14,6 +19,14 @@
 static const char *TAG = "machine";
 static machine_state_t s;
 static bool s_se_ok;
+static uint32_t s_token;     // sale token in the QR code; RAM only, new after every QR sale and boot
+static uint32_t s_qr_shown;  // token currently drawn (0: none)
+
+static void new_token(void)
+{
+    do s_token = esp_random();
+    while (s_token == 0);
+}
 
 static void save(void)
 {
@@ -23,6 +36,8 @@ static void save(void)
 void machine_init(bool se_ok)
 {
     s_se_ok = se_ok;
+    new_token();
+    s_qr_shown = 0;
     if (!storage_load_machine(&s)) {
         memset(&s, 0, sizeof(s));
         stock_reset(&s);
@@ -103,7 +118,7 @@ static bool has_unsent(void)
     return false;
 }
 
-static void sale(void)
+static void sale(bool qr)
 {
     if (!stock_sell(&s)) {
         roles_message(COLOR_RED, "Sale refused: empty");
@@ -122,7 +137,7 @@ static void sale(void)
         o->status = ORDER_UNSENT;
     }
     save();
-    roles_message(COLOR_WHITE, "Sale %lu", (unsigned long)s.sales);
+    roles_message(COLOR_WHITE, "%s %lu", qr ? "QR sale" : "Sale", (unsigned long)s.sales);
     status_led_flash(true);
     machine_render();
     flush_unsent();
@@ -164,11 +179,27 @@ static void confirm(void)
 void machine_button(bool long_press)
 {
     if (long_press) confirm();
-    else sale();
+    else sale(false);
+}
+
+// Sale request downlink: one sale if the token is the one on the display.
+static void qr_sale(uint32_t token)
+{
+    if (token != s_token) {
+        ESP_LOGW(TAG, "sale request with an old token %08lX ignored", (unsigned long)token);
+        roles_message(COLOR_YELLOW, "Old QR code: no sale");
+        return;
+    }
+    new_token();  // before the sale: the same request cannot sell twice
+    sale(true);
 }
 
 void machine_downlink(const proto_downlink_t *d)
 {
+    if (d->type == PROTO_TYPE_SALE) {
+        qr_sale(d->token);
+        return;
+    }
     if (d->type != PROTO_TYPE_ACK) return;
     unsigned long ref = (unsigned long)d->order_ref;
     open_order_t *o = stock_find_order(&s, d->order_ref);
@@ -211,38 +242,56 @@ bool machine_waiting(void)
     return false;
 }
 
+// Rows 2 to 10: QR code for a sale. Rows 11 to 14: stock and orders. Row 15: messages.
+#define QR_TOP 21
+#define QR_MAX_H 88
+
+static void render_qr(void)
+{
+    if (s_qr_shown == s_token) return;  // redraw only when the token changes (no flicker)
+    for (int r = 2; r <= 10; r++) display_row(r, "", COLOR_BLACK, COLOR_BLACK);
+    if (g_cfg->device_id == 0) {
+        display_row(5, " device-id not set", COLOR_RED, COLOR_BLACK);
+        return;
+    }
+    char url[80];
+    snprintf(url, sizeof(url), "%s%lu/%08lX", CONFIG_STEBRITRA_BUY_URL, (unsigned long)g_cfg->device_id,
+             (unsigned long)s_token);
+    if (display_qr(url, QR_TOP, QR_MAX_H) == 0) display_row(5, " QR code failed", COLOR_RED, COLOR_BLACK);
+    s_qr_shown = s_token;
+}
+
+static bool is_low(int i)
+{
+    const stock_item_t *it = &STOCK_TABLE[i];
+    return it->counter ? s.stock[i] >= it->threshold : s.stock[i] <= it->threshold;
+}
+
 void machine_render(void)
 {
     char line[80];
-    snprintf(line, sizeof(line), "Sales %-4lu  Msg #%lu", (unsigned long)s.sales, (unsigned long)s.counter);
-    display_row(2, line, COLOR_WHITE, COLOR_BLACK);
-    display_row(3, "Stock", COLOR_CYAN, COLOR_BLACK);
-    for (int i = 0; i < STOCK_ITEMS; i++) {
-        const stock_item_t *it = &STOCK_TABLE[i];
-        int32_t v = s.stock[i];
-        bool low = it->counter ? v >= it->threshold : v <= it->threshold;
-        if (it->counter) snprintf(line, sizeof(line), " %-9s%4ld/%ld", proto_item_name(it->item_id), (long)v, (long)it->threshold);
-        else snprintf(line, sizeof(line), " %-9s%4ld/%ld", proto_item_name(it->item_id), (long)v, (long)it->full);
-        display_row(4 + i, line, low ? COLOR_YELLOW : COLOR_WHITE, COLOR_BLACK);
-    }
-    display_row(9, "Open orders", COLOR_CYAN, COLOR_BLACK);
-    for (int r = 0; r < 5; r++) {
-        if ((uint32_t)r < s.n_open) {
-            const open_order_t *o = &s.open[r];
-            char items[40];
-            order_items(o, items, sizeof(items));
-            items[10] = 0;
-            snprintf(line, sizeof(line), "#%-3lu %-10s%s", (unsigned long)o->ref, items, status_text(o->status));
-            display_row(10 + r, line, o->status == ORDER_ACCEPTED ? COLOR_GREEN : COLOR_YELLOW, COLOR_BLACK);
-        } else {
-            display_row(10 + r, r == 0 && s.n_open == 0 ? " none" : "", COLOR_GREY, COLOR_BLACK);
-        }
-    }
+    render_qr();
+    machine_state_t probe = s;
+    bool can_sell = stock_sell(&probe);
+    display_row(11, can_sell ? "Scan to buy a coffee" : "Sold out", can_sell ? COLOR_CYAN : COLOR_RED, COLOR_BLACK);
+    snprintf(line, sizeof(line), "Cof%3ld Cup%3ld Mlk%4ld", (long)s.stock[ITEM_COFFEE - 1], (long)s.stock[ITEM_CUPS - 1],
+             (long)s.stock[ITEM_MILK - 1]);
+    display_row(12, line, is_low(0) || is_low(1) || is_low(2) ? COLOR_YELLOW : COLOR_WHITE, COLOR_BLACK);
+    snprintf(line, sizeof(line), "Wtr%5ld  Clean %ld/%ld", (long)s.stock[ITEM_WATER - 1], (long)s.stock[ITEM_CLEANING - 1],
+             (long)STOCK_TABLE[ITEM_CLEANING - 1].threshold);
+    display_row(13, line, is_low(3) || is_low(4) ? COLOR_YELLOW : COLOR_WHITE, COLOR_BLACK);
+    uint32_t escrow = 0;
+    for (uint32_t i = 0; i < s.n_open; i++)
+        if (s.open[i].status == ORDER_ACCEPTED) escrow++;
+    snprintf(line, sizeof(line), "Sales %-4lu Orders %lu/%lu", (unsigned long)s.sales, (unsigned long)escrow,
+             (unsigned long)s.n_open);
+    display_row(14, line, s.n_open == 0 ? COLOR_GREY : escrow == s.n_open ? COLOR_GREEN : COLOR_YELLOW, COLOR_BLACK);
 }
 
 void machine_print(void)
 {
     printf("sales: %lu  counter: %lu\n", (unsigned long)s.sales, (unsigned long)s.counter);
+    printf("QR code: %s%lu/%08lX\n", CONFIG_STEBRITRA_BUY_URL, (unsigned long)g_cfg->device_id, (unsigned long)s_token);
     for (int i = 0; i < STOCK_ITEMS; i++) printf("  %-9s %ld\n", proto_item_name(STOCK_TABLE[i].item_id), (long)s.stock[i]);
     printf("open orders: %lu\n", (unsigned long)s.n_open);
     for (uint32_t i = 0; i < s.n_open; i++) {

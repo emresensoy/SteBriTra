@@ -99,3 +99,13 @@ Firmware `firmware/` (ESP-IDF 5.3.1) built on the server, flashed on Card A thro
 - Not yet tested: supplier cards B and C (order and payment notices on the display), the three-gateway setup,
   the USER button on the board (sales and confirmation were sent from the serial console).
 
+## 2026-12-11 — QR sale on Card A over LoRaWAN Class C
+
+- TTN device `card-a`: `supports_class_c` set; after a rejoin the network server's MAC state shows `CLASS_C`.
+- Firmware: QR code (version 2, alphanumeric) with `HTTPS://STEBRITRA.COM/B/160/<token>` on the display.
+- A phone scanned the QR code and pressed Buy on `web/buy`; the server sent the sale request downlink; the card
+  recorded sale 15 and showed a new token. A second request with the same token was refused by the server
+  (`already used`).
+- Customer payment: simulated (no money moves).
+- Remote flashing works through `tools/serial-bridge` (download mode and reset without buttons).
+

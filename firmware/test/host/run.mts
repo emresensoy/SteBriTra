@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import {
   AckResult,
   encodeAck,
+  encodeSaleRequest,
   encodeConfirm,
   encodeOrder,
   encodeOrderNotice,
@@ -49,6 +50,9 @@ check(`down ${notice.toString("hex")}`, "129 12 8137958 0 2:1 3:1 0.8137");
 check(`down ${encodePaymentNotice(12, 7887000n).toString("hex")}`, "130 12 7887000 0 0.7887");
 check(`down ${encodeAck(12, AckResult.Released).toString("hex")}`, "131 12 0 2 0.0000");
 check(`down ${encodeAck(5, AckResult.Expired).toString("hex")}`, "131 5 0 3 0.0000");
+check(`down ${encodeSaleRequest(0x1a2b3c4d).toString("hex")}`, "132 1A2B3C4D");
+check(`down ${encodeSaleRequest(0xffffffff).toString("hex")}`, "132 FFFFFFFF");
+check("down 01841a2b3c", "invalid");
 check("down 0283000000050", "invalid");
 check(`down ${notice.subarray(0, notice.length - 1).toString("hex")}`, "invalid");
 

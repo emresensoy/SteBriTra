@@ -10,6 +10,7 @@ import type { GatewayRegistry } from "../gateway-registry/index.ts";
 import type { OrderService } from "../orders/service.ts";
 import { supplierShare } from "../orders/service.ts";
 import type { OrderRow, OrderStore } from "../orders/store.ts";
+import type { QrSales } from "../sales/qr.ts";
 import type { WalletPort } from "../orders/wallet.ts";
 import { CATALOG, formatUsdc, SUPPLIER_NAMES, type Rate } from "../pricing/index.ts";
 import { parseUplink, SIMULATED_HEADER, webhookAuthorized } from "../ttn/index.ts";
@@ -19,6 +20,7 @@ export interface ApiDeps {
   store: OrderStore;
   registry: GatewayRegistry;
   service: OrderService;
+  qrSales: QrSales;
   wallet: WalletPort;
   rate: { peek(): Rate | undefined };
   webhookSecret: string;
@@ -156,6 +158,21 @@ export async function buildApi(d: ApiDeps): Promise<FastifyInstance> {
   app.post("/api/suppliers/1/payout", async (req) => {
     requireAdmin(req, d.adminToken);
     return d.service.payoutCoffeeSupplier();
+  });
+
+  // ---- QR sales at the machine (customer payment simulated)
+  // The card's QR code holds HTTPS://STEBRITRA.COM/B/<device id>/<token> (upper case: compact QR).
+  app.get("/B/:device/:token", async (req, reply) => {
+    const { device, token } = req.params as { device: string; token: string };
+    if (!/^\d{1,10}$/.test(device) || !/^[0-9A-Fa-f]{8}$/.test(token)) return reply.code(404).send({ error: "not found" });
+    return reply.redirect(`/buy/?m=${device}&t=${token.toUpperCase()}`, 302);
+  });
+
+  app.post("/api/buy", async (req, reply) => {
+    const { deviceId, token } = (req.body ?? {}) as { deviceId?: unknown; token?: unknown };
+    const r = await d.qrSales.buy(deviceId, token);
+    if (!r.ok) return reply.code(r.status).send({ error: r.error });
+    return r;
   });
 
   // ---- gateways

@@ -88,6 +88,10 @@ int main(void)
                 printf("invalid\n");
                 continue;
             }
+            if (d.type == PROTO_TYPE_SALE) {
+                printf("%u %08lX\n", d.type, (unsigned long)d.token);
+                continue;
+            }
             printf("%u %lu %lu %u", d.type, (unsigned long)d.order_ref, (unsigned long)d.amount, d.result);
             for (int i = 0; i < d.n_lines; i++) printf(" %u:%u", d.lines[i].item_id, d.lines[i].quantity);
             char usdc[16];

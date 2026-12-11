@@ -14,6 +14,7 @@ import { ChainWallet } from "./orders/wallet.ts";
 import { STROOPS_PER_USDC } from "./pricing/index.ts";
 import { ReflectorRate } from "./pricing/reflector.ts";
 import { TtnDownlink } from "./ttn/index.ts";
+import { QrSales } from "./sales/qr.ts";
 import { Keypair } from "@stellar/stellar-sdk";
 
 const log = (msg: string, extra: Record<string, unknown> = {}) =>
@@ -59,6 +60,7 @@ async function main(): Promise<void> {
   );
   setInterval(() => void rate.refresh().catch(() => undefined), 5 * 60 * 1000).unref();
 
+  const downlinks = new TtnDownlink({ host: config.ttn.host, appId: config.ttn.appId, apiKey: config.ttn.apiKey, fPort: config.ttn.downlinkPort });
   const walletConfig = await chain.read<{ per_order_limit: bigint; daily_limit: bigint; order_timeout: bigint }>(config.contracts.machineWallet, "config");
   const service = new OrderService({
     db,
@@ -67,7 +69,7 @@ async function main(): Promise<void> {
     wallet,
     escrow,
     rate,
-    downlinks: new TtnDownlink({ host: config.ttn.host, appId: config.ttn.appId, apiKey: config.ttn.apiKey, fPort: config.ttn.downlinkPort }),
+    downlinks,
     offramp,
     payoutAddress,
     perOrderLimit: BigInt(walletConfig.per_order_limit),
@@ -78,11 +80,20 @@ async function main(): Promise<void> {
     log,
   });
 
+  const qrSales = new QrSales({
+    downlinks,
+    machineDevice: config.ttn.machineDevice,
+    registeredDeviceId: async () => (await wallet.device())?.deviceId ?? null,
+    minIntervalMs: 10_000,
+    log,
+  });
+
   const app = await buildApi({
     db,
     store,
     registry,
     service,
+    qrSales,
     wallet,
     rate,
     webhookSecret: config.ttn.webhookSecret,

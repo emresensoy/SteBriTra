@@ -18,6 +18,7 @@ static SX1262 *s_radio;
 static LoRaWANNode *s_node;
 static bool s_has_creds;
 static bool s_joined;
+static bool s_class_c;
 static uint64_t s_dev_eui, s_join_eui;
 static uint8_t s_app_key[16];
 
@@ -89,9 +90,13 @@ int lorawan_join(void)
     s_node->setADR(false);
     s_node->setDatarate(CONFIG_STEBRITRA_LORA_DR);  // signed uplinks need SF7 to SF9
     s_node->setDutyCycle(true);
+    if (s_class_c) {
+        int16_t c = s_node->setClass(RADIOLIB_LORAWAN_CLASS_C);
+        if (c != RADIOLIB_ERR_NONE) ESP_LOGW(TAG, "Class C failed: %d (%s)", c, lorawan_strerror(c));
+    }
     s_joined = true;
-    ESP_LOGI(TAG, "%s, DR%d", st == RADIOLIB_LORAWAN_NEW_SESSION ? "joined" : "session restored",
-             CONFIG_STEBRITRA_LORA_DR);
+    ESP_LOGI(TAG, "%s, DR%d, Class %c", st == RADIOLIB_LORAWAN_NEW_SESSION ? "joined" : "session restored",
+             CONFIG_STEBRITRA_LORA_DR, s_class_c ? 'C' : 'A');
     return 0;
 }
 
@@ -125,6 +130,40 @@ int lorawan_send(uint8_t port, const uint8_t *data, size_t len, lorawan_downlink
         memcpy(down->data, rx, down->len);
     }
     ESP_LOGI(TAG, "downlink port %u, %u bytes, RSSI %d", dn.fPort, (unsigned)rx_len, dn.power);
+    return 1;
+}
+
+void lorawan_set_class_c(bool on)
+{
+    s_class_c = on;
+    if (s_joined) s_node->setClass(on ? RADIOLIB_LORAWAN_CLASS_C : RADIOLIB_LORAWAN_CLASS_A);
+}
+
+bool lorawan_class_c(void)
+{
+    return s_class_c && s_joined;
+}
+
+int lorawan_poll_class_c(lorawan_downlink_t *down)
+{
+    if (!s_class_c || !s_joined) return 0;
+    static uint8_t rx[LORAWAN_MAX_DOWNLINK];
+    size_t rx_len = 0;
+    LoRaWANEvent_t dn = {};
+    int16_t st = s_node->getDownlinkClassC(rx, &rx_len, &dn);
+    if (st < 0) {
+        ESP_LOGW(TAG, "Class C downlink failed: %d (%s)", st, lorawan_strerror(st));
+        return st;
+    }
+    if (st == 0) return 0;
+    save_session();  // downlink frame counter
+    if (rx_len == 0 || dn.fPort == 0) return 0;  // MAC commands only
+    if (down) {
+        down->port = dn.fPort;
+        down->len = rx_len < sizeof(down->data) ? rx_len : sizeof(down->data);
+        memcpy(down->data, rx, down->len);
+    }
+    ESP_LOGI(TAG, "Class C downlink port %u, %u bytes", dn.fPort, (unsigned)rx_len);
     return 1;
 }
 

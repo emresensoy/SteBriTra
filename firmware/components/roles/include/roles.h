@@ -18,6 +18,9 @@ void roles_button(button_event_t ev);
 // Joins if needed, then sends pending messages or a heartbeat (lets Class A downlinks in).
 void roles_poll(void);
 
+// Class C: handles a downlink that arrived between uplinks. Call often (it only checks a flag).
+void roles_class_c(void);
+
 // Milliseconds until roles_poll() should run again.
 uint32_t roles_next_poll_ms(void);
 

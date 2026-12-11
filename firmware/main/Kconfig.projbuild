@@ -24,6 +24,13 @@ config STEBRITRA_FAST_POLL_S
     range 15 300
     default 30
 
+config STEBRITRA_BUY_URL
+    string "Start of the URL in the machine's QR code"
+    default "HTTPS://STEBRITRA.COM/B/"
+    help
+        The QR code holds this text, the device id, "/" and the current sale token (8 hex digits).
+        Upper case only, so the QR code uses the compact alphanumeric mode.
+
 config STEBRITRA_FAST_WINDOW_S
     int "Fast polling after an uplink or downlink (seconds)"
     range 0 1800

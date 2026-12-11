@@ -29,3 +29,19 @@ The README states the supplier share as 94.7 %.
 ## D-003 (2026-12-11): Node.js 24 LTS
 
 Node.js 20 reached end of life in April 2026. Server and tools use Node.js 24 LTS (`.nvmrc`).
+
+## D-004 (2026-12-11): QR sales with a simulated customer payment; Card A in Class C
+
+Emre chose QR sales on 2026-12-11. The machine shows a QR code with a one-time token; the customer's phone sends it to
+the server, which passes it to Card A in a sale request downlink (`0x84`). The customer payment is simulated and
+stated as such. The USER button still records a sale.
+
+Card A switched to LoRaWAN Class C (TTN `supports_class_c`), so a sale request arrives in seconds instead of after the
+next uplink. The machine is mains powered, so the always-on receiver is acceptable.
+
+Trust: a sale request is unsigned. Whoever controls the server could request sales and so make the card order supplies
+earlier. The card still builds and signs every order from its own stock, accepts each token once, and the wallet
+contract keeps its per-order and daily limits. A sale request never moves money by itself.
+
+TTN fair use allows about 10 downlinks per device per day; acknowledgements and sale requests share that budget.
+

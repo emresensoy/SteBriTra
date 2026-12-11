@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "display.h"
+#include "lorawan.h"
 #include "protocol.h"
 #include "storage.h"
 
@@ -19,6 +20,9 @@ void roles_message(uint16_t color, const char *fmt, ...) __attribute__((format(p
 bool roles_uplink(uint8_t port, const uint8_t *buf, size_t len);
 
 void roles_fast_poll(void);
+
+// Hands a received downlink to the role (Class A after an uplink, or Class C at any time).
+void roles_downlink(const lorawan_downlink_t *down);
 
 void machine_init(bool se_ok);
 void machine_button(bool long_press);

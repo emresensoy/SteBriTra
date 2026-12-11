@@ -121,7 +121,9 @@ void app_main(void)
     for (;;) {
         app_event_t ev;
         uint32_t wait = roles_next_poll_ms();
+        if (lorawan_class_c() && wait > 50) wait = 50;  // Class C downlinks are checked by polling a flag
         if (xQueueReceive(s_queue, &ev, pdMS_TO_TICKS(wait)) == pdTRUE) handle(&ev);
-        else roles_poll();
+        roles_class_c();
+        if (roles_next_poll_ms() == 0) roles_poll();
     }
 }
