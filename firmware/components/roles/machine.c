@@ -1,5 +1,6 @@
 // Machine role (Card A): sales use stock; low stock creates signed orders; a long press confirms
 // delivery of the orders the server reported as escrowed. The card signs only messages it builds.
+// An order without an acknowledgement is sent again every 2 minutes (downlinks can be lost).
 // A sale is paid from a wallet: the display shows the machine wallet address as a QR code and the
 // price. The server sees each payment of exactly the price and sends a sale request downlink with
 // the payment's sale id. The card records one sale per sale id; a sale request never moves money.
@@ -23,8 +24,12 @@ static bool s_se_ok;
 static uint32_t s_last_sale_id;  // last paid sale request; the same id never sells twice
 static bool s_pay_shown;         // the payment screen is on the display
 static int64_t s_stock_until;    // show the stock screen until this time (ms)
+static int64_t s_order_tx;       // last time an order was transmitted (ms)
 
 #define STOCK_SCREEN_MS 10000
+// An order without an acknowledgement is sent again after this time: downlinks can be lost, and the
+// server answers a repeated order with the order's current state.
+#define ORDER_RESEND_MS 120000
 
 static void save(void)
 {
@@ -82,6 +87,22 @@ static bool send_signed(const uint8_t *msg, size_t len)
     return roles_uplink(PROTO_PORT_SIGNED, payload, len + PROTO_SIGNATURE_LEN);
 }
 
+// Builds, signs and transmits an order. The message depends only on the order, so a repeated
+// order is the same message.
+static bool send_order(const open_order_t *o)
+{
+    char items[40];
+    order_items(o, items, sizeof(items));
+    uint8_t msg[PROTO_MAX_MESSAGE];
+    size_t len = proto_encode_order(msg, g_cfg->device_id, o->ref, o->supplier_id, o->lines, o->n_lines);
+    unsigned long ref = (unsigned long)o->ref;
+    bool again = o->status != ORDER_UNSENT;
+    if (len == 0 || !send_signed(msg, len)) return false;
+    s_order_tx = roles_now_ms();
+    ESP_LOGI(TAG, "order %lu (%s) sent%s", ref, items, again ? " again (no acknowledgement yet)" : "");
+    return true;
+}
+
 // Sends unsent orders in counter order. Stops at the first failure so that counters reach the
 // server in increasing order.
 static void flush_unsent(void)
@@ -91,12 +112,7 @@ static void flush_unsent(void)
         if (o->status != ORDER_UNSENT) continue;
         if (!lorawan_joined() || g_cfg->device_id == 0) return;
         uint32_t ref = o->ref;
-        char items[40];
-        order_items(o, items, sizeof(items));
-        uint8_t msg[PROTO_MAX_MESSAGE];
-        size_t len = proto_encode_order(msg, g_cfg->device_id, ref, o->supplier_id, o->lines, o->n_lines);
-        if (len == 0 || !send_signed(msg, len)) return;
-        ESP_LOGI(TAG, "order %lu (%s) sent", (unsigned long)ref, items);
+        if (!send_order(o)) return;
         // The downlink of this uplink may have removed an order: look the order up again.
         o = stock_find_order(&s, ref);
         if (o && o->status == ORDER_UNSENT) {
@@ -228,12 +244,22 @@ void machine_downlink(const proto_downlink_t *d)
     save();
 }
 
+// Sends the oldest order that is still waiting for its acknowledgement, at most every ORDER_RESEND_MS.
+static bool resend_unacknowledged(void)
+{
+    if (roles_now_ms() - s_order_tx < ORDER_RESEND_MS || g_cfg->device_id == 0) return false;
+    for (uint32_t i = 0; i < s.n_open; i++)
+        if (s.open[i].status == ORDER_SENT) return send_order(&s.open[i]);
+    return false;
+}
+
 void machine_poll(void)
 {
     if (has_unsent()) {
         flush_unsent();
         return;
     }
+    if (resend_unacknowledged()) return;
     uint8_t hb = PROTO_VERSION;
     roles_uplink(PROTO_PORT_HEARTBEAT, &hb, 1);
 }

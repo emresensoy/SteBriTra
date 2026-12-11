@@ -31,6 +31,8 @@ TypeScript code; the rest syntax-checked against stub headers). Not yet built wi
   `s` is normalised to low-S.
 - The message counter is saved in NVS before anything is signed, so it never repeats.
 - The server answers with an acknowledgement downlink (port 2): `escrow` (accepted), rejected, expired or paid out.
+  An order without an acknowledgement after 2 minutes is sent again (downlinks can be lost); the server repeats
+  the acknowledgement.
 - Long press (3 s): confirms delivery of the orders the server reported as `escrow`, in one signed message,
   and refills those items.
 - Orders that could not be sent stay `unsent` and are sent first on the next poll, in counter order.
@@ -113,7 +115,8 @@ From then on the simulator key is no longer accepted.
 | `status` | Role, device id, EUIs (the AppKey is never printed), LoRaWAN state, stock, orders |
 | `pubkey`, `sign-test` | Public key and a test signature for `tools/provision-card` |
 | `role ...`, `device-id <n>`, `lorawan <DevEUI> <JoinEUI> <AppKey>` | Configuration; applies after `reboot` |
-| `sale`, `confirm` | Same as a short / long press on USER |
+| `sale` | Card A: one sale without payment (service and tests) |
+| `confirm` | Same as a long press on USER |
 | `poll` | Uplink now (fetches queued downlinks) |
 | `rejoin` | New OTAA join (the DevNonce counter is kept) |
 | `counter <n>` | Raise the message counter (if the contract's counter is ahead, e.g. after an NVS erase) |

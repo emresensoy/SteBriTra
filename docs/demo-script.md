@@ -15,7 +15,7 @@ Two modes:
 |---|---|
 | Card A (machine), Card B (coffee supplier), Card C (service provider) | Powered, joined to TTN, in range of at least one of the three registered gateways |
 | Card A serial console | A laptop on Card A's USB port (`idf.py -p <port> monitor`, or `tools/serial-bridge`), for the preparation sales |
-| Customer phone | Freighter on **Testnet** with some XLM for fees and at least 1 USDC (Circle test USDC, issuer `GBBD47IF…FLA5`) per sale |
+| Customer phone | Freighter on **Testnet** with some XLM for fees and at least 1 USDC (Circle test USDC, issuer `GBBD47IF…FLA5`) per sale. Check the network before paying: a payment from mainnet to the machine address is lost (no contract there) |
 | Screen 1 | https://stebritra.com/live/ |
 | Screen 2 | https://stebritra.com/supplier/?id=1 (coffee supplier) |
 | Screen 3 (optional) | https://stebritra.com/gateways/ |

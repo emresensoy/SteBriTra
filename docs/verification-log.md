@@ -126,3 +126,19 @@ Firmware `firmware/` (ESP-IDF 5.3.1) built on the server, flashed on Card A thro
   (15:06:02.479Z) and sent the sale request 0.22 s later; the card showed "Paid sale" and recorded sale 17.
 - The earlier payment of 1.0050417 USDC was logged as "not a sale" after the change, as intended.
 
+
+## 2026-12-11 — Card B joins; a lost acknowledgement
+
+- Card B (COM7 through a second serial bridge, ports 4820/4821): flashed, role `supplier1`, TTN `card-b`; OTAA join
+  and heartbeat uplinks reach the server (webhook `202`). Card C is not connected; its order notices stay queued
+  at TTN.
+- Five paid sales (1 USDC each from Freighter) created orders #14 (coffee) and #15 (cups, milk, cleaning). The server
+  escrowed both and sent both acknowledgements 14 s apart; Card A received #15 but not #14, so #14 stayed `sent`
+  and could not be confirmed. After the acknowledgement was pushed again by hand, Card A showed `escrow`; the long
+  press confirmed #13, #15 and later #14, and all three were released.
+- Fix: Card A sends an order again when it has no acknowledgement after 2 minutes; the server answers a repeated
+  order with the acknowledgement of its current state (at most once a minute per order). Server unit test added;
+  Card A reflashed. The firmware resend path has not yet been seen live (it needs a lost downlink).
+- A 1 USDC payment sent by mistake from Freighter on mainnet to the same `C...` address is lost: mainnet has no
+  contract at that address (contract ids depend on the network), and Circle USDC has clawback disabled. The demo
+  checklist must make sure the wallet is on Testnet.

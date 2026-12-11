@@ -264,7 +264,23 @@ describe("order pipeline", () => {
     const r = await service.submit(uplink(o.payload));
     assert.deepEqual(r, { kind: "order", orderId: 1, state: "rejected" });
     assert.match(store.get(1)!.error!, /per-order limit/);
+    assert.deepEqual(await service.submit(uplink(o.payload)), {
+      kind: "ignored",
+      reason: "duplicate order uplink, acknowledgement repeated",
+    });
+  });
+
+  it("repeats the acknowledgement when the card sends an order again, at most once a minute", async () => {
+    const { service, card, downlinks } = pipeline();
+    const o = card.order(1, [[1, 1]]);
+    assert.deepEqual(await service.submit(uplink(o.payload)), { kind: "order", orderId: 1, state: "notified" });
+    const acks = () => downlinks.filter((d) => d.startsWith("card-a:")).length;
+    assert.equal(acks(), 1);
+    const again = await service.submit(uplink(o.payload));
+    assert.deepEqual(again, { kind: "ignored", reason: "duplicate order uplink, acknowledgement repeated" });
+    assert.equal(acks(), 2);
     assert.deepEqual(await service.submit(uplink(o.payload)), { kind: "ignored", reason: "duplicate order uplink" });
+    assert.equal(acks(), 2);
   });
 
   it("refuses a confirmation for an order that is not open", async () => {

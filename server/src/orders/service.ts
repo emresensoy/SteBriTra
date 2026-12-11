@@ -23,8 +23,30 @@ import {
   type OrderMessage,
 } from "../protocol/index.ts";
 import type { Uplink } from "../ttn/index.ts";
-import type { OrderRow, OrderStore } from "./store.ts";
+import type { OrderRow, OrderState, OrderStore } from "./store.ts";
 import type { DeviceInfo, WalletPort } from "./wallet.ts";
+
+/** A repeated order uplink gets at most one repeated acknowledgement per order in this time. */
+const REACK_INTERVAL_MS = 60_000;
+
+/** Acknowledgement for an order the card sends again; undefined while the order is still being processed. */
+function ackForState(state: OrderState): AckResult | undefined {
+  switch (state) {
+    case "escrowed":
+    case "notified":
+      return AckResult.Accepted;
+    case "released":
+    case "paid_out":
+    case "payout_failed":
+      return AckResult.Released;
+    case "rejected":
+      return AckResult.Rejected;
+    case "expired":
+      return AckResult.Expired;
+    default:
+      return undefined;
+  }
+}
 
 export interface Downlinks {
   push(deviceId: string, payload: Buffer): Promise<boolean>;
@@ -68,6 +90,7 @@ export function supplierShare(received: bigint): bigint {
 
 export class OrderService {
   private queue: Promise<unknown> = Promise.resolve();
+  private reacked = new Map<number, number>(); // order id -> time of the last repeated acknowledgement (ms)
   private deviceCache?: { at: number; info: DeviceInfo };
 
   constructor(private d: ServiceDeps) {}
@@ -127,7 +150,19 @@ export class OrderService {
     simulated: boolean,
   ): Promise<UplinkOutcome> {
     const { store, log } = this.d;
-    if (store.byRef(m.deviceId, m.counter)) return { kind: "ignored", reason: "duplicate order uplink" };
+    const known = store.byRef(m.deviceId, m.counter);
+    if (known) {
+      // The card sends an order again while it has no acknowledgement (downlinks can be lost):
+      // answer with the order's current state.
+      const result = ackForState(known.state);
+      if (result === undefined) return { kind: "ignored", reason: "duplicate order uplink" };
+      const last = this.reacked.get(known.id) ?? 0;
+      if (Date.now() - last < REACK_INTERVAL_MS) return { kind: "ignored", reason: "duplicate order uplink" };
+      this.reacked.set(known.id, Date.now());
+      log("order sent again: acknowledgement repeated", { id: known.id, state: known.state });
+      await this.ack(known, result);
+      return { kind: "ignored", reason: "duplicate order uplink, acknowledgement repeated" };
+    }
     let o = store.create({
       deviceId: m.deviceId,
       orderRef: m.counter,

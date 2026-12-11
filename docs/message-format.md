@@ -81,3 +81,8 @@ exactly 1 USDC to it is one sale; the server sends its sale id. The card records
 is ignored). Example, sale 1: `01 84 00 00 00 01`.
 
 Card A runs Class C, so the server's downlinks reach it within seconds. The supplier cards are Class A.
+
+Downlinks are unconfirmed and can be lost. Card A sends an order again (the same message, signed again) when it has no
+acknowledgement after 2 minutes, every 2 minutes. The server answers a repeated order with the acknowledgement of
+the order's current state (`0` escrowed or notified, `2` released, `1` rejected, `3` expired; nothing while it is
+still being processed), at most once a minute per order. A repeated order never creates a second escrow.
