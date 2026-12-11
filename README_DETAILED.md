@@ -141,8 +141,8 @@ What you have to trust:
 
 | Item | Address |
 |---|---|
-| Machine wallet | `CAATQQ4AQXH2HUGSM3LHXDKE5EXFWGFIDLSU4X6TOXHVVPAUYS4KLP56` |
-| Splitter | `CAJKYQZNEEXTPHMBRTPZOFU7XS5ATTPJD6NIILCLMINTMHVQH3RQSW24` |
+| Machine wallet | `CBOYY2R57PSE7AM7XH4SS2LHRUSEBET6KU35KR3QUNPUYS4NQM72L2KU` |
+| Splitter | `CARDPHTUZRKI3IC6IB424C5DBN6XGYUFOAGBBLN2GCS4KUOG6OSXX7AU` |
 | USDC (testnet SAC) | `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA` |
 
 The full demo run (4 orders, one confirmation, release, VND payout) with all transaction hashes is in [docs/verification-log.md](docs/verification-log.md).

@@ -142,3 +142,16 @@ Firmware `firmware/` (ESP-IDF 5.3.1) built on the server, flashed on Card A thro
 - A 1 USDC payment sent by mistake from Freighter on mainnet to the same `C...` address is lost: mainnet has no
   contract at that address (contract ids depend on the network), and Circle USDC has clawback disabled. The demo
   checklist must make sure the wallet is on Testnet.
+
+## 2026-12-11 — All project accounts replaced with new, empty ones
+
+- At Emre's request every account the project controls was replaced; software and firmware code are unchanged.
+  The old accounts and the old machine wallet keep their balances (keys kept in a backup of the server env).
+- New keys for fee payer, machine owner, platform, fund, gateway owners 1–3, service provider and payout account;
+  Emre funded them with testnet XLM; USDC trustlines added. New Fystack sandbox wallet `supplier-vn-2`
+  (`GBFJZUNB…2FO3`), USDC opt-in through the Fystack API (trustline on-chain, issuer `GBBD47IF…FLA5`).
+- New splitter `CARDPHTU…X7AU` and machine wallet `CBOYY2R5…L2KU`, deployed without the 60 USDC top-up.
+  Coffee payee: the new Fystack wallet; service payee: the new service provider account.
+- Card A's SE050 key (read from the old wallet's `device`) registered with `set_device` (device 160, counter 0).
+  Card A's QR address changes with `STEBRITRA_PAY_ADDRESS`; Card A must be reflashed.
+- Unchanged (not ours): the Trustless Work fee address, the USDC issuer and the Gaian side.

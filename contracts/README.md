@@ -56,9 +56,14 @@ The machine wallet starts with a simulator card key. `tools/provision-card` repl
 
 | Item | Address |
 |---|---|
-| splitter | `CAJKYQZNEEXTPHMBRTPZOFU7XS5ATTPJD6NIILCLMINTMHVQH3RQSW24` |
-| machine-wallet | `CAATQQ4AQXH2HUGSM3LHXDKE5EXFWGFIDLSU4X6TOXHVVPAUYS4KLP56` |
+| splitter | `CARDPHTUZRKI3IC6IB424C5DBN6XGYUFOAGBBLN2GCS4KUOG6OSXX7AU` |
+| machine-wallet | `CBOYY2R57PSE7AM7XH4SS2LHRUSEBET6KU35KR3QUNPUYS4NQM72L2KU` |
 | USDC (SAC) | `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA` |
 | Trustless Work fee address | `GA6KH5VWPCHBOEF63X57SPX6T4H366YFFKKGCVDBTXT2N7JVL6PJCK7G` |
 
-Until the Fystack wallet can hold USDC, the coffee supplier payee is the payout account `GBJMXXPESTBM723YOZBHEYKPIUG7OK265H74ATYHWAS3TOPJBMQNK65D`.
+The coffee supplier payee is the Fystack wallet `GBFJZUNBPY3DBCI2UKZRVLBIGG62KSP6R7LX2OPLYJ2NTRZNUVMZ2FO3`; the service
+supplier payee is `GCO3AG6LWZSHIGYBPYBENVLTKYGP36BVT5WILGD7COFANGI4LHTZPTLG`.
+
+These contracts and all project accounts were replaced on 2026-12-11 with new, empty ones (the earlier machine wallet
+was `CAATQQ4AQXH2HUGSM3LHXDKE5EXFWGFIDLSU4X6TOXHVVPAUYS4KLP56`). The new machine wallet was deployed without the
+60 USDC top-up and funded by hand.
