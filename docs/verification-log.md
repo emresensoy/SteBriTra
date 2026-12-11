@@ -22,16 +22,26 @@ The payout account got its USDC from the testnet DEX (path payment XLM → USDC,
 - `wallet_purpose` accepts `general`, `user`, `gas_tank`, `payment`, `one_time_use` (`custody` from the SDK enum is rejected).
 - The address did not exist on-chain after creation. It was activated with friendbot (testnet XLM).
 - USDC `asset_opt_in_status` is `none`. No API endpoint for the trustline (opt-in) has been found yet.
-- `request-withdrawal` accepts a `memo` field and stores it. The test withdrawal (1 XLM) stays in `PENDING_APPROVAL`: it needs approval in the Fystack dashboard, or an auto-approve policy.
+- `request-withdrawal` accepts a `memo` field. The test withdrawal (1 XLM) waited in `PENDING_APPROVAL` until it was approved in the Fystack dashboard, then reached `SUCCESS`. Payment tx `50bf3246fc1ee9f1…` carries the **text memo** `stb-memo-test-1` on-chain. Automated payouts need an auto-approve policy.
 - External XDR signing (`POST /web3/transaction/{wallet_id}/signRaw`): `403 Web3 signing is disabled for this wallet`.
 - Request signing note: Fystack rejects a second request with the same timestamp and path (`Request signature already used`). The query string is not part of the signed path, so two GET requests to the same path within one second collide.
 
-## Trustless Work (verifications 1 and 2): partly known, on-chain test pending
+## 2026-12-11 — Trustless Work (verifications 1 and 2): contract roles work on-chain
 
-Known from the earlier PoC on the V1 testnet API (2026-12-03):
+Test: a probe contract `CBZZEE7K2CEH2E6QNXOEFWZXSCLJUHODQWWGPPMM37VM4AQBFCYKHFYE` was the funder, approver, release signer and receiver of escrow `CDBRSYBINF2FYOMPX5N3MRT2QQRBY3LFQ3MSPTCZNIZN6ORQDXWT2MPE` (single-release, 1 USDC, `platformFee` 3). The service provider and dispute resolver were plain accounts.
 
-- Fees come out of the escrow: `platformFee` (percent) + 0.3 % protocol fee. On 100 USDC with `platformFee` 1.5, the receiver got 98.2.
-- A contract address (`C…`) as receiver or approver passes the API build step. On-chain behaviour is not tested yet.
-- The dispute resolver can send the whole escrow to any address.
+- Deploy through the API with `C…` roles: accepted.
+- `POST /escrow/single-release/fund-escrow` with a `C…` signer: rejected (`invalid version byte. expected 48, got 16`). The API builds transactions only for `G…` signers.
+- Calling the escrow contract directly from the probe contract works:
+  - `fund_escrow(signer = probe, expected_escrow = get_escrow(), amount)`. The probe authorises the nested `token.transfer(probe, escrow, amount)` with `authorize_as_current_contract`.
+  - `approve_milestone(0, approver = probe)`.
+  - `release_funds(release_signer = probe, trustless_work_address)`.
+- `change_milestone_status` was done through the API by the service provider account.
+- Release result: receiver (probe) +0.967, platform +0.03, Trustless Work `GA6KH5VWPCHBOEF63X57SPX6T4H366YFFKKGCVDBTXT2N7JVL6PJCK7G` +0.003. Escrow balance 0.
 
-Pending: deploy an escrow whose receiver is a contract, fund it from a contract, release it.
+Consequences:
+
+- `contracts/escrow` (fallback) is not needed. The machine wallet calls the Trustless Work escrow contract directly.
+- The platform share (3 %) can be taken by the Trustless Work `platformFee`. The protocol fee (0.3 %) is extra and comes out of the escrow too.
+- The splitter receives 96.7 % of the order amount. It divides its balance in the ratio 9500 : 100 : 100, so the supplier gets about 94.7 % of the order amount instead of 95 %.
+- Earlier PoC (2026-12-03): the dispute resolver can send the whole escrow to any address. The dispute resolver key is a trust point and must be stated in the README.
