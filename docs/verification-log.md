@@ -224,3 +224,12 @@ Recorded at Emre's request after the machine wallet change; everything below sta
   it; the wallet recorded it (tx `51452ac7…fcbd`, `accepted(22)` set) and Card B got acknowledgement `4`. After Card A's
   long press, #21, #22 and #23 were released (20:57:36 to 20:57:45 UTC). #21 and #23 (supplier 2, no card) needed
   only Card A's confirmation.
+
+## 2026-12-12 — Card B on LoRaWAN Class C (D-010)
+
+- card-b's TTN device: `supports_class_c` set; after `rejoin` the network server shows `device_class: CLASS_C`.
+- Card B (COM7) flashed with Class C for the supplier role; joined "DR5, Class C", device id 176, counter kept.
+- Test: an acknowledgement downlink (`01 83 00000016 04`, order #22, already accepted) pushed to TTN at 21:36:27 UTC
+  arrived within seconds without an uplink from Card B ("Class C downlink port 2, 7 bytes").
+- Serial bridges: `tools/serial-bridge/bridges.py` runs both bridges and the SSH tunnel in one terminal, with a
+  dedicated key limited to the bridge ports (no shell).

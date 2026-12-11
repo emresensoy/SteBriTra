@@ -96,7 +96,8 @@ Sale request: the machine's QR code holds the machine wallet address (alphanumer
 exactly 2 USDC (one cup) to it is one sale; the server sends its sale id. The card records one sale per sale id (a repeated id
 is ignored). Example, sale 1: `01 84 00 00 00 01`.
 
-Card A runs Class C, so the server's downlinks reach it within seconds. The supplier cards are Class A.
+Card A and Card B run Class C, so the server's downlinks reach them within seconds. Card C's TTN device is still
+Class A (it is not connected yet): its downlinks wait for its next uplink.
 
 Downlinks are unconfirmed and can be lost. Card A sends an order again (the same message, signed again) when it has no
 acknowledgement after 2 minutes, every 2 minutes. The server answers a repeated order with the acknowledgement of

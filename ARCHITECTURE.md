@@ -288,7 +288,7 @@ Details are fixed in `docs/message-format.md`. Outline:
 Constraints:
 
 - Signed uplinks are about 80 to 100 bytes. Use SF7 to SF9 (EU868). SF10 and above cannot carry them.
-- Supplier cards are Class A: a downlink is delivered only after the next uplink of that card, so they send a periodic uplink. Card A is Class C (TTN device setting "supports Class C"): downlinks arrive at any time.
+- Card A and Card B are Class C (mains powered; TTN device setting "supports Class C"): downlinks arrive at any time. A card without that TTN setting (Card C for now) is treated as Class A: a downlink is delivered only after its next uplink, so all cards send a periodic uplink.
 - Downlinks are unconfirmed. Card A sends an order again when its acknowledgement does not arrive within 2 minutes; the server answers a repeated order with the acknowledgement of its current state and never escrows it twice.
 - The card signs quantities, not prices. Prices are applied by the server and checked against the limits by the contract.
 

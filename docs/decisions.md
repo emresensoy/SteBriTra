@@ -101,3 +101,10 @@ order whose supplier has a registered card and no acceptance. Card B (device id 
 supplier 2 (Card C, not connected) has none, so its orders work as before. The card accepts automatically, so the
 acceptance proves the order notice reached the supplier's card, not that a person agreed; a button-press acceptance is
 a later option. The wallet was changed with `upgrade`; its address stays.
+
+## D-010 (2026-12-12): Card B runs LoRaWAN Class C
+
+Emre: "Card B is mains powered too; make it Class C." Supplier cards were Class A because the design assumed remote,
+battery-powered boxes; the order notice for #22 waited about 2.5 minutes in TTN's queue for Card B's next uplink.
+The firmware now turns on Class C for the supplier role as for the machine, and card-b's TTN device has
+`supports_class_c`. Card C's TTN device stays Class A until it is connected; the firmware works with either.

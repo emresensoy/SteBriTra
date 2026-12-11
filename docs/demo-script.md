@@ -71,7 +71,8 @@ On the live view, both orders appear as **requested**. After about 10 to 20 seco
 
 Click the coffee order. Show the timeline: price, escrow contract, funding transaction. Open one transaction in the explorer.
 
-Show Card B: the order notice arrives after Card B's next uplink (supplier cards are LoRaWAN Class A).
+Show Card B: the order notice arrives within seconds (Card B runs LoRaWAN Class C). Card B signs its acceptance and
+sends it at once.
 
 ### Step 3: More sales (1 min, optional)
 
@@ -128,5 +129,5 @@ Name what is simulated:
 | No uplink arrives | Check the card's join state and the gateways in the TTN console. Move the card nearer a gateway. Otherwise switch to simulator mode and say so. |
 | Release fails | The server retries every 10 minutes. Show the error in the order timeline. |
 | Payout fails | The order state becomes **payout failed** and the share stays unpaid. Press the button again. Gaian needs at least 10,000 VND per payout. |
-| Downlink does not show on Card B or C | Class A: it arrives after the card's next uplink. Wait one heartbeat interval. |
+| Downlink does not show on Card B or C | Card C is Class A in TTN: it arrives after the card's next uplink (wait one heartbeat interval). Card B: check its TTN device still has "supports Class C" and run `rejoin`. |
 | A payment shows no sale on Card A | Server log: "not a sale" means the amount was not exactly 2 USDC (the USDC stays in the machine wallet; record the sale with `sale` on the console and say so). "downlink refused" means TTN did not take the sale request; the server retries every 5 s. No log line: wait 10 s for the next check of the payment watcher. |

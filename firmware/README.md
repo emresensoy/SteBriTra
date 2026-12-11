@@ -45,10 +45,12 @@ TypeScript code; the rest syntax-checked against stub headers). Not yet built wi
 
 **All cards**
 
-- LoRaWAN 1.0.3 OTAA on EU868 (RadioLib 7.8.1), ADR off, DR5 (SF7) by default. Card A: Class C;
-  supplier cards: Class A.
-- Class A: downlinks arrive only after an uplink. The card polls every 30 s while it waits for the server
-  (and for 3 minutes after any activity), otherwise every 5 minutes (menuconfig → SteBriTra card).
+- LoRaWAN 1.0.3 OTAA on EU868 (RadioLib 7.8.1), ADR off, DR5 (SF7) by default. Machine and supplier cards run
+  Class C (all cards are mains powered): downlinks arrive within seconds. The TTN device needs "supports Class C"
+  (set for card-a and card-b; card-c still Class A in TTN until it is connected); after changing it, run `rejoin` once.
+- Without that TTN setting the network treats the card as Class A: downlinks arrive only after an uplink. The card
+  polls every 30 s while it waits for the server (and for 3 minutes after any activity), otherwise every 5 minutes
+  (menuconfig → SteBriTra card).
 - The LoRaWAN session and DevNonce are kept in NVS; a reboot does not need a new join.
 
 Status LED: white = booting, blue blinking = joining, dim green = idle, yellow = signing / sending,

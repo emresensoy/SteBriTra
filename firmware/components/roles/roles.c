@@ -154,8 +154,10 @@ void roles_init(const card_config_t *cfg, bool se_ok)
 {
     g_cfg = cfg;
     display_clear(COLOR_BLACK);
-    // The machine listens all the time (Class C), so a QR sale reaches it within seconds.
-    lorawan_set_class_c(cfg->role == ROLE_MACHINE);
+    // Mains-powered cards listen all the time (Class C): a QR sale reaches the machine, and an order notice
+    // reaches a supplier card, within seconds. The TTN device needs "supports Class C" too; without it the
+    // network server still treats the card as Class A (downlinks after its uplinks).
+    lorawan_set_class_c(cfg->role == ROLE_MACHINE || cfg->role == ROLE_SUPPLIER);
     if (cfg->role == ROLE_MACHINE) machine_init(se_ok);
     else if (cfg->role == ROLE_SUPPLIER) supplier_init(se_ok);
     s_next_poll = roles_now_ms();
