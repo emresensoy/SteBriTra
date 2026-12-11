@@ -5,7 +5,7 @@ import crypto from "node:crypto";
 import { walletErrorName } from "../chain/index.ts";
 import { now, type Db } from "../db.ts";
 import type { EscrowBackend } from "../escrow/index.ts";
-import type { GatewayRegistry } from "../gateway-registry/index.ts";
+import type { GatewayChoice, GatewayRegistry } from "../gateway-registry/index.ts";
 import type { OffRamp } from "../offramp/index.ts";
 import { formatUsdc, priceOrder, PricingError, type Rate } from "../pricing/index.ts";
 import {
@@ -90,6 +90,8 @@ export function supplierShare(received: bigint): bigint {
 
 export class OrderService {
   private queue: Promise<unknown> = Promise.resolve();
+  /** Gateway that heard Card A's latest uplink best; TTN sends Card A's downlinks through it. */
+  machineGateway: GatewayChoice | null = null;
   private reacked = new Map<number, number>(); // order id -> time of the last repeated acknowledgement (ms)
   private deviceCache?: { at: number; info: DeviceInfo };
 
@@ -111,6 +113,7 @@ export class OrderService {
 
   private async process(u: Uplink): Promise<UplinkOutcome> {
     const { log } = this.d;
+    if (u.deviceId === this.d.machineDevice && !u.simulated && u.rx.length > 0) this.machineGateway = this.d.registry.choose(u.rx);
     if (u.deviceId !== this.d.machineDevice) {
       // Supplier cards send periodic uplinks so that Class A downlinks can be delivered.
       return { kind: "heartbeat", device: u.deviceId };

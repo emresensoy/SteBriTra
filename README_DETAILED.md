@@ -89,7 +89,15 @@ Split of every order:
 | Platform | 3 % | Trustless Work `platformFee` |
 | Trustless Work protocol fee | 0.3 % | Taken by the escrow |
 
-Rules: if one gateway carried both packets, it gets both shares. If a gateway is not registered, or its transfer fails (for example, no USDC trustline), its share goes to a fund account.
+Split of every sale (2 USDC, D-008), paid right after the sale:
+
+| Receiver | Share | How |
+|---|---|---|
+| Platform | 3 % (0.06 USDC) | Machine wallet `withdraw`, signed by the machine owner |
+| Owner of the gateway that serves Card A | 2 % (0.04 USDC) | Same; the gateway that heard Card A's latest uplink best (TTN sends the sale request through it). Unknown or unregistered: the fund |
+| Machine wallet | 95 % (1.90 USDC) | Stays; pays for supplies |
+
+Rules for orders: if one gateway carried both packets, it gets both shares. If a gateway is not registered, or its transfer fails (for example, no USDC trustline), its share goes to a fund account.
 
 Limits in the wallet contract: 5 USDC per order, 50 USDC per day, payments only to registered suppliers.
 
@@ -117,7 +125,9 @@ What the design guarantees:
 
 - Only the card's secure element can create an order or a delivery confirmation. The server cannot invent or replay one: the contract checks the signature and a strictly increasing counter.
 - The card signs only messages it builds itself. It never signs data from the network.
-- The server cannot spend more than the limits or pay anyone but a registered supplier.
+- The server cannot spend more than the limits or pay anyone but a registered supplier, with one exception in this
+  demo: to pay the per-sale shares, the server holds the machine owner's key and uses the admin `withdraw`, which has
+  no limit. A contract function with fixed sale shares would remove that exception (roadmap).
 - The server cannot release an escrow before the card has confirmed the delivery.
 
 What you have to trust:
@@ -243,6 +253,7 @@ After this version (details in [docs/roadmap.md](docs/roadmap.md)):
 
 - Factory-signed NFC tag on each package as delivery proof (`proof` field in `confirm_delivery`).
 - Fystack as the supplier's custody wallet with automatic payout.
-- Less trust in the server: on-chain prices, pinned escrow code, multisig dispute resolver, signed gateway receipts.
+- Less trust in the server: on-chain prices, pinned escrow code, multisig dispute resolver, signed gateway receipts,
+  per-sale shares paid by the contract with fixed percentages instead of the owner's `withdraw`.
 - Customer payments for coffee.
 - Mainnet.

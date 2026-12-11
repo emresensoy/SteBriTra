@@ -239,6 +239,17 @@ Expected demo sequence: sale 10 creates a coffee order (Card B) and a cups + mil
 | Gateway that carried the confirmation packet | 1% |
 | Platform | 3% |
 
+Split of every sale (2 USDC, D-008), paid right after the sale out of the machine wallet:
+
+| Receiver | Share |
+|---|---|
+| Platform | 3% |
+| Owner of the gateway that serves Card A (heard its latest uplink best), else the fund | 2% |
+| Machine wallet (stays) | 95% |
+
+The sale shares are paid with the wallet's admin `withdraw`, signed by the machine owner's key on the server. This
+key has no limit; a contract function with fixed sale shares would replace it.
+
 ### 6.4 Limits
 
 - Per order: 5 USDC

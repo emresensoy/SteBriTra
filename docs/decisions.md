@@ -70,3 +70,16 @@ exact amount, so the price cannot follow the rate. Order prices (TRY): coffee 15
 milk 60 per litre, water 20 per 2 litres, cleaning 120 per service. Materials cost about 31.5 TRY per cup. The
 largest order the card can build (cups, milk, water and cleaning, 230 TRY, about 4.5 USDC) stays below the 5 USDC
 per-order limit.
+
+## D-008 (2026-12-11): Every sale is split too
+
+Emre: "3 % to the platform, 2 % to the gateways, the rest to the machine". Each paid sale (2 USDC) pays 0.06 USDC to
+the platform and 0.04 USDC to the owner of the gateway that serves Card A, right after the sale request; 1.90 USDC
+stays in the machine wallet. A sale request is a downlink: TTN sends it through the gateway that heard Card A's
+latest uplink best, so that gateway is credited (the server records it from Card A's uplinks; unknown after a server
+restart until Card A's next uplink, in which case the share goes to the fund, as for unregistered gateways).
+
+Mechanism: the machine wallet's admin `withdraw`, signed by the machine owner's key, which the server now holds. No
+contract change and no new address, but `withdraw` has no limit, so in this demo the server could move more than the
+shares. The clean version is a contract function with fixed sale shares callable by the operator (roadmap). Sales
+before this change (sale 1 after zero day) were not split.

@@ -1,7 +1,7 @@
 // SteBriTra server entry point.
 
 import { buildApi } from "./api/index.ts";
-import { Chain } from "./chain/index.ts";
+import { Chain, sc } from "./chain/index.ts";
 import { config } from "./config/index.ts";
 import { openDb } from "./db.ts";
 import { TrustlessWorkEscrow } from "./escrow/index.ts";
@@ -81,7 +81,24 @@ async function main(): Promise<void> {
     log,
   });
 
-  const paidSales = new PaidSales({ db, downlinks, machineDevice: config.ttn.machineDevice, log });
+  const paidSales = new PaidSales({
+    db,
+    downlinks,
+    machineDevice: config.ttn.machineDevice,
+    log,
+    split: config.stellar.machineOwnerSecret
+      ? {
+          withdraw: (to, amount) =>
+            chain
+              .invokeAs(Keypair.fromSecret(config.stellar.machineOwnerSecret), config.contracts.machineWallet, "withdraw", sc.address(to), sc.i128(amount))
+              .then((r) => r.hash),
+          platform: config.accounts.platform,
+          fund: config.accounts.fund,
+          servingGateway: () => service.machineGateway,
+        }
+      : undefined,
+  });
+  if (!config.stellar.machineOwnerSecret) log("MACHINE_OWNER_SECRET not set: sales are not split (D-008)");
   // Customer payments: USDC transfers to the machine wallet, checked every 5 s.
   const payments = new TransferWatcher(chain.server, config.stellar.usdcContractId, config.contracts.machineWallet, (p) => paidSales.onPayment(p));
   let watching = false;
@@ -91,6 +108,7 @@ async function main(): Promise<void> {
     payments
       .tick()
       .then(() => paidSales.sendPaid())
+      .then(() => paidSales.settleSplits())
       .catch((e) => log("payment watcher failed", { error: (e as Error).message }))
       .finally(() => (watching = false));
   }, 5000).unref();

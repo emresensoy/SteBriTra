@@ -212,6 +212,23 @@ for (const s of db.prepare("SELECT id, amount_stroops, payer, tx_hash FROM paid_
   );
 }
 
+const hasSplits = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'sale_splits'").get();
+for (const r of (hasSplits
+  ? db.prepare("SELECT sale_id, receiver, gateway_id, tx_hash FROM sale_splits WHERE tx_hash IS NOT NULL AND created_at >= ? ORDER BY id").all(baselineUnix)
+  : []) as Array<{ sale_id: number; receiver: string; gateway_id: string | null; tx_hash: string }>) {
+  if (r.receiver === "platform") {
+    add(r.tx_hash, `Sale ${r.sale_id}: platform share`, "The machine wallet paid the platform its 3 % of the sale.");
+  } else {
+    add(
+      r.tx_hash,
+      `Sale ${r.sale_id}: gateway share`,
+      r.receiver === "gateway"
+        ? `The machine wallet paid 2 % of the sale to the owner of gateway ${r.gateway_id}, which serves Card A (it heard Card A's latest uplink best and carried the sale request).`
+        : "The machine wallet paid 2 % of the sale to the network fund: the gateway that serves Card A was not known or not registered.",
+    );
+  }
+}
+
 const orderInfo = new Map<number, string>();
 for (const r of db
   .prepare(
@@ -321,6 +338,7 @@ body += `<h1>SteBriTra: where the money goes, step by step</h1>
 <ol>
 <li>Card A, the coffee machine's board, shows a QR code with the machine wallet's address and the price: <b>2 USDC</b> for a cup (100 TRY).</li>
 <li>The customer scans it with a mobile wallet (Freighter) and pays 2 USDC. The server sees the payment on Stellar and tells Card A over LoRaWAN: one cup sold.</li>
+<li>Right after the sale the machine wallet pays 3 % of it to the platform and 2 % to the owner of the gateway that serves Card A. The rest (95 %) stays in the machine wallet and pays for supplies.</li>
 <li>Each sale uses stock. When an item reaches its limit, Card A builds an order and signs it with the SE050 secure element. The order travels over LoRaWAN through a gateway to the server.</li>
 <li>The server prices the order in TRY with the Reflector exchange rate, creates a Trustless Work escrow, and the machine wallet contract moves the money into it after checking the card's signature and its limits.</li>
 <li>When the goods arrive, a long press on Card A sends a signed delivery confirmation.</li>
