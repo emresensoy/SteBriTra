@@ -2,9 +2,12 @@
 """Runs on the office box with ~/chatterbox/venv/bin/python. English narration with Chatterbox Multilingual.
 
 Usage: narrate.py lines.json out_dir
-lines.json: [{"id": "s01", "text": "..."}]. For each scene it writes <id>.wav (sentences joined with short pauses)
-and <id>.json (sentence texts and their start/end seconds, for subtitles). Existing scenes are skipped, so a
-rerun resumes. Long text is generated sentence by sentence: Chatterbox degrades on long inputs.
+
+lines.json: [{"id": "s01", "text": "..."}]. The text is cut into chunks of whole sentences (at least MIN_WORDS words:
+Chatterbox garbles very short inputs). Each chunk is generated on its own and kept as chunks/<id>_<k>.wav, with a
+sanity check on its length (truncated speech or a long babbling tail are generated again with another seed).
+verify.py (Whisper) deletes chunks whose words do not match; a rerun makes only the missing chunks.
+Each scene is then joined into <id>.wav with <id>.json (chunk texts and start/end seconds, for subtitles).
 """
 import json
 import os
@@ -14,38 +17,85 @@ import sys
 import numpy as np
 import soundfile as sf
 import torch
-from chatterbox.mtl_tts import ChatterboxMultilingualTTS
 
-PAUSE = 0.28  # seconds between sentences
+PAUSE = 0.3        # seconds between chunks
+MIN_WORDS = 6
+WPS = 2.6          # expected speaking rate, words per second
+TRIES = 4
 
-lines = json.load(open(sys.argv[1]))
-out = sys.argv[2]
-os.makedirs(out, exist_ok=True)
-todo = [l for l in lines if not os.path.exists(os.path.join(out, l["id"] + ".wav"))]
-print(f"{len(lines) - len(todo)} done, {len(todo)} to go", flush=True)
-if not todo:
-    sys.exit(0)
 
-device = "cuda" if torch.cuda.is_available() and torch.cuda.mem_get_info()[0] > 4 * 2**30 else "cpu"
-model = ChatterboxMultilingualTTS.from_pretrained(device=device)
-print(f"device: {device}", flush=True)
-torch.manual_seed(7)
-
-for line in todo:
-    sentences = [s.strip() for s in re.split(r"(?<=[.!?:])\s+", line["text"]) if s.strip()]
-    parts, cues, t = [], [], 0.0
+def chunks_of(text):
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", text) if s.strip()]
+    out = []
     for s in sentences:
-        wav = model.generate(s, language_id="en", exaggeration=0.45, cfg_weight=0.5).squeeze(0).cpu().numpy()
-        # trim leading/trailing near-silence
-        idx = np.where(np.abs(wav) > 0.01)[0]
-        if len(idx):
-            wav = wav[max(idx[0] - 1200, 0): idx[-1] + 2400]
-        cues.append({"text": s, "start": round(t, 3), "end": round(t + len(wav) / model.sr, 3)})
-        parts += [wav, np.zeros(int(PAUSE * model.sr), dtype=wav.dtype)]
-        t += len(wav) / model.sr + PAUSE
-    audio = np.concatenate(parts[:-1])
-    tmp = os.path.join(out, line["id"] + ".tmp.wav")
-    sf.write(tmp, audio, model.sr)
-    json.dump({"cues": cues, "seconds": round(len(audio) / model.sr, 3)}, open(os.path.join(out, line["id"] + ".json"), "w"))
-    os.replace(tmp, os.path.join(out, line["id"] + ".wav"))
-    print(f"{line['id']}: {len(audio) / model.sr:.1f} s", flush=True)
+        if out and (len(out[-1].split()) < MIN_WORDS or len(s.split()) < MIN_WORDS):
+            out[-1] = f"{out[-1]} {s}"
+        else:
+            out.append(s)
+    return out
+
+
+def plausible(seconds, words):
+    expected = words / WPS
+    return 0.6 * expected <= seconds <= 1.6 * expected + 1.0
+
+
+def trim(wav, sr):
+    idx = np.where(np.abs(wav) > 0.01)[0]
+    return wav[max(idx[0] - int(0.05 * sr), 0): idx[-1] + int(0.12 * sr)] if len(idx) else wav
+
+
+def main():
+    lines = json.load(open(sys.argv[1]))
+    out = sys.argv[2]
+    cdir = os.path.join(out, "chunks")
+    os.makedirs(cdir, exist_ok=True)
+    plan = {l["id"]: chunks_of(l["text"]) for l in lines}
+    json.dump(plan, open(os.path.join(out, "plan.json"), "w"), indent=1)
+    missing = [(sid, k, t) for sid, cs in plan.items() for k, t in enumerate(cs) if not os.path.exists(os.path.join(cdir, f"{sid}_{k}.wav"))]
+    print(f"{sum(map(len, plan.values())) - len(missing)} chunks done, {len(missing)} to go", flush=True)
+
+    if missing:
+        from chatterbox.mtl_tts import ChatterboxMultilingualTTS
+
+        # NARRATE_DEVICE=cpu keeps it off the GPU (gpusira cpu lane: ComfyUI and Photalky keep the GPU)
+        device = os.environ.get("NARRATE_DEVICE") or ("cuda" if torch.cuda.is_available() and torch.cuda.mem_get_info()[0] > 4 * 2**30 else "cpu")
+        model = ChatterboxMultilingualTTS.from_pretrained(device=device)
+        print(f"device: {device}", flush=True)
+        attempts = json.load(open(os.path.join(out, "attempts.json"))) if os.path.exists(os.path.join(out, "attempts.json")) else {}
+        for sid, k, text in missing:
+            key = f"{sid}_{k}"
+            best = None
+            for t in range(TRIES):
+                n = attempts.get(key, 0)
+                attempts[key] = n + 1
+                torch.manual_seed(1000 * k + 7 * n + int(sid[1:]))
+                wav = model.generate(text, language_id="en", exaggeration=0.45, cfg_weight=0.5).squeeze(0).cpu().numpy()
+                wav = trim(wav, model.sr)
+                sec = len(wav) / model.sr
+                ok = plausible(sec, len(text.split()))
+                print(f"{key}: {sec:.1f} s for {len(text.split())} words{'' if ok else ' (implausible, again)'}", flush=True)
+                if best is None or abs(sec - len(text.split()) / WPS) < abs(best[1] - len(text.split()) / WPS):
+                    best = (wav, sec)
+                if ok:
+                    break
+            sf.write(os.path.join(cdir, key + ".tmp.wav"), best[0], model.sr)
+            os.replace(os.path.join(cdir, key + ".tmp.wav"), os.path.join(cdir, key + ".wav"))
+            json.dump(attempts, open(os.path.join(out, "attempts.json"), "w"))
+
+    # join scenes (always, so a replaced chunk updates its scene)
+    for sid, cs in plan.items():
+        parts, cues, t, sr = [], [], 0.0, None
+        for k, text in enumerate(cs):
+            wav, sr = sf.read(os.path.join(cdir, f"{sid}_{k}.wav"), dtype="float32")
+            cues.append({"text": text, "start": round(t, 3), "end": round(t + len(wav) / sr, 3)})
+            parts += [wav, np.zeros(int(PAUSE * sr), dtype=np.float32)]
+            t += len(wav) / sr + PAUSE
+        audio = np.concatenate(parts[:-1])
+        sf.write(os.path.join(out, sid + ".wav"), audio, sr)
+        json.dump({"cues": cues, "seconds": round(len(audio) / sr, 3)}, open(os.path.join(out, sid + ".json"), "w"))
+    print(f"{len(plan)} scenes joined", flush=True)
+
+
+if __name__ == "__main__":
+    main()

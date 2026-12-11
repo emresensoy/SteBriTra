@@ -4,7 +4,8 @@
   python3 tools/film/build.py screenplay   # docs/film/screenplay.md from scenes.json
   python3 tools/film/build.py frames       # slides and stellar.expert screenshots (local headless Chrome)
   python3 tools/film/build.py stills       # AI illustrations on the office ComfyUI      (gpusira, gpu lane)
-  python3 tools/film/build.py voice        # narration with Chatterbox on the office box (gpusira, gpu lane)
+  python3 tools/film/build.py voice        # narration with Chatterbox on the office box (gpusira, cpu lane: on
+                                           # the CPU, so it does not wait for ComfyUI; ~20 s per sentence)
   python3 tools/film/build.py render       # ffmpeg on the office box, film back here    (gpusira, cpu lane)
 
 GPU and office steps run through the shared queue, for example:
@@ -228,8 +229,9 @@ def cmd_stills() -> None:
 # ------------------------------------------------------------------ office box helpers
 
 
-def remote(cmd: str) -> None:
-    """Runs a command on the office box; kills it and exits 75 when gpusira asks to stop."""
+def remote(cmd: str, ok: tuple[int, ...] = (0,)) -> int:
+    """Runs a command on the office box; kills it and exits 75 when gpusira asks to stop. Returns its exit code
+    (exits with it unless it is in ok)."""
     p = subprocess.Popen(SSH + [cmd])
     while p.poll() is None:
         if stopped():
@@ -237,8 +239,9 @@ def remote(cmd: str) -> None:
             subprocess.run(SSH + [f"pkill -f '{REMOTE}/' || true"], check=False)
             sys.exit(75)
         time.sleep(2)
-    if p.returncode:
+    if p.returncode not in ok:
         sys.exit(p.returncode)
+    return p.returncode
 
 
 def upload(*paths: Path, dest: str = "") -> None:
@@ -256,8 +259,17 @@ def cmd_voice() -> None:
     lines = [{"id": s["id"], "text": s["narration"]} for s in SPEC["scenes"]]
     (OUT / "lines.json").parent.mkdir(parents=True, exist_ok=True)
     (OUT / "lines.json").write_text(json.dumps(lines, indent=1))
-    upload(ROOT / "narrate.py", OUT / "lines.json")
-    remote(f"~/chatterbox/venv/bin/python {REMOTE}/narrate.py {REMOTE}/lines.json {REMOTE}/voice")
+    upload(ROOT / "narrate.py", ROOT / "verify.py", OUT / "lines.json")
+    device = "NARRATE_DEVICE=cpu " if os.environ.get("GPUSIRA_LANE") == "cpu" else ""
+    # narrate, then check every chunk with Whisper (own venv in the film folder); bad chunks are made again
+    for round_ in range(1, 5):
+        remote(f"{device}~/chatterbox/venv/bin/python {REMOTE}/narrate.py {REMOTE}/lines.json {REMOTE}/voice")
+        if remote(f"{REMOTE}/venv/bin/python {REMOTE}/verify.py {REMOTE}/voice", ok=(0, 3)) == 0:
+            break
+        print(f"round {round_}: some chunks did not match their text, making them again", flush=True)
+    else:
+        sys.exit("narration still has chunks that do not match their text (see voice/verify.json)")
+    remote(f"{device}~/chatterbox/venv/bin/python {REMOTE}/narrate.py {REMOTE}/lines.json {REMOTE}/voice")  # join
     download("voice/", OUT / "voice")
     print(f"voice: {len(list((OUT / 'voice').glob('*.wav')))} scenes", flush=True)
 
