@@ -16,7 +16,7 @@ python bridges.py                    # COM6 -> 4810/4811, COM7 -> 4820/4821, tun
 ```
 
 It uses the key `%USERPROFILE%\.ssh\stebritra_bridge` (no passphrase, so reconnects need no typing). Create it once
-and send the `.pub` line to the server admin, who adds it to `/root/.ssh/authorized_keys` limited to these ports:
+and send the `.pub` line to the server admin, who adds it to `/root/.ssh/authorized_keys` limited to these ports (no shell, no other port):
 
 ```powershell
 ssh-keygen -t ed25519 -N "" -f $env:USERPROFILE\.ssh\stebritra_bridge
@@ -24,7 +24,7 @@ type $env:USERPROFILE\.ssh\stebritra_bridge.pub
 ```
 
 ```
-restrict,port-forwarding,permitlisten="4810",permitlisten="4811",permitlisten="4820",permitlisten="4821" ssh-ed25519 AAAA... stebritra-bridge
+command="/bin/false",restrict,port-forwarding,permitlisten="4810",permitlisten="4811",permitlisten="4820",permitlisten="4821" ssh-ed25519 AAAA... stebritra-bridge
 ```
 
 On the server:
