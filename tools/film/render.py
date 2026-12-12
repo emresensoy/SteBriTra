@@ -8,6 +8,7 @@ work_dir holds scenes.json, frames/<id>.png (slides and explorer screenshots, 19
 out/stebritra-film.srt. Finished clips are reused, so a rerun resumes.
 """
 import json
+import re
 import os
 import subprocess
 import sys
@@ -76,7 +77,8 @@ for scene in spec["scenes"]:
         n += 1
         a, b = total + LEAD + c["start"], total + LEAD + c["end"]
         ts = lambda x: f"{int(x // 3600):02d}:{int(x % 3600 // 60):02d}:{int(x % 60):02d},{int(round(x % 1 * 1000)) % 1000:03d}"
-        srt.append(f"{n}\n{ts(a)} --> {ts(b)}\n{c['text']}\n")
+        text = re.sub(r"\s+([.,!?;:])", r"\1", c["text"])  # Kokoro's tokens can leave a space before punctuation
+        srt.append(f"{n}\n{ts(a)} --> {ts(b)}\n{text}\n")
     total += dur
     clip = p("clips", sid + ".mp4")
     listing.append(f"file '{clip}'")

@@ -63,6 +63,8 @@ def cues_from(tokens, offset, total):
     if words and "".join(words).strip():
         last = cues[-1]["end"] if cues else 0.0
         cues.append({"text": "".join(words).strip(), "start": round(start - offset if start is not None else last, 3), "end": round(total, 3)})
+    for c in cues:  # Kokoro's tokens can leave a space before punctuation
+        c["text"] = re.sub(r"\s+([.,!?;:])", r"\1", c["text"])
     # a line of one or two words would flash by: join it to the line before
     merged = []
     for c in cues:
