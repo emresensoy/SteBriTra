@@ -69,10 +69,14 @@ export class Chain {
     return run;
   }
 
-  /** Signs an externally built transaction as the fee payer and hands it to `submit` (e.g. a third-party API). */
-  withSigned<R>(unsignedXdr: string, submit: (signedXdr: string) => Promise<R>): Promise<{ hash: string; result: R }> {
+  /**
+   * Has a third party (e.g. Trustless Work) build a transaction, signs it as the fee payer and hands it to `submit`.
+   * Building happens inside the queue too: the builder reads the fee payer's sequence number, so a transaction built
+   * while another one is in flight would be rejected with tx_bad_seq.
+   */
+  withSigned<R>(build: () => Promise<string>, submit: (signedXdr: string) => Promise<R>): Promise<{ hash: string; result: R }> {
     const run = this.queue.then(async () => {
-      const tx = TransactionBuilder.fromXDR(unsignedXdr, this.passphrase) as Transaction;
+      const tx = TransactionBuilder.fromXDR(await build(), this.passphrase) as Transaction;
       if (tx.source !== this.feePayer.publicKey()) throw new ChainError("refusing to sign: transaction source is not the fee payer");
       tx.sign(this.feePayer);
       return { hash: Buffer.from(tx.hash()).toString("hex"), result: await submit(tx.toXDR()) };

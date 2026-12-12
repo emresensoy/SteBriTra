@@ -53,29 +53,33 @@ export class TrustlessWorkEscrow implements EscrowBackend {
   async deploy(req: EscrowRequest): Promise<{ escrowId: string; txHash: string }> {
     const wallet = this.o.machineWallet;
     const operator = this.chain.feePayer.publicKey();
-    const built = await this.post("/deployer/single-release", {
-      signer: operator,
-      engagementId: req.orderKey,
-      title: req.title,
-      description: req.description,
-      roles: {
-        approver: wallet,
-        serviceProvider: wallet,
-        releaseSigner: wallet,
-        receiver: this.o.splitter,
-        disputeResolver: operator,
-        platformAddress: this.o.platform,
-      },
-      // Amounts are whole cents (pricing rounds up), so the JSON number is exact.
-      amount: Number(formatUsdc(req.amountStroops)),
-      platformFee: this.o.platformFee,
-      milestones: [{ description: "Delivery confirmed by the machine card" }],
-      trustline: { address: this.o.usdcIssuer, symbol: "USDC" },
-    });
-    const unsigned = built.unsignedTransaction;
-    if (typeof unsigned !== "string") throw new Error("Trustless Work deploy: no unsignedTransaction");
-    // Submit through Trustless Work so its indexer knows the escrow; it returns the escrow address.
-    const sent = await this.chain.withSigned(unsigned, (signedXdr) => this.post("/helper/send-transaction", { signedXdr }));
+    const build = async (): Promise<string> => {
+      const built = await this.post("/deployer/single-release", {
+        signer: operator,
+        engagementId: req.orderKey,
+        title: req.title,
+        description: req.description,
+        roles: {
+          approver: wallet,
+          serviceProvider: wallet,
+          releaseSigner: wallet,
+          receiver: this.o.splitter,
+          disputeResolver: operator,
+          platformAddress: this.o.platform,
+        },
+        // Amounts are whole cents (pricing rounds up), so the JSON number is exact.
+        amount: Number(formatUsdc(req.amountStroops)),
+        platformFee: this.o.platformFee,
+        milestones: [{ description: "Delivery confirmed by the machine card" }],
+        trustline: { address: this.o.usdcIssuer, symbol: "USDC" },
+      });
+      const unsigned = built.unsignedTransaction;
+      if (typeof unsigned !== "string") throw new Error("Trustless Work deploy: no unsignedTransaction");
+      return unsigned;
+    };
+    // Built, signed and submitted in the fee payer's queue (the build reads its sequence number). Submitted through
+    // Trustless Work so its indexer knows the escrow; it returns the escrow address.
+    const sent = await this.chain.withSigned(build, (signedXdr) => this.post("/helper/send-transaction", { signedXdr }));
     const escrowId = sent.result.contractId;
     if (typeof escrowId !== "string" || !escrowId.startsWith("C")) throw new Error("Trustless Work deploy: no contractId");
     return { escrowId, txHash: sent.hash };
