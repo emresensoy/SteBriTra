@@ -9,36 +9,5 @@
       "role": "Fystack wallet supplier-vn-2, the coffee payee until 2026-12-12 11:32 UTC. Emre deleted it in Fystack (Fystack showed 0 USDC; 8.3246742 USDC stay on-chain at this address)."
     }
   },
-  "steps": [
-    {
-      "tx": "34be0069bfa597c6820d07ffb64a26e75c1fb35f4b0a9b3f24ceca554249b06d",
-      "title": "Withdrawal: the owner takes 60 USDC out of the machine wallet",
-      "text": "Emre asked for it after zero day 3. The wallet's admin (the machine owner) calls withdraw; the 60 USDC go to the test account GC5N…IQN5 that also pays for cups. The wallet books it as money out, so later sales are still split correctly."
-    },
-    {
-      "tx": "7f5c8b2a4538f863e5c3aef45fd9165d08fca419f0589b873126317673efc233",
-      "title": "Sweep: the Platform account sends its whole USDC balance to the customer test account",
-      "text": "Emre asked to collect the test USDC of the project accounts (except the machine wallet) in the customer test account GC5N…IQN5. Done by hand with the account's own key."
-    },
-    {
-      "tx": "e8990dbacfe87ecd1f61b8a3ba3e33143a5f16b100cbeccc4ab71c8b6974c925",
-      "title": "Sweep: the Network fund account sends its whole USDC balance to the customer test account",
-      "text": "Emre asked to collect the test USDC of the project accounts (except the machine wallet) in the customer test account GC5N…IQN5. Done by hand with the account's own key."
-    },
-    {
-      "tx": "45d78665881c8db70b86a07f8baf7fa8edf8572c9937540fe2eca65ca53149d6",
-      "title": "Sweep: the Gateway owner 2 account sends its whole USDC balance to the customer test account",
-      "text": "Emre asked to collect the test USDC of the project accounts (except the machine wallet) in the customer test account GC5N…IQN5. Done by hand with the account's own key."
-    },
-    {
-      "tx": "c8081f184eee3521df8f7d800f353f852b2e67d9328d4b6d7d50a3606db5abb9",
-      "title": "Sweep: the Service supplier account sends its whole USDC balance to the customer test account",
-      "text": "Emre asked to collect the test USDC of the project accounts (except the machine wallet) in the customer test account GC5N…IQN5. Done by hand with the account's own key."
-    },
-    {
-      "tx": "3dc037492c4855018b9d8c8c576c1c4ded6f64d53572dd8826135dda291ef1ba",
-      "title": "Sweep: the Gaian user wallet sends its whole USDC balance to the customer test account",
-      "text": "Emre asked for it. The wallet was created by the project on 2026-12-03 for the first Gaian tests; its key is in the proof-of-concept secrets on the server. Done by hand with that key."
-    }
-  ]
+  "steps": []
 }

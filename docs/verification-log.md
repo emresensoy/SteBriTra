@@ -274,3 +274,21 @@ Baseline file `docs/ledger/zero-day.json` (the previous one: `zero-day-2.json`).
 - Machine wallet `set_payee` for supplier 1 → the new address (tx `11495c26…f852`); `payee(1)` returns it.
 - To check after the next coffee release: whether Fystack shows the USDC received from the splitter. If it does not,
   the coffee payout cannot use the Fystack wallet and the coffee payee should be a plain account again.
+
+## 2026-12-12 — Zero day 4 (baseline for the demo)
+
+Recorded at Emre's request; everything below starts from here. Code: commit `37c5f1f` (git tag `zero-day-4`).
+Baseline file `docs/ledger/zero-day.json` (the previous one: `zero-day-3.json`). The manual ledger steps of the
+Zero day 3 period (withdrawal and sweeps) were cleared from `docs/ledger/manual.json`; they stay in git history.
+
+- Before: the 8.71 USDC top-up of the machine wallet (from the customer test account) recorded with
+  `record_deposit` (tx `50bcb419…f51b`), so it is not counted as sale income (`unsplit` 0).
+- Balances (testnet, ledger 6210457, 11:45:40 UTC): machine wallet 20 USDC, coffee supplier (new Fystack wallet
+  `GAQW26JN…AQ5Q`) 10.01, old coffee supplier wallet (deleted in Fystack) 8.3246742; the splitter and the other
+  project accounts 0 (the earlier balances were swept to the customer test account). No money was moved for the zero day.
+- Server database: no orders, confirmations, paid sales, sale splits or payouts (backup kept); payments from
+  ledger 6210457 on count as sales.
+- Card A: `stock-reset`: sales 0, coffee 20, cups 20, milk 2000 ml, water 4000 ml, cleaning 0, no open orders,
+  message counter 31. Joined.
+- Card B (supplier 1, device 176, counter 2) and Card C (supplier 2, device 192, counter 1): rebooted, joined.
+- TTN downlink queues of card-a, card-b and card-c: empty.

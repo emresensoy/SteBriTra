@@ -1,22 +1,23 @@
 {
   "baseline": {
-    "label": "Zero day 3",
-    "time": "2026-12-12T11:08:52Z",
+    "label": "Zero day 4",
+    "time": "2026-12-12T11:45:40Z",
     "usdc": {
-      "CDIXKBBCQPOJMB7GLGPBAL5TMQUTDDMLWZRBPFFVYWFS3CDVHK4P62GG": "71.2900000",
+      "CDIXKBBCQPOJMB7GLGPBAL5TMQUTDDMLWZRBPFFVYWFS3CDVHK4P62GG": "20.0000000",
       "CARDPHTUZRKI3IC6IB424C5DBN6XGYUFOAGBBLN2GCS4KUOG6OSXX7AU": "0.0000000",
       "GAE63L3PXPWRJIM3DGS55UDQVL3FGZ7MMBWY5GIOIIYRZTIIKPZKK7GO": "0.0000000",
       "GAK77I366MCTIT3BSXS4R2D6OE3QNUQKPSPCO4DZ5PUPW3PO5COY3F2J": "0.0000000",
-      "GDEA6PJT53MZCUYLVZFMOL55PW3UA4AZZEUFFAMNYX7KIVRZUJDGH3TO": "2.6163000",
-      "GDR6GR7YU4RGCUPSEGEXGGKYFZRK65LI6SZ5JZAMZ2CSHZDQCL4IYQEF": "0.0800000",
+      "GDEA6PJT53MZCUYLVZFMOL55PW3UA4AZZEUFFAMNYX7KIVRZUJDGH3TO": "0.0000000",
+      "GDR6GR7YU4RGCUPSEGEXGGKYFZRK65LI6SZ5JZAMZ2CSHZDQCL4IYQEF": "0.0000000",
       "GDUZK7KP5JIO3XDG7P7VHIIF7FANJWWJ3BIMQQPEZC3YYK4LNM3KFTSC": "0.0000000",
-      "GAHFAJYE7WRMPR3PJH7L6CIV52IWDHRIDVPUECWVDVAIFEQ4JTCR5C3D": "1.6631346",
+      "GAHFAJYE7WRMPR3PJH7L6CIV52IWDHRIDVPUECWVDVAIFEQ4JTCR5C3D": "0.0000000",
       "GAR55HHR26GBTBTE6QVWOJBAKYMUU6HFVIKQQN6466ZW4YKSMIQ5DBKG": "0.0000000",
-      "GCO3AG6LWZSHIGYBPYBENVLTKYGP36BVT5WILGD7COFANGI4LHTZPTLG": "7.9742612",
+      "GCO3AG6LWZSHIGYBPYBENVLTKYGP36BVT5WILGD7COFANGI4LHTZPTLG": "0.0000000",
       "GAEYMCF4JZEPTMSJZJMOMU7YGLHXPL4WWFQSFEWS7ULNSVZFAGJ7HT6A": "0.0000000",
-      "GBFJZUNBPY3DBCI2UKZRVLBIGG62KSP6R7LX2OPLYJ2NTRZNUVMZ2FO3": "8.3246742",
-      "GC3UDO4WRMX4T65DW5NAR5JH4AN3N6RP5QPRPWGGMFPJ2ET2TN4ROMI4": "152.9196512",
-      "CBOYY2R57PSE7AM7XH4SS2LHRUSEBET6KU35KR3QUNPUYS4NQM72L2KU": "0.0000000"
+      "GAQW26JNZJLHAOBKQZ2OQE7NLT3RPGOBQ4GLCIWJXKPJO3IFJRX4AQ5Q": "10.0100000",
+      "GC3UDO4WRMX4T65DW5NAR5JH4AN3N6RP5QPRPWGGMFPJ2ET2TN4ROMI4": "0.0000000",
+      "CBOYY2R57PSE7AM7XH4SS2LHRUSEBET6KU35KR3QUNPUYS4NQM72L2KU": "0.0000000",
+      "GBFJZUNBPY3DBCI2UKZRVLBIGG62KSP6R7LX2OPLYJ2NTRZNUVMZ2FO3": "8.3246742"
     }
   },
   "names": {
@@ -31,179 +32,10 @@
     "GAR55HHR26GBTBTE6QVWOJBAKYMUU6HFVIKQQN6466ZW4YKSMIQ5DBKG": "Gateway owner 3",
     "GCO3AG6LWZSHIGYBPYBENVLTKYGP36BVT5WILGD7COFANGI4LHTZPTLG": "Service supplier",
     "GAEYMCF4JZEPTMSJZJMOMU7YGLHXPL4WWFQSFEWS7ULNSVZFAGJ7HT6A": "Payout account",
-    "GBFJZUNBPY3DBCI2UKZRVLBIGG62KSP6R7LX2OPLYJ2NTRZNUVMZ2FO3": "Old coffee supplier wallet",
+    "GAQW26JNZJLHAOBKQZ2OQE7NLT3RPGOBQ4GLCIWJXKPJO3IFJRX4AQ5Q": "Coffee supplier",
     "GC3UDO4WRMX4T65DW5NAR5JH4AN3N6RP5QPRPWGGMFPJ2ET2TN4ROMI4": "Gaian wallet",
     "CBOYY2R57PSE7AM7XH4SS2LHRUSEBET6KU35KR3QUNPUYS4NQM72L2KU": "Old machine wallet",
-    "GC5NWN54RP6OVPIYINNE3DXFUTW2K7HYZDHHFDTGO2IZHOKDMZH3IQN5": "Customer GC5N…IQN5"
+    "GBFJZUNBPY3DBCI2UKZRVLBIGG62KSP6R7LX2OPLYJ2NTRZNUVMZ2FO3": "Old coffee supplier wallet"
   },
-  "steps": [
-    {
-      "n": 1,
-      "title": "Withdrawal: the owner takes 60 USDC out of the machine wallet",
-      "text": "Emre asked for it after zero day 3. The wallet's admin (the machine owner) calls withdraw; the 60 USDC go to the test account GC5N…IQN5 that also pays for cups. The wallet books it as money out, so later sales are still split correctly.",
-      "time": "2026-12-12T11:12:27Z",
-      "ledger": 6210059,
-      "hash": "34be0069bfa597c6820d07ffb64a26e75c1fb35f4b0a9b3f24ceca554249b06d",
-      "changes": [
-        {
-          "account": "CDIXKBBCQPOJMB7GLGPBAL5TMQUTDDMLWZRBPFFVYWFS3CDVHK4P62GG",
-          "name": "Machine wallet",
-          "before": "71.2900000",
-          "change": "-60.0000000",
-          "after": "11.2900000"
-        },
-        {
-          "account": "GC5NWN54RP6OVPIYINNE3DXFUTW2K7HYZDHHFDTGO2IZHOKDMZH3IQN5",
-          "name": "Customer GC5N…IQN5",
-          "before": null,
-          "change": "+60.0000000",
-          "after": null
-        }
-      ]
-    },
-    {
-      "n": 2,
-      "title": "Sweep: the Platform account sends its whole USDC balance to the customer test account",
-      "text": "Emre asked to collect the test USDC of the project accounts (except the machine wallet) in the customer test account GC5N…IQN5. Done by hand with the account's own key.",
-      "time": "2026-12-12T11:17:57Z",
-      "ledger": 6210125,
-      "hash": "7f5c8b2a4538f863e5c3aef45fd9165d08fca419f0589b873126317673efc233",
-      "changes": [
-        {
-          "account": "GDEA6PJT53MZCUYLVZFMOL55PW3UA4AZZEUFFAMNYX7KIVRZUJDGH3TO",
-          "name": "Platform",
-          "before": "2.6163000",
-          "change": "-2.6163000",
-          "after": "0.0000000"
-        },
-        {
-          "account": "GC5NWN54RP6OVPIYINNE3DXFUTW2K7HYZDHHFDTGO2IZHOKDMZH3IQN5",
-          "name": "Customer GC5N…IQN5",
-          "before": null,
-          "change": "+2.6163000",
-          "after": null
-        }
-      ]
-    },
-    {
-      "n": 3,
-      "title": "Sweep: the Network fund account sends its whole USDC balance to the customer test account",
-      "text": "Emre asked to collect the test USDC of the project accounts (except the machine wallet) in the customer test account GC5N…IQN5. Done by hand with the account's own key.",
-      "time": "2026-12-12T11:18:02Z",
-      "ledger": 6210126,
-      "hash": "e8990dbacfe87ecd1f61b8a3ba3e33143a5f16b100cbeccc4ab71c8b6974c925",
-      "changes": [
-        {
-          "account": "GDR6GR7YU4RGCUPSEGEXGGKYFZRK65LI6SZ5JZAMZ2CSHZDQCL4IYQEF",
-          "name": "Network fund",
-          "before": "0.0800000",
-          "change": "-0.0800000",
-          "after": "0.0000000"
-        },
-        {
-          "account": "GC5NWN54RP6OVPIYINNE3DXFUTW2K7HYZDHHFDTGO2IZHOKDMZH3IQN5",
-          "name": "Customer GC5N…IQN5",
-          "before": null,
-          "change": "+0.0800000",
-          "after": null
-        }
-      ]
-    },
-    {
-      "n": 4,
-      "title": "Sweep: the Gateway owner 2 account sends its whole USDC balance to the customer test account",
-      "text": "Emre asked to collect the test USDC of the project accounts (except the machine wallet) in the customer test account GC5N…IQN5. Done by hand with the account's own key.",
-      "time": "2026-12-12T11:18:07Z",
-      "ledger": 6210127,
-      "hash": "45d78665881c8db70b86a07f8baf7fa8edf8572c9937540fe2eca65ca53149d6",
-      "changes": [
-        {
-          "account": "GAHFAJYE7WRMPR3PJH7L6CIV52IWDHRIDVPUECWVDVAIFEQ4JTCR5C3D",
-          "name": "Gateway owner 2",
-          "before": "1.6631346",
-          "change": "-1.6631346",
-          "after": "0.0000000"
-        },
-        {
-          "account": "GC5NWN54RP6OVPIYINNE3DXFUTW2K7HYZDHHFDTGO2IZHOKDMZH3IQN5",
-          "name": "Customer GC5N…IQN5",
-          "before": null,
-          "change": "+1.6631346",
-          "after": null
-        }
-      ]
-    },
-    {
-      "n": 5,
-      "title": "Sweep: the Service supplier account sends its whole USDC balance to the customer test account",
-      "text": "Emre asked to collect the test USDC of the project accounts (except the machine wallet) in the customer test account GC5N…IQN5. Done by hand with the account's own key.",
-      "time": "2026-12-12T11:18:12Z",
-      "ledger": 6210128,
-      "hash": "c8081f184eee3521df8f7d800f353f852b2e67d9328d4b6d7d50a3606db5abb9",
-      "changes": [
-        {
-          "account": "GCO3AG6LWZSHIGYBPYBENVLTKYGP36BVT5WILGD7COFANGI4LHTZPTLG",
-          "name": "Service supplier",
-          "before": "7.9742612",
-          "change": "-7.9742612",
-          "after": "0.0000000"
-        },
-        {
-          "account": "GC5NWN54RP6OVPIYINNE3DXFUTW2K7HYZDHHFDTGO2IZHOKDMZH3IQN5",
-          "name": "Customer GC5N…IQN5",
-          "before": null,
-          "change": "+7.9742612",
-          "after": null
-        }
-      ]
-    },
-    {
-      "n": 6,
-      "title": "USDC sent to the machine wallet (not a sale)",
-      "text": "Someone sent USDC to the machine wallet with an amount other than the price. It is not a sale; the USDC stays in the wallet and funds future orders.",
-      "time": "2026-12-12T11:21:32Z",
-      "ledger": 6210168,
-      "hash": "513bb28f609cb0f350d84cec971f20e1641101e88d81043a9c8901e027d8f2de",
-      "changes": [
-        {
-          "account": "GC5NWN54RP6OVPIYINNE3DXFUTW2K7HYZDHHFDTGO2IZHOKDMZH3IQN5",
-          "name": "Customer GC5N…IQN5",
-          "before": null,
-          "change": "-8.7100000",
-          "after": null
-        },
-        {
-          "account": "CDIXKBBCQPOJMB7GLGPBAL5TMQUTDDMLWZRBPFFVYWFS3CDVHK4P62GG",
-          "name": "Machine wallet",
-          "before": "11.2900000",
-          "change": "+8.7100000",
-          "after": "20.0000000"
-        }
-      ]
-    },
-    {
-      "n": 7,
-      "title": "Sweep: the Gaian user wallet sends its whole USDC balance to the customer test account",
-      "text": "Emre asked for it. The wallet was created by the project on 2026-12-03 for the first Gaian tests; its key is in the proof-of-concept secrets on the server. Done by hand with that key.",
-      "time": "2026-12-12T11:43:07Z",
-      "ledger": 6210427,
-      "hash": "3dc037492c4855018b9d8c8c576c1c4ded6f64d53572dd8826135dda291ef1ba",
-      "changes": [
-        {
-          "account": "GC3UDO4WRMX4T65DW5NAR5JH4AN3N6RP5QPRPWGGMFPJ2ET2TN4ROMI4",
-          "name": "Gaian wallet",
-          "before": null,
-          "change": "-152.9196512",
-          "after": null
-        },
-        {
-          "account": "GC5NWN54RP6OVPIYINNE3DXFUTW2K7HYZDHHFDTGO2IZHOKDMZH3IQN5",
-          "name": "Customer GC5N…IQN5",
-          "before": null,
-          "change": "+152.9196512",
-          "after": null
-        }
-      ]
-    }
-  ]
+  "steps": []
 }
