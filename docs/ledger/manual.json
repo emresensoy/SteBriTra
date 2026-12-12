@@ -34,6 +34,11 @@
       "tx": "c8081f184eee3521df8f7d800f353f852b2e67d9328d4b6d7d50a3606db5abb9",
       "title": "Sweep: the Service supplier account sends its whole USDC balance to the customer test account",
       "text": "Emre asked to collect the test USDC of the project accounts (except the machine wallet) in the customer test account GC5N…IQN5. Done by hand with the account's own key."
+    },
+    {
+      "tx": "3dc037492c4855018b9d8c8c576c1c4ded6f64d53572dd8826135dda291ef1ba",
+      "title": "Sweep: the Gaian user wallet sends its whole USDC balance to the customer test account",
+      "text": "Emre asked for it. The wallet was created by the project on 2026-12-03 for the first Gaian tests; its key is in the proof-of-concept secrets on the server. Done by hand with that key."
     }
   ]
 }

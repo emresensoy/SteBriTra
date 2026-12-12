@@ -180,6 +180,30 @@
           "after": "20.0000000"
         }
       ]
+    },
+    {
+      "n": 7,
+      "title": "Sweep: the Gaian user wallet sends its whole USDC balance to the customer test account",
+      "text": "Emre asked for it. The wallet was created by the project on 2026-12-03 for the first Gaian tests; its key is in the proof-of-concept secrets on the server. Done by hand with that key.",
+      "time": "2026-12-12T11:43:07Z",
+      "ledger": 6210427,
+      "hash": "3dc037492c4855018b9d8c8c576c1c4ded6f64d53572dd8826135dda291ef1ba",
+      "changes": [
+        {
+          "account": "GC3UDO4WRMX4T65DW5NAR5JH4AN3N6RP5QPRPWGGMFPJ2ET2TN4ROMI4",
+          "name": "Gaian wallet",
+          "before": null,
+          "change": "-152.9196512",
+          "after": null
+        },
+        {
+          "account": "GC5NWN54RP6OVPIYINNE3DXFUTW2K7HYZDHHFDTGO2IZHOKDMZH3IQN5",
+          "name": "Customer GC5N…IQN5",
+          "before": null,
+          "change": "+152.9196512",
+          "after": null
+        }
+      ]
     }
   ]
 }
