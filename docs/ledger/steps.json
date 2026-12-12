@@ -1580,6 +1580,67 @@
           "after": "0.9599034"
         }
       ]
+    },
+    {
+      "n": 62,
+      "title": "Delivery confirmed (#37)",
+      "text": "The goods arrived: a long press on Card A sent a signed delivery confirmation. It is recorded on-chain; no USDC moves.",
+      "time": "2026-12-12T19:37:57Z",
+      "ledger": 6216125,
+      "hash": "846d8c2944b3c757ff5ff1c18cef2dc9d55b24d6707bf3eff691312fb96786ff",
+      "changes": []
+    },
+    {
+      "n": 63,
+      "title": "Order #37: escrow released and split",
+      "text": "The escrow of order #37 paid the Trustless Work fee (0.3 %) and the platform fee (3 %) and sent the rest to the splitter, which paid the supplier and the gateway owners in the same transaction.",
+      "time": "2026-12-12T19:38:02Z",
+      "ledger": 6216126,
+      "hash": "d08401eb26e484af38415ae38e09c40001a9ec68d717fd431ff784592f20d8f9",
+      "changes": [
+        {
+          "account": "CCI27ONLQGVRFIGCE6Y3JYKOQB5QZ5KNAWETAOWDPLO5CTRS6GGZ57NZ",
+          "name": "Escrow of order #37",
+          "before": "4.1100000",
+          "change": "-4.1100000",
+          "after": "0.0000000"
+        },
+        {
+          "account": "GA6KH5VWPCHBOEF63X57SPX6T4H366YFFKKGCVDBTXT2N7JVL6PJCK7G",
+          "name": "Trustless Work",
+          "before": null,
+          "change": "+0.0123300",
+          "after": null
+        },
+        {
+          "account": "GDEA6PJT53MZCUYLVZFMOL55PW3UA4AZZEUFFAMNYX7KIVRZUJDGH3TO",
+          "name": "Platform",
+          "before": "1.4406000",
+          "change": "+0.1233000",
+          "after": "1.5639000"
+        },
+        {
+          "account": "CARDPHTUZRKI3IC6IB424C5DBN6XGYUFOAGBBLN2GCS4KUOG6OSXX7AU",
+          "name": "Splitter",
+          "before": "0.0000000",
+          "change": "0",
+          "after": "0.0000000"
+        },
+        {
+          "account": "GCO3AG6LWZSHIGYBPYBENVLTKYGP36BVT5WILGD7COFANGI4LHTZPTLG",
+          "name": "Service supplier",
+          "before": "2.0456538",
+          "change": "+3.8924244",
+          "after": "5.9380782"
+        },
+        {
+          "account": "GAHFAJYE7WRMPR3PJH7L6CIV52IWDHRIDVPUECWVDVAIFEQ4JTCR5C3D",
+          "name": "Gateway owner 2",
+          "before": "0.9599034",
+          "change": "+0.0819456",
+          "after": "1.0418490"
+        }
+      ]
     }
   ]
 }
