@@ -73,7 +73,8 @@ def facts() -> dict:
 
 
 # Accounts shown in the balance slides, in this order: ledger name prefix -> plain name. Plumbing accounts (splitter,
-# fee payer, machine owner, network fund, payout account) are left out; so is any account that held nothing and did not change.
+# fee payer, machine owner, network fund, payout account) and retired wallets (the old coffee supplier wallet) are left
+# out; so is any account that held nothing and did not change.
 ACCOUNTS = [
     ("Customer", "Customer"),
     ("Machine wallet", "Coffee machine's wallet"),
@@ -83,7 +84,6 @@ ACCOUNTS = [
     ("Gateway owner 3", "Antenna owner 3"),
     ("Coffee supplier", "Coffee grower"),
     ("Service supplier", "Cups and milk supplier"),
-    ("Old coffee supplier wallet", "Grower's old wallet (not used)"),
     ("Escrow of order", "Safe boxes (open orders)"),
     ("Trustless Work", "Trustless Work (fees)"),
 ]
