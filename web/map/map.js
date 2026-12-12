@@ -26,27 +26,34 @@ const HARDWARE = [
 
 /** Live suppliers: where they are on the map and which card signs for them. Offers come from /api/catalog. */
 const LIVE = [
-  { supplierId: 1, city: "Central Highlands, Vietnam", at: [12.67, 108.04], card: "Card B", cardSite: "home",
+  { supplierId: 1, goods: "🫘", city: "Central Highlands, Vietnam", at: [12.67, 108.04], card: "Card B", cardSite: "home",
     about: "Coffee beans. Card B in the İzmir home lab plays this supplier and accepts each order with its chip." },
-  { supplierId: 2, city: "İzmir, Türkiye", at: SITES.office.at, card: "Card C", cardSite: "office",
+  { supplierId: 2, goods: "🥛", city: "İzmir, Türkiye", at: SITES.office.at, card: "Card C", cardSite: "office",
     about: "Cups, milk, water and cleaning for the machine. Card C in the office accepts each order with its chip." },
 ];
 
 /** Made-up suppliers (prices in lira, like the live catalog). Not connected to anything. */
 const EXAMPLES = [
-  { name: "Tea grower", city: "Rize, Türkiye", at: [41.02, 40.52],
+  { name: "Tea grower", goods: "🍵", city: "Rize, Türkiye", at: [41.02, 40.52],
     offers: [{ name: "Black tea", unit: "1 kg", priceTry: 350 }, { name: "Green tea", unit: "500 g", priceTry: 220 }] },
-  { name: "Snack wholesaler", city: "Manisa, Türkiye", at: [38.61, 27.43],
+  { name: "Snack wholesaler", goods: "🍪", city: "Manisa, Türkiye", at: [38.61, 27.43],
     offers: [{ name: "Biscuits", unit: "24 packs", priceTry: 480 }, { name: "Chocolate bars", unit: "20 bars", priceTry: 400 }] },
-  { name: "Machine technician", city: "Karşıyaka, İzmir", at: [38.46, 27.11],
+  { name: "Machine technician", goods: "🔧", city: "Karşıyaka, İzmir", at: [38.46, 27.11],
     offers: [{ name: "Maintenance visit", unit: "1 visit", priceTry: 900 }, { name: "Descaling", unit: "1 service", priceTry: 450 }] },
-  { name: "Cocoa processor", city: "Kumasi, Ghana", at: [6.69, -1.62],
+  { name: "Cocoa processor", goods: "🍫", city: "Kumasi, Ghana", at: [6.69, -1.62],
     offers: [{ name: "Cocoa powder", unit: "1 kg", priceTry: 420 }] },
-  { name: "Spare parts maker", city: "Shenzhen, China", at: [22.54, 114.06],
+  { name: "Spare parts maker", goods: "⚙️", city: "Shenzhen, China", at: [22.54, 114.06],
     offers: [{ name: "Grinder burr set", unit: "1 set", priceTry: 650 }, { name: "Water pump", unit: "1 piece", priceTry: 1100 }] },
-  { name: "Sugar refinery", city: "Konya, Türkiye", at: [37.87, 32.49],
+  { name: "Sugar refinery", goods: "🍬", city: "Konya, Türkiye", at: [37.87, 32.49],
     offers: [{ name: "Sugar sticks", unit: "500 sticks", priceTry: 300 }] },
 ];
+
+const ICON = {
+  // Coffee machine: body, control panel, spout and a cup with steam.
+  machine: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="2.5" width="15" height="19" rx="2"/><path d="M4.5 7.5h15M11 7.5v2.5h2V7.5M8.5 13.5h7v3a2.5 2.5 0 0 1-2.5 2.5h-2a2.5 2.5 0 0 1-2.5-2.5zM15.5 14.5h1a1 1 0 0 1 0 2h-1"/><circle cx="16" cy="5" r=".9" class="fill"/></svg>`,
+  // Gateway: mast on a base, antenna tip and radio waves on both sides.
+  gateway: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v10M8.5 21h7M9.2 6.2a4 4 0 0 0 0 5.6M14.8 6.2a4 4 0 0 1 0 5.6M6.4 3.4a8 8 0 0 0 0 11.2M17.6 3.4a8 8 0 0 1 0 11.2"/><circle cx="12" cy="9" r="1.6" class="fill"/></svg>`,
+};
 
 const COLORS = { home: "#3b3fd8", office: "#1a7f37", live: "#9a6700", example: "#8a929c" };
 
@@ -112,49 +119,58 @@ function initMap(catalog) {
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
   }).addTo(map);
 
-  const dot = (color, extra = {}) => ({ radius: 11, color: "#fff", weight: 2, fillColor: color, fillOpacity: 0.95, ...extra });
+  // Icons: hardware is a round badge (coffee machine, gateway), a supplier is a pin with what it sells.
+  // Devices at the same place sit side by side (dx: pixel shift) so each one stays visible at every zoom.
+  const badge = (kind, svg, dx = 0) =>
+    L.divIcon({ className: "", html: `<div class="mk mk-${kind}">${svg}</div>`, iconSize: [34, 34], iconAnchor: [17 - dx, 17], tooltipAnchor: [dx, -18], popupAnchor: [dx, -18] });
+  const pin = (kind, goods, dx = 0) =>
+    L.divIcon({ className: "", html: `<div class="mk-pin mk-${kind}"><span>${goods}</span></div>`, iconSize: [36, 36], iconAnchor: [18 - dx, 40], tooltipAnchor: [dx, -40], popupAnchor: [dx, -40] });
 
-  // The two İzmir sites keep their labels open in the İzmir view; zoomed out they would cover each other.
-  const siteMarkers = [];
+  const place = (at, icon, tip, content) =>
+    L.marker(at, { icon, keyboard: true, title: tip }).bindTooltip(tip, { direction: "top" }).bindPopup(content).addTo(map);
+
+  // Hardware in İzmir
+  const onSite = (key, device) => HARDWARE.find((x) => x.site === key && x.device === device);
+  const machine = onSite("home", "Card A");
+  place(SITES.home.at, badge("machine", ICON.machine, -20), "Coffee machine (Card A)",
+    popup("Coffee machine (Card A)", `${SITES.home.name}, ${SITES.home.city}`, [machine.plays]));
+  const gateways = HARDWARE.filter((x) => x.kind === "LoRaWAN gateway");
   for (const [key, site] of Object.entries(SITES)) {
-    const here = HARDWARE.filter((x) => x.site === key);
-    const boards = here.filter((x) => x.device.startsWith("Card")).length;
-    const m = L.circleMarker(site.at, dot(COLORS[key]))
-      .bindPopup(popup(site.name, site.city, here.map((x) => `${x.device} · ${x.plays}`)))
-      .addTo(map);
-    siteMarkers.push({ m, label: `${site.name}: ${boards} board(s), ${here.length - boards} gateway(s)` });
+    gateways.filter((g) => g.site === key).forEach((g, i) =>
+      place(site.at, badge("gateway", ICON.gateway, 20 + i * 36), `Gateway ${g.device}`,
+        popup(`Gateway ${g.device}`, `${site.name}, ${site.city}`, [g.plays])));
   }
-  const labelSites = (permanent) => {
-    for (const { m, label } of siteMarkers) m.unbindTooltip().bindTooltip(label, { permanent, direction: "top", offset: [0, -10] });
-  };
 
+  // Live suppliers. A supplier whose card sits elsewhere gets a dashed line to that card's place.
   for (const s of LIVE) {
     const name = catalog?.suppliers?.[s.supplierId] ?? `Supplier ${s.supplierId}`;
     const offers = (catalog?.items ?? []).filter((i) => i.supplierId === s.supplierId).map((i) => `${i.name}, ${i.unit}: ${lira(i.priceTry)}`);
-    if (s.at !== SITES[s.cardSite].at) {
-      L.circleMarker(s.at, dot(COLORS.live, { dashArray: "3 3" }))
-        .bindTooltip(`${name} (played by ${s.card})`, { direction: "top", offset: [0, -10] })
-        .bindPopup(popup(name, s.city, offers, `No hardware here. ${s.card} in the İzmir ${SITES[s.cardSite].name.toLowerCase()} plays this supplier.`))
-        .addTo(map);
-      L.polyline([SITES[s.cardSite].at, s.at], { color: COLORS.live, weight: 2, dashArray: "6 8" }).addTo(map);
-    }
+    const away = s.at !== SITES[s.cardSite].at;
+    place(s.at, pin("live", s.goods, away ? 0 : -20), `${name} · live (${s.card})`,
+      popup(name, s.city, offers, away
+        ? `No hardware here. ${s.card} in the İzmir ${SITES[s.cardSite].name.toLowerCase()} plays this supplier and accepts each order with its chip.`
+        : `${s.card} here accepts each order with its chip.`));
+    if (away) L.polyline([SITES[s.cardSite].at, s.at], { color: COLORS.live, weight: 2, dashArray: "6 8" }).addTo(map);
   }
 
   for (const e of EXAMPLES) {
-    L.circleMarker(e.at, dot(COLORS.example, { radius: 8 }))
-      .bindTooltip(`${e.name} (example)`, { direction: "top", offset: [0, -8] })
-      .bindPopup(popup(`${e.name} (example)`, e.city, e.offers.map((o) => `${o.name}, ${o.unit}: ${lira(o.priceTry)}`), "Made-up supplier: not connected, no orders."))
-      .addTo(map);
+    place(e.at, pin("example", e.goods), `${e.name} (example)`,
+      popup(`${e.name} (example)`, e.city, e.offers.map((o) => `${o.name}, ${o.unit}: ${lira(o.priceTry)}`), "Made-up supplier: not connected, no orders."));
   }
 
   const izmir = L.latLngBounds(Object.values(SITES).map((s) => s.at)).pad(0.6);
   const world = L.latLngBounds([...Object.values(SITES).map((s) => s.at), ...LIVE.map((s) => s.at), ...EXAMPLES.map((e) => e.at)]).pad(0.1);
   const buttons = { izmir: document.getElementById("view-izmir"), world: document.getElementById("view-world") };
   const show = (which) => {
-    labelSites(which === "izmir");
     map.fitBounds(which === "izmir" ? izmir : world, { maxZoom: 13 });
     for (const [k, b] of Object.entries(buttons)) b.setAttribute("aria-pressed", String(k === which));
   };
+  // Legend: static markup only (the same icons as on the map).
+  document.getElementById("legend").innerHTML =
+    `<span><span class="mk mk-machine">${ICON.machine}</span>Coffee machine (Card A)</span>` +
+    `<span><span class="mk mk-gateway">${ICON.gateway}</span>LoRaWAN gateway</span>` +
+    `<span><span class="mk-pin mk-live"><span>🫘</span></span>Live supplier (has a card)</span>` +
+    `<span><span class="mk-pin mk-example"><span>🍵</span></span>Example supplier (not connected)</span>`;
   buttons.izmir.addEventListener("click", () => show("izmir"));
   buttons.world.addEventListener("click", () => show("world"));
   show(location.hash === "#izmir" ? "izmir" : "world");

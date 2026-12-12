@@ -113,3 +113,19 @@ footer.note { color: var(--muted); font-size: 0.8rem; padding: 0 20px 32px; max-
 .supplier-card .muted, .offers .muted { color: var(--muted); font-size: 0.8rem; }
 .supplier-card table.offers { margin-top: 8px; font-size: 0.85rem; }
 .supplier-card table.offers th, .supplier-card table.offers td { padding: 6px 4px; }
+
+/* map icons: hardware badges and supplier pins */
+.mk { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); display: grid; place-items: center; }
+.mk svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.mk svg .fill { fill: #fff; stroke: none; }
+.mk-machine { background: #6f4e37; }
+.mk-gateway { background: #3b3fd8; }
+.mk-pin { width: 36px; height: 36px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); display: grid; place-items: center; }
+.mk-pin > span { transform: rotate(45deg); font-size: 18px; line-height: 1; }
+.mk-live { background: #f0b429; }
+.mk-example { background: #c4cad1; border-style: dashed; border-color: #6b7380; }
+.map-legend { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 12px; font-size: 0.85rem; color: var(--muted); align-items: center; }
+.map-legend > span { display: inline-flex; align-items: center; gap: 8px; }
+.map-legend .mk, .map-legend .mk-pin { width: 26px; height: 26px; box-shadow: none; }
+.map-legend .mk svg { width: 17px; height: 17px; }
+.map-legend .mk-pin > span { font-size: 14px; }
