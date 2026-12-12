@@ -115,13 +115,20 @@ const exampleHtml = ((): string => {
   const platform = sum(/^Platform$/);
   const tw = sum(/^Trustless Work$/);
   const price = orders.get(example.ref)?.price;
+  // How many messages' antennas were paid: 3 since D-013 (order, acceptance, confirmation), 2 for orders paid before.
+  const perMessage = Math.floor(((supplier + antennas) * 1e7 * 100) / 9700) / 1e7;
+  const messages = perMessage > 0 ? Math.round(antennas / perMessage) : 0;
+  const before = messages === 2
+    ? `<p class="small">This order was paid before the antenna that carries the supplier's “I accept” got a share too (12 December, 23:10 Istanbul time).
+Paid now, the supplier would get about 93.7 % and three antennas about 1 % each.</p>`
+    : "";
   return `<div class="example"><b>Example: order ${example.ref}</b>
 <p>The machine ordered ${esc(goodsOf(example.ref))} from ${esc(supplierOf(example.ref))}${price ? ` for ${price} lira` : ""}.
 At that day's rate this was ${usd(locked)}, which went into the safe box. When the order was paid, the safe box sent:</p>
 <table class="split"><tr><td>to the supplier</td><td class="num">${usd(supplier)}</td></tr>
-<tr><td>to the antenna owners (for carrying the messages)</td><td class="num">${usd(antennas)}</td></tr>
+<tr><td>to the antenna owners (for carrying ${messages} messages)</td><td class="num">${usd(antennas)}</td></tr>
 <tr><td>to the platform</td><td class="num">${usd(platform)}</td></tr>
-<tr><td>to Trustless Work (the safe box service)</td><td class="num">${usd(tw)}</td></tr></table></div>`;
+<tr><td>to Trustless Work (the safe box service)</td><td class="num">${usd(tw)}</td></tr></table>${before}</div>`;
 })();
 
 const clock = (iso: string): string =>
@@ -315,6 +322,7 @@ table.narrow { width: 62%; }
 table.stock { margin: 6px 0; break-inside: avoid; }
 .example { background: #e8faf6; border-left: 5px solid #2dd4bf; border-radius: 8px; padding: 10px 14px; margin: 10px 0; break-inside: avoid; }
 .example p { margin: 4px 0; }
+.example p.small { font-size: 9pt; color: #4a5a6c; }
 .example table { background: #fff; }
 dl.glossary { display: grid; grid-template-columns: 130px 1fr; gap: 4px 12px; margin: 0; font-size: 9.5pt; }
 dl.glossary dt { font-weight: bold; color: #0f766e; }

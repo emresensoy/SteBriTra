@@ -446,7 +446,7 @@
                 "{pay_supplier}"
               ],
               [
-                "Antenna owners",
+                "Antennas ({pay_msgs} messages)",
                 "{pay_antennas}"
               ],
               [

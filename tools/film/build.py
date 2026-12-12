@@ -60,13 +60,17 @@ def facts() -> dict:
     tx = (paid or sales or [{"hash": ""}])[0]["hash"]
     # the shares of the latest paid coffee order (the grower is the supplier shown in the payout scene)
     coffee = [x for x in paid if any(c["name"] == "Coffee supplier" for c in x["changes"])]
-    pay = {"pay_ref": "-", "pay_total": "-", "pay_supplier": "-", "pay_antennas": "-", "pay_platform": "-", "pay_tw": "-"}
+    pay = {"pay_ref": "-", "pay_total": "-", "pay_supplier": "-", "pay_antennas": "-", "pay_msgs": "-", "pay_platform": "-", "pay_tw": "-"}
     if coffee:
         ch = coffee[-1]["changes"]
         total = lambda pre: sum(float(c["change"]) for c in ch if c["name"].startswith(pre))
         usd = lambda v: f"${abs(v):.2f}"
+        # messages whose antennas were paid: 3 since D-013 (order, acceptance, confirmation), 2 for orders paid before
+        sup, ant = total("Coffee supplier"), total("Gateway owner")
+        per = int((sup + ant) * 1e7) * 100 // 9700 / 1e7
+        msgs = round(ant / per) if per else 0
         pay = {"pay_ref": coffee[-1]["title"].split(":")[0].replace("Order #", ""), "pay_total": usd(total("Escrow of order")),
-               "pay_supplier": usd(total("Coffee supplier")), "pay_antennas": usd(total("Gateway owner")),
+               "pay_supplier": usd(sup), "pay_antennas": usd(ant), "pay_msgs": str(msgs),
                "pay_platform": usd(total("Platform")), "pay_tw": usd(total("Trustless Work"))}
     return {"cups": many(len(sales), "cup of coffee", "cups of coffee"), "orders": many(len(orders), "supply order", "supply orders"),
             "paid_phrase": phrase, "cups_n": len(sales), "orders_n": len(orders), "paid_n": len(paid), "release_tx": tx, **pay}
