@@ -79,15 +79,16 @@ ACCOUNTS = [
     ("Customer", "Customer"),
     ("Machine wallet", "Coffee machine's wallet"),
     ("Platform", "Platform"),
-    ("Gateway owner 1", "Antenna owner 1"),
-    ("Gateway owner 2", "Antenna owner 2"),
-    ("Gateway owner 3", "Antenna owner 3"),
+    ("Gateway owner 1", "Antenna owner 1 (office gateway)"),  # emre-gateway-ucuncu
+    ("Gateway owner 2", "Antenna owner 2 (home gateway)"),    # emre-gateway-one
+    ("Gateway owner 3", "Antenna owner 3 (office gateway)"),  # emre-gateway-ofis
     ("Coffee supplier", "Coffee grower"),
     ("Service supplier", "Cups and milk supplier"),
     ("Escrow of order", "Safe boxes (open orders)"),
     ("Trustless Work", "Trustless Work (fees)"),
 ]
-EXTERNAL = {"Trustless Work"}  # a shared protocol account: only its change since the zero day is ours to show
+EXTERNAL = {"Trustless Work"}
+ALWAYS = {"Gateway owner 1", "Gateway owner 2", "Gateway owner 3"}  # every antenna owner is shown, also with nothing earned  # a shared protocol account: only its change since the zero day is ours to show
 
 
 def horizon_usdc(account: str) -> float | None:
@@ -111,7 +112,7 @@ def balances() -> list[dict]:
         accts, change = set(), 0.0
         for st in steps:
             for c in st.get("changes", []):
-                if c["name"].startswith(pre) and (pre != "Gateway owner 1" or c["name"] == pre):
+                if c["name"].startswith(pre):
                     accts.add(c["account"]); change += float(c["change"])
         names = json.loads((REPO / "docs/ledger/steps.json").read_text())["names"]
         accts |= {a for a, n in names.items() if n.startswith(pre)}
@@ -122,7 +123,7 @@ def balances() -> list[dict]:
             start = now - change
         else:
             start = sum(float(zero.get(a, "0")) for a in accts)
-        if (start or 0) == 0 and abs(change) < 0.005:
+        if (start or 0) == 0 and abs(change) < 0.005 and pre not in ALWAYS:
             continue
         rows.append({"name": plain, "start": start, "end": None if start is None else start + change, "change": change})
     return rows
