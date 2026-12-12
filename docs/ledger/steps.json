@@ -36,7 +36,10 @@
     "GC3UDO4WRMX4T65DW5NAR5JH4AN3N6RP5QPRPWGGMFPJ2ET2TN4ROMI4": "Gaian wallet",
     "CBOYY2R57PSE7AM7XH4SS2LHRUSEBET6KU35KR3QUNPUYS4NQM72L2KU": "Old machine wallet",
     "GBFJZUNBPY3DBCI2UKZRVLBIGG62KSP6R7LX2OPLYJ2NTRZNUVMZ2FO3": "Old coffee supplier wallet",
-    "GC5NWN54RP6OVPIYINNE3DXFUTW2K7HYZDHHFDTGO2IZHOKDMZH3IQN5": "Customer GC5N…IQN5"
+    "GC5NWN54RP6OVPIYINNE3DXFUTW2K7HYZDHHFDTGO2IZHOKDMZH3IQN5": "Customer GC5N…IQN5",
+    "CD7WRVY3R6UCCGK5PLQATWMERQLWGRDHA3OPHE45GDVMAP77ZQQCLNSP": "Escrow of order #32",
+    "CCWDJJDA6GONXH6FAMB2WLQK6OJFUIMFD57KW24D32XH6NXGK5N5YQOI": "Escrow of order #33",
+    "GA6KH5VWPCHBOEF63X57SPX6T4H366YFFKKGCVDBTXT2N7JVL6PJCK7G": "Trustless Work"
   },
   "steps": [
     {
@@ -311,6 +314,478 @@
           "before": "0.1600000",
           "change": "+0.0400000",
           "after": "0.2000000"
+        }
+      ]
+    },
+    {
+      "n": 11,
+      "title": "Sale 6: a customer pays for a cup",
+      "text": "The customer (GC5N…IQN5) scanned the QR code on Card A and paid 2.0000000 USDC to the machine wallet. The server saw the payment on Stellar and sent a sale request to Card A over LoRaWAN; Card A recorded one sale and lowered its stock.",
+      "time": "2026-12-12T18:45:12Z",
+      "ledger": 6215492,
+      "hash": "9b13218602cec6bbcfc5d4c4fdda611cdb8d6bde3785435f7083421e4dea97a5",
+      "changes": [
+        {
+          "account": "GC5NWN54RP6OVPIYINNE3DXFUTW2K7HYZDHHFDTGO2IZHOKDMZH3IQN5",
+          "name": "Customer GC5N…IQN5",
+          "before": null,
+          "change": "-2.0000000",
+          "after": null
+        },
+        {
+          "account": "CDIXKBBCQPOJMB7GLGPBAL5TMQUTDDMLWZRBPFFVYWFS3CDVHK4P62GG",
+          "name": "Machine wallet",
+          "before": "29.5000000",
+          "change": "+2.0000000",
+          "after": "31.5000000"
+        }
+      ]
+    },
+    {
+      "n": 12,
+      "title": "Sale 6: split",
+      "text": "The server asked the machine wallet to split the sale. The contract paid fixed shares: 3 % to the platform and 2 % to the owner of gateway emre-gateway-one, which serves Card A (it heard Card A's latest uplink best and carried the sale request). The other 95 % stays in the machine wallet.",
+      "time": "2026-12-12T18:45:17Z",
+      "ledger": 6215493,
+      "hash": "1d6d703850352503343b5dac84f7094716e00c0797ab9763cc2e6617f2986aa0",
+      "changes": [
+        {
+          "account": "CDIXKBBCQPOJMB7GLGPBAL5TMQUTDDMLWZRBPFFVYWFS3CDVHK4P62GG",
+          "name": "Machine wallet",
+          "before": "31.5000000",
+          "change": "-0.1000000",
+          "after": "31.4000000"
+        },
+        {
+          "account": "GDEA6PJT53MZCUYLVZFMOL55PW3UA4AZZEUFFAMNYX7KIVRZUJDGH3TO",
+          "name": "Platform",
+          "before": "0.3000000",
+          "change": "+0.0600000",
+          "after": "0.3600000"
+        },
+        {
+          "account": "GAHFAJYE7WRMPR3PJH7L6CIV52IWDHRIDVPUECWVDVAIFEQ4JTCR5C3D",
+          "name": "Gateway owner 2",
+          "before": "0.2000000",
+          "change": "+0.0400000",
+          "after": "0.2400000"
+        }
+      ]
+    },
+    {
+      "n": 13,
+      "title": "Sale 7: a customer pays for a cup",
+      "text": "The customer (GC5N…IQN5) scanned the QR code on Card A and paid 2.0000000 USDC to the machine wallet. The server saw the payment on Stellar and sent a sale request to Card A over LoRaWAN; Card A recorded one sale and lowered its stock.",
+      "time": "2026-12-12T18:45:27Z",
+      "ledger": 6215495,
+      "hash": "b8cca07fbc8b6332b84cf726585cda1afd0b0bc984b0f297063712bc70d53512",
+      "changes": [
+        {
+          "account": "GC5NWN54RP6OVPIYINNE3DXFUTW2K7HYZDHHFDTGO2IZHOKDMZH3IQN5",
+          "name": "Customer GC5N…IQN5",
+          "before": null,
+          "change": "-2.0000000",
+          "after": null
+        },
+        {
+          "account": "CDIXKBBCQPOJMB7GLGPBAL5TMQUTDDMLWZRBPFFVYWFS3CDVHK4P62GG",
+          "name": "Machine wallet",
+          "before": "31.4000000",
+          "change": "+2.0000000",
+          "after": "33.4000000"
+        }
+      ]
+    },
+    {
+      "n": 14,
+      "title": "Sale 7: split",
+      "text": "The server asked the machine wallet to split the sale. The contract paid fixed shares: 3 % to the platform and 2 % to the owner of gateway emre-gateway-one, which serves Card A (it heard Card A's latest uplink best and carried the sale request). The other 95 % stays in the machine wallet.",
+      "time": "2026-12-12T18:45:32Z",
+      "ledger": 6215496,
+      "hash": "eb18c01334d65f9d387b2a0c8ff8ef539b051430775eed777926592a0b2fe264",
+      "changes": [
+        {
+          "account": "CDIXKBBCQPOJMB7GLGPBAL5TMQUTDDMLWZRBPFFVYWFS3CDVHK4P62GG",
+          "name": "Machine wallet",
+          "before": "33.4000000",
+          "change": "-0.1000000",
+          "after": "33.3000000"
+        },
+        {
+          "account": "GDEA6PJT53MZCUYLVZFMOL55PW3UA4AZZEUFFAMNYX7KIVRZUJDGH3TO",
+          "name": "Platform",
+          "before": "0.3600000",
+          "change": "+0.0600000",
+          "after": "0.4200000"
+        },
+        {
+          "account": "GAHFAJYE7WRMPR3PJH7L6CIV52IWDHRIDVPUECWVDVAIFEQ4JTCR5C3D",
+          "name": "Gateway owner 2",
+          "before": "0.2400000",
+          "change": "+0.0400000",
+          "after": "0.2800000"
+        }
+      ]
+    },
+    {
+      "n": 15,
+      "title": "Sale 8: a customer pays for a cup",
+      "text": "The customer (GC5N…IQN5) scanned the QR code on Card A and paid 2.0000000 USDC to the machine wallet. The server saw the payment on Stellar and sent a sale request to Card A over LoRaWAN; Card A recorded one sale and lowered its stock.",
+      "time": "2026-12-12T18:45:47Z",
+      "ledger": 6215499,
+      "hash": "caa83ed75383f300ec18202d974f3e6381b3172343b016443bf6d59ba4c7824b",
+      "changes": [
+        {
+          "account": "GC5NWN54RP6OVPIYINNE3DXFUTW2K7HYZDHHFDTGO2IZHOKDMZH3IQN5",
+          "name": "Customer GC5N…IQN5",
+          "before": null,
+          "change": "-2.0000000",
+          "after": null
+        },
+        {
+          "account": "CDIXKBBCQPOJMB7GLGPBAL5TMQUTDDMLWZRBPFFVYWFS3CDVHK4P62GG",
+          "name": "Machine wallet",
+          "before": "33.3000000",
+          "change": "+2.0000000",
+          "after": "35.3000000"
+        }
+      ]
+    },
+    {
+      "n": 16,
+      "title": "Sale 8: split",
+      "text": "The server asked the machine wallet to split the sale. The contract paid fixed shares: 3 % to the platform and 2 % to the owner of gateway emre-gateway-one, which serves Card A (it heard Card A's latest uplink best and carried the sale request). The other 95 % stays in the machine wallet.",
+      "time": "2026-12-12T18:45:52Z",
+      "ledger": 6215500,
+      "hash": "47044db09382e81f6421b63a90929c19514c6fab43aca56aa6b8c1005057190b",
+      "changes": [
+        {
+          "account": "CDIXKBBCQPOJMB7GLGPBAL5TMQUTDDMLWZRBPFFVYWFS3CDVHK4P62GG",
+          "name": "Machine wallet",
+          "before": "35.3000000",
+          "change": "-0.1000000",
+          "after": "35.2000000"
+        },
+        {
+          "account": "GDEA6PJT53MZCUYLVZFMOL55PW3UA4AZZEUFFAMNYX7KIVRZUJDGH3TO",
+          "name": "Platform",
+          "before": "0.4200000",
+          "change": "+0.0600000",
+          "after": "0.4800000"
+        },
+        {
+          "account": "GAHFAJYE7WRMPR3PJH7L6CIV52IWDHRIDVPUECWVDVAIFEQ4JTCR5C3D",
+          "name": "Gateway owner 2",
+          "before": "0.2800000",
+          "change": "+0.0400000",
+          "after": "0.3200000"
+        }
+      ]
+    },
+    {
+      "n": 17,
+      "title": "Sale 9: a customer pays for a cup",
+      "text": "The customer (GC5N…IQN5) scanned the QR code on Card A and paid 2.0000000 USDC to the machine wallet. The server saw the payment on Stellar and sent a sale request to Card A over LoRaWAN; Card A recorded one sale and lowered its stock.",
+      "time": "2026-12-12T18:46:02Z",
+      "ledger": 6215502,
+      "hash": "b649d23b40af73d46ff77a100481967c6d8eecb7281bafc755debf24f92cbc01",
+      "changes": [
+        {
+          "account": "GC5NWN54RP6OVPIYINNE3DXFUTW2K7HYZDHHFDTGO2IZHOKDMZH3IQN5",
+          "name": "Customer GC5N…IQN5",
+          "before": null,
+          "change": "-2.0000000",
+          "after": null
+        },
+        {
+          "account": "CDIXKBBCQPOJMB7GLGPBAL5TMQUTDDMLWZRBPFFVYWFS3CDVHK4P62GG",
+          "name": "Machine wallet",
+          "before": "35.2000000",
+          "change": "+2.0000000",
+          "after": "37.2000000"
+        }
+      ]
+    },
+    {
+      "n": 18,
+      "title": "Sale 9: split",
+      "text": "The server asked the machine wallet to split the sale. The contract paid fixed shares: 3 % to the platform and 2 % to the owner of gateway emre-gateway-one, which serves Card A (it heard Card A's latest uplink best and carried the sale request). The other 95 % stays in the machine wallet.",
+      "time": "2026-12-12T18:46:07Z",
+      "ledger": 6215503,
+      "hash": "96b2b6f022d6b5c83dad37620e99151b628d7c44f0e7ccfb8c7c4bc64514412e",
+      "changes": [
+        {
+          "account": "CDIXKBBCQPOJMB7GLGPBAL5TMQUTDDMLWZRBPFFVYWFS3CDVHK4P62GG",
+          "name": "Machine wallet",
+          "before": "37.2000000",
+          "change": "-0.1000000",
+          "after": "37.1000000"
+        },
+        {
+          "account": "GDEA6PJT53MZCUYLVZFMOL55PW3UA4AZZEUFFAMNYX7KIVRZUJDGH3TO",
+          "name": "Platform",
+          "before": "0.4800000",
+          "change": "+0.0600000",
+          "after": "0.5400000"
+        },
+        {
+          "account": "GAHFAJYE7WRMPR3PJH7L6CIV52IWDHRIDVPUECWVDVAIFEQ4JTCR5C3D",
+          "name": "Gateway owner 2",
+          "before": "0.3200000",
+          "change": "+0.0400000",
+          "after": "0.3600000"
+        }
+      ]
+    },
+    {
+      "n": 19,
+      "title": "Sale 10: a customer pays for a cup",
+      "text": "The customer (GC5N…IQN5) scanned the QR code on Card A and paid 2.0000000 USDC to the machine wallet. The server saw the payment on Stellar and sent a sale request to Card A over LoRaWAN; Card A recorded one sale and lowered its stock.",
+      "time": "2026-12-12T18:46:27Z",
+      "ledger": 6215507,
+      "hash": "84285ff5e8f6eb0bb6516a91a9cf3a4571d0a93a58956e71e14c2ec758eb4559",
+      "changes": [
+        {
+          "account": "GC5NWN54RP6OVPIYINNE3DXFUTW2K7HYZDHHFDTGO2IZHOKDMZH3IQN5",
+          "name": "Customer GC5N…IQN5",
+          "before": null,
+          "change": "-2.0000000",
+          "after": null
+        },
+        {
+          "account": "CDIXKBBCQPOJMB7GLGPBAL5TMQUTDDMLWZRBPFFVYWFS3CDVHK4P62GG",
+          "name": "Machine wallet",
+          "before": "37.1000000",
+          "change": "+2.0000000",
+          "after": "39.1000000"
+        }
+      ]
+    },
+    {
+      "n": 20,
+      "title": "Sale 10: split",
+      "text": "The server asked the machine wallet to split the sale. The contract paid fixed shares: 3 % to the platform and 2 % to the owner of gateway emre-gateway-one, which serves Card A (it heard Card A's latest uplink best and carried the sale request). The other 95 % stays in the machine wallet.",
+      "time": "2026-12-12T18:46:32Z",
+      "ledger": 6215508,
+      "hash": "65a10a1a04031659666a7b817787101b94b7a22d309a1050192a3b4bce970494",
+      "changes": [
+        {
+          "account": "CDIXKBBCQPOJMB7GLGPBAL5TMQUTDDMLWZRBPFFVYWFS3CDVHK4P62GG",
+          "name": "Machine wallet",
+          "before": "39.1000000",
+          "change": "-0.1000000",
+          "after": "39.0000000"
+        },
+        {
+          "account": "GDEA6PJT53MZCUYLVZFMOL55PW3UA4AZZEUFFAMNYX7KIVRZUJDGH3TO",
+          "name": "Platform",
+          "before": "0.5400000",
+          "change": "+0.0600000",
+          "after": "0.6000000"
+        },
+        {
+          "account": "GAHFAJYE7WRMPR3PJH7L6CIV52IWDHRIDVPUECWVDVAIFEQ4JTCR5C3D",
+          "name": "Gateway owner 2",
+          "before": "0.3600000",
+          "change": "+0.0400000",
+          "after": "0.4000000"
+        }
+      ]
+    },
+    {
+      "n": 21,
+      "title": "Order #32: escrow created",
+      "text": "Stock reached its limit and Card A signed order #32: 1 × coffee from the coffee supplier (Card B) (150 TRY = 2.9300000 USDC at 0.019528 USD/TRY). Trustless Work created an escrow contract for it. No USDC moves yet.",
+      "time": "2026-12-12T18:46:37Z",
+      "ledger": 6215509,
+      "hash": "200e02e1366e2fd5609b8a16ea4a26a3f11eca0343eb7dbf202a681b34aad4c8",
+      "changes": []
+    },
+    {
+      "n": 22,
+      "title": "Order #32: money locked in escrow",
+      "text": "The machine wallet checked Card A's signature, the counter and its limits, and moved the order amount into the escrow of order #32.",
+      "time": "2026-12-12T18:46:42Z",
+      "ledger": 6215510,
+      "hash": "696c989d357f33b0da1f1a9b510be499b825733548ee19f44ebde17249f90c31",
+      "changes": [
+        {
+          "account": "CDIXKBBCQPOJMB7GLGPBAL5TMQUTDDMLWZRBPFFVYWFS3CDVHK4P62GG",
+          "name": "Machine wallet",
+          "before": "39.0000000",
+          "change": "-2.9300000",
+          "after": "36.0700000"
+        },
+        {
+          "account": "CD7WRVY3R6UCCGK5PLQATWMERQLWGRDHA3OPHE45GDVMAP77ZQQCLNSP",
+          "name": "Escrow of order #32",
+          "before": "0.0000000",
+          "change": "+2.9300000",
+          "after": "2.9300000"
+        }
+      ]
+    },
+    {
+      "n": 23,
+      "title": "Order #33: escrow created",
+      "text": "Stock reached its limit and Card A signed order #33: 1 × cups, 1 × milk from the service supplier (Card C) (90 TRY = 1.7600000 USDC at 0.019528 USD/TRY). Trustless Work created an escrow contract for it. No USDC moves yet.",
+      "time": "2026-12-12T18:46:52Z",
+      "ledger": 6215512,
+      "hash": "38968089e98ce654eb734864fb178e93c8a3dad5c218e5e9919cd229e8c91e23",
+      "changes": []
+    },
+    {
+      "n": 24,
+      "title": "Order #33: money locked in escrow",
+      "text": "The machine wallet checked Card A's signature, the counter and its limits, and moved the order amount into the escrow of order #33.",
+      "time": "2026-12-12T18:46:57Z",
+      "ledger": 6215513,
+      "hash": "58d7549bebcbec8266429aa41311a51f8cded80d06def51342850ff8e6a4cc41",
+      "changes": [
+        {
+          "account": "CDIXKBBCQPOJMB7GLGPBAL5TMQUTDDMLWZRBPFFVYWFS3CDVHK4P62GG",
+          "name": "Machine wallet",
+          "before": "36.0700000",
+          "change": "-1.7600000",
+          "after": "34.3100000"
+        },
+        {
+          "account": "CCWDJJDA6GONXH6FAMB2WLQK6OJFUIMFD57KW24D32XH6NXGK5N5YQOI",
+          "name": "Escrow of order #33",
+          "before": "0.0000000",
+          "change": "+1.7600000",
+          "after": "1.7600000"
+        }
+      ]
+    },
+    {
+      "n": 25,
+      "title": "Supplier accepted (#33)",
+      "text": "The order notice reached the supplier's card (Card B), which signed an acceptance with its SE050 key. The machine wallet checked that signature and recorded the acceptance; without it the escrow cannot be released. No USDC moves.",
+      "time": "2026-12-12T18:47:32Z",
+      "ledger": 6215520,
+      "hash": "21ae1138fed0b8d8340f8ddb23e6188931abdc45d28dec36f9948c329933fa2d",
+      "changes": []
+    },
+    {
+      "n": 26,
+      "title": "Supplier accepted (#32)",
+      "text": "The order notice reached the supplier's card (Card B), which signed an acceptance with its SE050 key. The machine wallet checked that signature and recorded the acceptance; without it the escrow cannot be released. No USDC moves.",
+      "time": "2026-12-12T18:50:52Z",
+      "ledger": 6215560,
+      "hash": "df0a34d51fdc340e486754c24cf18f42387081f3cc522c21fb208a177a3d7741",
+      "changes": []
+    },
+    {
+      "n": 27,
+      "title": "Delivery confirmed (#32, #33)",
+      "text": "The goods arrived: a long press on Card A sent a signed delivery confirmation. It is recorded on-chain; no USDC moves.",
+      "time": "2026-12-12T18:51:52Z",
+      "ledger": 6215572,
+      "hash": "d039cca518934c02baa0a867d3247fbdd04081ae500bc245f7d28aa21f89c7e6",
+      "changes": []
+    },
+    {
+      "n": 28,
+      "title": "Order #32: escrow released and split",
+      "text": "The escrow of order #32 paid the Trustless Work fee (0.3 %) and the platform fee (3 %) and sent the rest to the splitter, which paid the supplier and the gateway owners in the same transaction.",
+      "time": "2026-12-12T18:51:57Z",
+      "ledger": 6215573,
+      "hash": "f439566ce3e02cbb1e26a2ea195572c14777e2df3b987618c8a2b56926bf2aca",
+      "changes": [
+        {
+          "account": "CD7WRVY3R6UCCGK5PLQATWMERQLWGRDHA3OPHE45GDVMAP77ZQQCLNSP",
+          "name": "Escrow of order #32",
+          "before": "2.9300000",
+          "change": "-2.9300000",
+          "after": "0.0000000"
+        },
+        {
+          "account": "GA6KH5VWPCHBOEF63X57SPX6T4H366YFFKKGCVDBTXT2N7JVL6PJCK7G",
+          "name": "Trustless Work",
+          "before": null,
+          "change": "+0.0087900",
+          "after": null
+        },
+        {
+          "account": "GDEA6PJT53MZCUYLVZFMOL55PW3UA4AZZEUFFAMNYX7KIVRZUJDGH3TO",
+          "name": "Platform",
+          "before": "0.6000000",
+          "change": "+0.0879000",
+          "after": "0.6879000"
+        },
+        {
+          "account": "CARDPHTUZRKI3IC6IB424C5DBN6XGYUFOAGBBLN2GCS4KUOG6OSXX7AU",
+          "name": "Splitter",
+          "before": "0.0000000",
+          "change": "0",
+          "after": "0.0000000"
+        },
+        {
+          "account": "GAQW26JNZJLHAOBKQZ2OQE7NLT3RPGOBQ4GLCIWJXKPJO3IFJRX4AQ5Q",
+          "name": "Coffee supplier",
+          "before": "10.0100000",
+          "change": "+2.7748914",
+          "after": "12.7848914"
+        },
+        {
+          "account": "GAHFAJYE7WRMPR3PJH7L6CIV52IWDHRIDVPUECWVDVAIFEQ4JTCR5C3D",
+          "name": "Gateway owner 2",
+          "before": "0.4000000",
+          "change": "+0.0584186",
+          "after": "0.4584186"
+        }
+      ]
+    },
+    {
+      "n": 29,
+      "title": "Order #33: escrow released and split",
+      "text": "The escrow of order #33 paid the Trustless Work fee (0.3 %) and the platform fee (3 %) and sent the rest to the splitter, which paid the supplier and the gateway owners in the same transaction.",
+      "time": "2026-12-12T18:52:02Z",
+      "ledger": 6215574,
+      "hash": "0e504b6c4d5a611c1b8bf0388776a1385762e05c209cd6debb121e71cece2db6",
+      "changes": [
+        {
+          "account": "CCWDJJDA6GONXH6FAMB2WLQK6OJFUIMFD57KW24D32XH6NXGK5N5YQOI",
+          "name": "Escrow of order #33",
+          "before": "1.7600000",
+          "change": "-1.7600000",
+          "after": "0.0000000"
+        },
+        {
+          "account": "GA6KH5VWPCHBOEF63X57SPX6T4H366YFFKKGCVDBTXT2N7JVL6PJCK7G",
+          "name": "Trustless Work",
+          "before": null,
+          "change": "+0.0052800",
+          "after": null
+        },
+        {
+          "account": "GDEA6PJT53MZCUYLVZFMOL55PW3UA4AZZEUFFAMNYX7KIVRZUJDGH3TO",
+          "name": "Platform",
+          "before": "0.6879000",
+          "change": "+0.0528000",
+          "after": "0.7407000"
+        },
+        {
+          "account": "CARDPHTUZRKI3IC6IB424C5DBN6XGYUFOAGBBLN2GCS4KUOG6OSXX7AU",
+          "name": "Splitter",
+          "before": "0.0000000",
+          "change": "0",
+          "after": "0.0000000"
+        },
+        {
+          "account": "GCO3AG6LWZSHIGYBPYBENVLTKYGP36BVT5WILGD7COFANGI4LHTZPTLG",
+          "name": "Service supplier",
+          "before": "0.0000000",
+          "change": "+1.6668290",
+          "after": "1.6668290"
+        },
+        {
+          "account": "GAHFAJYE7WRMPR3PJH7L6CIV52IWDHRIDVPUECWVDVAIFEQ4JTCR5C3D",
+          "name": "Gateway owner 2",
+          "before": "0.4584186",
+          "change": "+0.0350910",
+          "after": "0.4935096"
         }
       ]
     }
