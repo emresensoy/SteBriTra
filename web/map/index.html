@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SteBriTra · Map and market</title>
+<title>SteBriTra · Market</title>
 <link rel="stylesheet" href="../assets/style.css">
 <link rel="stylesheet" href="../assets/vendor/leaflet/leaflet.css">
 <script src="../assets/vendor/leaflet/leaflet.js"></script>
@@ -14,22 +14,22 @@
   <div class="brand">SteBriTra<small>a vending machine that pays its own suppliers</small></div>
   <nav aria-label="Pages">
     <a href="../live/">Live</a>
-    <a href="../map/" aria-current="page">Map</a>
+    <a href="../map/" aria-current="page">Market</a>
     <a href="../supplier/">Supplier</a>
     <a href="../gateways/">Gateways</a>
   </nav>
   <div class="net">Stellar testnet · sandbox payouts</div>
 </div></header>
 <main class="wrap">
-  <h1>Map and supplier market</h1>
+  <h1>Supplier market</h1>
   <p class="lead">All demo hardware is in İzmir, Türkiye: two LoRa boards and one gateway in a home lab, one board and two gateways in an office.
     One board plays the coffee machine, one plays the coffee supplier in Vietnam, one plays the supplier of cups, milk, water and cleaning.
     Positions are approximate (about 1 km). Grey points are example suppliers that are not connected.</p>
 
   <section class="card">
     <div class="map-tools">
-      <button type="button" id="view-izmir" aria-pressed="true">İzmir</button>
-      <button type="button" id="view-world" aria-pressed="false">All suppliers</button>
+      <button type="button" id="view-world" aria-pressed="true">All suppliers</button>
+      <button type="button" id="view-izmir" aria-pressed="false">İzmir</button>
     </div>
     <div id="map" class="map" role="region" aria-label="Map of the SteBriTra hardware"></div>
   </section>

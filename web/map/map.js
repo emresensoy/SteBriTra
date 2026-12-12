@@ -157,7 +157,7 @@ function initMap(catalog) {
   };
   buttons.izmir.addEventListener("click", () => show("izmir"));
   buttons.world.addEventListener("click", () => show("world"));
-  show(location.hash === "#world" ? "world" : "izmir");
+  show(location.hash === "#izmir" ? "izmir" : "world");
 }
 
 fillHardware();

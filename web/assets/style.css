@@ -92,14 +92,14 @@ button:disabled { opacity: 0.55; cursor: default; }
 footer.note { color: var(--muted); font-size: 0.8rem; padding: 0 20px 32px; max-width: 1180px; margin: 0 auto; }
 
 /* map page */
-.map { height: 520px; border-radius: 8px; border: 1px solid var(--line); }
+.map { height: 640px; border-radius: 8px; border: 1px solid var(--line); }
 .map-tools { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
 .map-tools button { font: inherit; font-size: 0.85rem; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
 .map-tools button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
 .map-popup ul { margin: 6px 0 0; padding-left: 18px; }
 .map-popup p { margin: 6px 0 0; }
 .map-popup .muted { color: var(--muted); font-size: 0.85em; }
-@media (max-width: 640px) { .map { height: 380px; } }
+@media (max-width: 640px) { .map { height: 440px; } }
 .note { color: var(--muted); font-size: 0.85rem; margin: 12px 0 0; }
 
 /* supplier market (map page) */
