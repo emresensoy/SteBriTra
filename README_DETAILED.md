@@ -197,7 +197,7 @@ the customer's wallet, the Gaian wallet and the Trustless Work fee address.
 
 | Account | Address | Role |
 |---|---|---|
-| Fystack supplier wallet | `GBFJZUNBPY3DBCI2UKZRVLBIGG62KSP6R7LX2OPLYJ2NTRZNUVMZ2FO3` | MPC wallet of the coffee supplier in Vietnam (Card B) in the Fystack sandbox. Fystack holds the key; the project manages it through the API. Receives the 94.7 % supplier share of coffee orders. |
+| Fystack supplier wallet | `GAQW26JNZJLHAOBKQZ2OQE7NLT3RPGOBQ4GLCIWJXKPJO3IFJRX4AQ5Q` | MPC wallet of the coffee supplier in Vietnam (Card B) in the Fystack sandbox. Fystack holds the key; the project manages it through the API. Receives the 94.7 % supplier share of coffee orders. |
 | Customer | any wallet | In the demo, a Freighter mobile wallet on testnet; its key stays on the phone. |
 | Gaian user wallet | `GC3UDO4WRMX4T65DW5NAR5JH4AN3N6RP5QPRPWGGMFPJ2ET2TN4ROMI4` | Wallet registered to the Gaian sandbox user. Kept in the env file; the code does not use it. |
 | Trustless Work fee | `GA6KH5VWPCHBOEF63X57SPX6T4H366YFFKKGCVDBTXT2N7JVL6PJCK7G` | Trustless Work's own address. Receives the 0.3 % protocol fee of every release, from all Trustless Work users. |

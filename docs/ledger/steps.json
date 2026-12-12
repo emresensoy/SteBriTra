@@ -31,7 +31,7 @@
     "GAR55HHR26GBTBTE6QVWOJBAKYMUU6HFVIKQQN6466ZW4YKSMIQ5DBKG": "Gateway owner 3",
     "GCO3AG6LWZSHIGYBPYBENVLTKYGP36BVT5WILGD7COFANGI4LHTZPTLG": "Service supplier",
     "GAEYMCF4JZEPTMSJZJMOMU7YGLHXPL4WWFQSFEWS7ULNSVZFAGJ7HT6A": "Payout account",
-    "GBFJZUNBPY3DBCI2UKZRVLBIGG62KSP6R7LX2OPLYJ2NTRZNUVMZ2FO3": "Coffee supplier",
+    "GBFJZUNBPY3DBCI2UKZRVLBIGG62KSP6R7LX2OPLYJ2NTRZNUVMZ2FO3": "Old coffee supplier wallet",
     "GC3UDO4WRMX4T65DW5NAR5JH4AN3N6RP5QPRPWGGMFPJ2ET2TN4ROMI4": "Gaian wallet",
     "CBOYY2R57PSE7AM7XH4SS2LHRUSEBET6KU35KR3QUNPUYS4NQM72L2KU": "Old machine wallet",
     "GC5NWN54RP6OVPIYINNE3DXFUTW2K7HYZDHHFDTGO2IZHOKDMZH3IQN5": "Customer GC5N…IQN5"
@@ -154,6 +154,30 @@
           "before": null,
           "change": "+7.9742612",
           "after": null
+        }
+      ]
+    },
+    {
+      "n": 6,
+      "title": "USDC sent to the machine wallet (not a sale)",
+      "text": "Someone sent USDC to the machine wallet with an amount other than the price. It is not a sale; the USDC stays in the wallet and funds future orders.",
+      "time": "2026-12-12T11:21:32Z",
+      "ledger": 6210168,
+      "hash": "513bb28f609cb0f350d84cec971f20e1641101e88d81043a9c8901e027d8f2de",
+      "changes": [
+        {
+          "account": "GC5NWN54RP6OVPIYINNE3DXFUTW2K7HYZDHHFDTGO2IZHOKDMZH3IQN5",
+          "name": "Customer GC5N…IQN5",
+          "before": null,
+          "change": "-8.7100000",
+          "after": null
+        },
+        {
+          "account": "CDIXKBBCQPOJMB7GLGPBAL5TMQUTDDMLWZRBPFFVYWFS3CDVHK4P62GG",
+          "name": "Machine wallet",
+          "before": "11.2900000",
+          "change": "+8.7100000",
+          "after": "20.0000000"
         }
       ]
     }

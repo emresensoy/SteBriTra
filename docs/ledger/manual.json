@@ -3,6 +3,10 @@
     "CBOYY2R57PSE7AM7XH4SS2LHRUSEBET6KU35KR3QUNPUYS4NQM72L2KU": {
       "name": "Old machine wallet",
       "role": "The machine wallet until 2026-12-11 20:00 (Istanbul 22:50). Replaced by the wallet with split_sale (D-008)."
+    },
+    "GBFJZUNBPY3DBCI2UKZRVLBIGG62KSP6R7LX2OPLYJ2NTRZNUVMZ2FO3": {
+      "name": "Old coffee supplier wallet",
+      "role": "Fystack wallet supplier-vn-2, the coffee payee until 2026-12-12 11:32 UTC. Emre deleted it in Fystack (Fystack showed 0 USDC; 8.3246742 USDC stay on-chain at this address)."
     }
   },
   "steps": [

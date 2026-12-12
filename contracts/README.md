@@ -61,7 +61,7 @@ The machine wallet starts with a simulator card key. `tools/provision-card` repl
 | USDC (SAC) | `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA` |
 | Trustless Work fee address | `GA6KH5VWPCHBOEF63X57SPX6T4H366YFFKKGCVDBTXT2N7JVL6PJCK7G` |
 
-The coffee supplier payee is the Fystack wallet `GBFJZUNBPY3DBCI2UKZRVLBIGG62KSP6R7LX2OPLYJ2NTRZNUVMZ2FO3`; the service
+The coffee supplier payee is the Fystack wallet `GAQW26JNZJLHAOBKQZ2OQE7NLT3RPGOBQ4GLCIWJXKPJO3IFJRX4AQ5Q`; the service
 supplier payee is `GCO3AG6LWZSHIGYBPYBENVLTKYGP36BVT5WILGD7COFANGI4LHTZPTLG`.
 
 These contracts and all project accounts were replaced on 2026-12-11 with new, empty ones (the earlier machine wallet

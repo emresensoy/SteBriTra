@@ -262,3 +262,15 @@ Baseline file `docs/ledger/zero-day.json` (the previous one: `zero-day-2.json`).
   no orders held. Both are registered supplier cards: every order needs its supplier card's acceptance.
 - TTN downlink queues of card-a, card-b and card-c: empty.
 - Snapshots kept on the server (not in the repository): the server env and the database at this point.
+
+## 2026-12-12 — New Fystack wallet for the coffee supplier
+
+- Fystack's balance view of `supplier-vn-2` (`GBFJZUNB…2FO3`) showed 0 USDC while the account held 8.3246742 USDC
+  on-chain (all received from the splitter, a Soroban token transfer); XLM (from friendbot) was shown. A withdrawal was
+  refused ("Available: 0 USDC"). Emre deleted that wallet in Fystack; the 8.3246742 USDC stay at the old address.
+- New MPC wallet `supplier-vn-3` created through the API (`POST /wallets`, purpose `general`): address
+  `GAQW26JNZJLHAOBKQZ2OQE7NLT3RPGOBQ4GLCIWJXKPJO3IFJRX4AQ5Q`, funded with friendbot, USDC opt-in through the API
+  (trustline on-chain). Server env updated (wallet id and address; backup kept).
+- Machine wallet `set_payee` for supplier 1 → the new address (tx `11495c26…f852`); `payee(1)` returns it.
+- To check after the next coffee release: whether Fystack shows the USDC received from the splitter. If it does not,
+  the coffee payout cannot use the Fystack wallet and the coffee payee should be a plain account again.
