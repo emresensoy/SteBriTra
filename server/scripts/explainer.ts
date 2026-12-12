@@ -1,7 +1,9 @@
 // Plain-words explainer for readers with no blockchain or radio background. It tells the same story as the film
 // (tools/film/scenes.json) with the same cartoon characters (docs/explainer/characters): the market, the players,
-// how a sale and a supply order work, why it is safe, what happened since the last zero day, and what is real.
-// Few numbers and few technical words on purpose: every amount is in the detailed ledger (docs/ledger/money-flow.pdf).
+// how a sale and a supply order work, when the machine orders, how prices and shares are set, what travels over the
+// radio, why it is safe and what happens when something goes wrong, what happened since the last zero day (with one
+// worked example and where the money went), what is real, and a short glossary. Technical words are kept for the
+// glossary; every amount, step by step, is in the detailed ledger (docs/ledger/money-flow.pdf).
 //
 //   cd server && npm run ledger && npx tsx scripts/explainer.ts [--pdf]
 //
@@ -21,10 +23,15 @@ const chrome = process.env.CHROME ?? `${process.env.HOME}/.cache/ms-playwright/c
 const EXPLORER = "https://stellar.expert/explorer/testnet/tx/";
 const MAP_URL = "https://stebritra.com/map/?full#world";
 
+interface Change {
+  name: string;
+  change: string;
+}
 interface Step {
   title: string;
   time: string;
   hash: string;
+  changes: Change[];
 }
 interface StepsFile {
   baseline: { label: string; time: string };
@@ -34,11 +41,16 @@ const data = JSON.parse(fs.readFileSync(path.join(repo, "docs/ledger/steps.json"
 
 // What each order bought and from whom (server DB; the ledger only knows order numbers).
 const GOODS: Record<number, string> = { 1: "coffee beans", 2: "cups", 3: "milk", 4: "water", 5: "a cleaning visit" };
-const orders = new Map<number, { supplier_id: number; items: string }>();
+const orders = new Map<number, { supplier_id: number; items: string; price?: string }>();
 if (fs.existsSync(dbFile)) {
   const db = new DatabaseSync(dbFile, { readOnly: true });
   for (const o of db.prepare("SELECT order_ref, supplier_id, items FROM orders").all() as unknown as Array<{ order_ref: number; supplier_id: number; items: string }>) {
     orders.set(o.order_ref, o);
+  }
+  // the price in lira at order time: "150 TRY = 2.9300000 USDC at 0.019528 USD/TRY"
+  for (const r of db.prepare("SELECT o.order_ref, e.detail FROM order_events e JOIN orders o ON o.id = e.order_id WHERE e.state = 'priced'").all() as unknown as Array<{ order_ref: number; detail: string }>) {
+    const m = r.detail?.match(/^(\d+) TRY/);
+    if (m && orders.has(r.order_ref)) orders.get(r.order_ref)!.price = m[1];
   }
 }
 const goodsOf = (ref: number): string => {
@@ -67,11 +79,55 @@ for (const s of steps) {
 const ordered = [...stories.values()].filter((o) => o.placed).sort((a, b) => a.ref - b.ref);
 const paidCount = ordered.filter((o) => o.paid).length;
 
+const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+// Amounts: plain dollars with two decimals (USDC is a digital dollar); the ledger has all seven decimals.
+const usd = (v: number): string => `$${Math.abs(v).toFixed(2)}`;
+const PLAIN: Array<[RegExp, string]> = [
+  [/^Customer/, "Customers"],
+  [/^Machine wallet$/, "The coffee machine's wallet"],
+  [/^Platform$/, "The platform"],
+  [/^Gateway owner/, "Antenna owners"],
+  [/^Coffee supplier$/, "The coffee grower"],
+  [/^Service supplier$/, "The cups and milk supplier"],
+  [/^Trustless Work$/, "Trustless Work (the safe box service)"],
+  [/^Escrow of order/, "Safe boxes of orders not yet paid"],
+];
+const plainName = (n: string): string | undefined => PLAIN.find(([re]) => re.test(n))?.[1];
+
+// Where the money went since the zero day: the sum of every change, by plain name.
+const totals = new Map<string, number>();
+for (const st of steps) for (const c of st.changes ?? []) {
+  const n = plainName(c.name);
+  if (n) totals.set(n, (totals.get(n) ?? 0) + Number(c.change));
+}
+const moneyRows = PLAIN.map(([, n]) => n).filter((n, i, a) => a.indexOf(n) === i && Math.abs(totals.get(n) ?? 0) >= 0.005)
+  .map((n) => { const v = totals.get(n)!; return `<tr><td>${esc(n)}</td><td class="num ${v < 0 ? "neg" : "pos"}">${v < 0 ? "−" : "+"}${usd(v)}</td></tr>`; }).join("");
+
+// One worked example: the latest order that was paid.
+const example = [...ordered].reverse().find((o) => o.paid);
+const exampleHtml = ((): string => {
+  if (!example) return "";
+  const ch = example.paid!.changes ?? [];
+  const sum = (re: RegExp): number => ch.filter((c) => re.test(c.name)).reduce((a, c) => a + Number(c.change), 0);
+  const locked = -sum(/^Escrow of order/);
+  const supplier = sum(/^(Coffee|Service) supplier$/);
+  const antennas = sum(/^Gateway owner/);
+  const platform = sum(/^Platform$/);
+  const tw = sum(/^Trustless Work$/);
+  const price = orders.get(example.ref)?.price;
+  return `<div class="example"><b>Example: order ${example.ref}</b>
+<p>The machine ordered ${esc(goodsOf(example.ref))} from ${esc(supplierOf(example.ref))}${price ? ` for ${price} lira` : ""}.
+At that day's rate this was ${usd(locked)}, which went into the safe box. When the order was paid, the safe box sent:</p>
+<table class="split"><tr><td>to the supplier</td><td class="num">${usd(supplier)}</td></tr>
+<tr><td>to the antenna owners (for carrying the order and the delivery message)</td><td class="num">${usd(antennas)}</td></tr>
+<tr><td>to the platform</td><td class="num">${usd(platform)}</td></tr>
+<tr><td>to Trustless Work (the safe box service)</td><td class="num">${usd(tw)}</td></tr></table></div>`;
+})();
+
 const clock = (iso: string): string =>
   new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" });
 const day = (iso: string): string =>
   new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Istanbul" });
-const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const check = (s: Step | undefined, text: string): string =>
   s ? `<a href="${EXPLORER}${s.hash}">${esc(text)}</a> <span class="t">${clock(s.time)}</span>` : `<span class="no">${esc(text)}: not yet</span>`;
 const pic = (c: string, cls = ""): string => `<img class="char ${cls}" src="characters/${c}.svg" alt="">`;
@@ -107,8 +163,9 @@ const body = `
 
 <h2>1. The market</h2>
 <p>The coffee machine stands in İzmir, Türkiye. It buys what it needs from suppliers, near and far: coffee beans from a grower in Vietnam,
-cups and milk from a supplier in İzmir. The grey pins on the map are <b>example</b> suppliers. They show what a bigger market could look
-like; they are not connected. The live map is at <a href="https://stebritra.com/map/">stebritra.com/map</a>.</p>
+cups, milk, water and cleaning from a supplier in İzmir. The grey pins on the map are <b>example</b> suppliers. They show what a bigger
+market could look like; they are not connected. The live map, with each supplier's price list, is at
+<a href="https://stebritra.com/map/">stebritra.com/map</a>.</p>
 ${mapImg}
 
 <h2>2. The players</h2>
@@ -117,32 +174,72 @@ ${mapImg}
 <h2>3. Buying a coffee</h2>
 <div class="row">${pic("customer", "small")}${pic("machine", "small")}
 <ol>
-  <li>The customer scans the code on the machine and pays with a phone.</li>
-  <li>The money goes straight into the machine's wallet.</li>
-  <li>A small share goes to the platform, and a small share to the owner of the radio antenna that serves the machine.</li>
+  <li>The customer scans the code on the machine and pays with a phone wallet. A cup costs 2 digital dollars (USDC).</li>
+  <li>The money goes straight into the machine's own wallet. Nobody in between holds it.</li>
+  <li>The system sees the payment and tells the machine by radio. The machine counts the sale and lowers its stock.</li>
+  <li>Right away, the wallet pays two small shares: 3 % to the platform and 2 % to the owner of the radio antenna that serves the machine.</li>
 </ol></div>
-<p class="aside">The machine has no internet cable. It talks by long-range radio. Antennas on rooftops hear it and pass its messages on.</p>
+<table class="split narrow"><tr><th colspan="2">Where the $2.00 of one cup goes</th></tr>
+<tr><td>stays with the machine, to buy its supplies</td><td class="num">$1.90</td></tr>
+<tr><td>to the platform (3 %)</td><td class="num">$0.06</td></tr>
+<tr><td>to the antenna owner (2 %)</td><td class="num">$0.04</td></tr></table>
+<p class="aside">The machine has no internet cable. It talks by long-range radio, which reaches several kilometres. Antennas on rooftops
+hear it and pass its messages on to the internet. Anyone can put up an antenna and earn these shares.</p>
 
-<h2>4. Buying supplies</h2>
+<div class="keep"><h2>4. When the machine orders</h2>
+<p>The machine keeps count of its stock. Each cup uses one portion of coffee, one cup, 100 ml of milk and 150 ml of water. When an item
+falls to its order level, the machine orders more by itself:</p>
+<table class="stock"><tr><th>Item</th><th>Full</th><th>Orders at</th><th>Orders</th><th>From</th></tr>
+<tr><td>Coffee</td><td>20 portions</td><td>10 portions</td><td>1 pack (10 portions)</td><td>the coffee grower</td></tr>
+<tr><td>Cups</td><td>20 cups</td><td>10 cups</td><td>1 pack (10 cups)</td><td>the cups and milk supplier</td></tr>
+<tr><td>Milk</td><td>2 litres</td><td>1 litre</td><td>1 litre</td><td>the cups and milk supplier</td></tr>
+<tr><td>Water</td><td>4 litres</td><td>2 litres</td><td>2 litres</td><td>the cups and milk supplier</td></tr>
+<tr><td>Cleaning</td><td>–</td><td>after 20 cups</td><td>1 cleaning visit</td><td>the cups and milk supplier</td></tr></table>
+<p class="aside">An item that is already on order is not ordered twice. Items from the same supplier that run low together go into one
+order. If any item runs out, the machine refuses the sale. (These are small demo amounts, so that a few sales show the whole cycle.)</p></div>
+
+<h2>5. Buying supplies</h2>
 <div class="row">${pic("machine", "small")}${pic("safebox", "small")}${pic("farmer", "small")}
 <ol>
-  <li><b>The machine orders.</b> When something runs low, it writes an order and signs it with its chip. The wallet checks the signature and the spending limits.</li>
-  <li><b>The money waits.</b> The money goes into a safe box made just for this order. The supplier is not paid yet.</li>
+  <li><b>The machine orders.</b> It writes an order and signs it with its chip. The wallet checks the signature, the supplier and the spending limits.</li>
+  <li><b>The price is set.</b> Suppliers list their prices in Turkish lira. At order time the lira price is turned into digital dollars at
+  the day's exchange rate, read from a public price feed.</li>
+  <li><b>The money waits.</b> The money goes into a safe box made just for this order. The supplier is not paid yet, but can see that the money is there.</li>
   <li><b>The supplier accepts.</b> The supplier's little box shows the order; one tap, and the supplier's own chip signs “I accept”.</li>
-  <li><b>The goods arrive.</b> Someone holds the machine's button to confirm the delivery.</li>
-  <li><b>Everyone is paid.</b> Only now the safe box opens: almost all of the money goes to the supplier, a little to the antenna owners and the platform.</li>
+  <li><b>The goods arrive.</b> Someone holds the machine's button to confirm the delivery, and the machine refills its stock count.</li>
+  <li><b>Everyone is paid.</b> Only now the safe box opens. The supplier's box shows “paid”.</li>
 </ol></div>
+<p>Of the money in the safe box, about 94.7 % goes to the supplier, about 1 % to each of the two antennas that carried the order and the
+delivery message, 3 % to the platform and 0.3 % to Trustless Work, the service that runs the safe boxes.</p>
+${exampleHtml}
 
-<h2>5. Why you can trust it</h2>
+<h2>6. What travels over the radio</h2>
+<div class="row">${pic("gateway", "small")}
+<ul>
+  <li><b>From the machine:</b> an order, and later the delivery confirmation. Both are signed by the machine's chip.</li>
+  <li><b>From a supplier's box:</b> “I accept”, signed by the supplier's own chip.</li>
+  <li><b>To the boxes:</b> “new order”, “your acceptance arrived”, “paid”; to the machine: “a cup was paid”.</li>
+</ul></div>
+<p class="aside">The messages are tiny, a few dozen bytes. Radio is not perfect: a message can get lost, for example when an antenna is busy
+sending something else. So each box checks in every few minutes, and the system repeats a “new order” or “paid” message that the box has
+not answered. A message that arrives twice is counted once.</p>
+
+<h2>7. Why you can trust it</h2>
 <div class="row">${pic("safebox", "small")}
 <ul class="checks">
-  <li><b>No chip, no order.</b> Only the machine's chip can sign an order, and the secret key never leaves the chip.</li>
-  <li><b>Limits.</b> The wallet pays only known suppliers, and never more than a small amount per order or per day.</li>
-  <li><b>No payment before delivery.</b> The money waits in the safe box until the delivery is confirmed and the supplier has accepted.</li>
+  <li><b>No chip, no order.</b> Only the machine's chip can sign an order, and the secret key never leaves the chip. Every message has a
+  running number, so an old message cannot be sent again.</li>
+  <li><b>Limits.</b> The wallet pays only known suppliers, and never more than 5 digital dollars per order or 50 per day.</li>
+  <li><b>No payment before delivery.</b> The money waits in the safe box until the supplier has accepted and the delivery is confirmed.</li>
+  <li><b>Fixed shares.</b> The shares of the platform and the antennas are written into the wallet and the safe box; nobody can change
+  them for one order.</li>
   <li><b>Everything is public.</b> Every step is a record on the Stellar blockchain that anyone can look up.</li>
 </ul></div>
+<p><b>When something goes wrong.</b> A forged or repeated message is refused and nothing is paid. If a delivery is never confirmed, the
+order expires after seven days and the money goes back from the safe box to the machine's wallet. If an antenna owner has not signed up,
+their share goes to a common network fund.</p>
 
-<h2>6. What happened since ${esc(data.baseline.label)}</h2>
+<h2>8. What happened since ${esc(data.baseline.label)}</h2>
 <p>The demo was set back to zero on ${esc(day(data.baseline.time))} at ${clock(data.baseline.time)} (Istanbul time).</p>
 <div class="tiles">
   <div><b>${sales.length}</b>cups sold</div>
@@ -152,20 +249,35 @@ ${mapImg}
 ${ordered.length === 0 ? "<p>No supply orders yet.</p>" : `<table class="orders"><tr><th>Order</th><th>What, from whom</th><th>Ordered</th><th>Accepted</th><th>Delivered</th><th>Paid</th></tr>
 ${ordered.map((o) => `<tr><td>${o.ref}</td><td>${esc(goodsOf(o.ref))} from ${esc(supplierOf(o.ref))}</td><td>${check(o.placed, "money locked")}</td><td>${check(o.accepted, "signed")}</td><td>${check(o.delivered, "confirmed")}</td><td>${check(o.paid, "paid")}</td></tr>`).join("\n")}
 </table>`}
-<p class="aside">Each link opens that step on the public blockchain explorer. Every amount, step by step, is in the detailed ledger (<i>docs/ledger/money-flow.pdf</i>).</p>
+<p class="aside">Each link opens that step on the public blockchain explorer.</p>
+${moneyRows ? `<table class="split narrow money"><tr><th colspan="2">Where the money went since ${esc(data.baseline.label)}</th></tr>${moneyRows}</table>
+<p class="aside">In digital dollars, rounded to cents. Every amount, step by step, is in the detailed ledger (<i>docs/ledger/money-flow.pdf</i>).</p>` : ""}
 
-<h2>7. What is real, and what is played</h2>
+<h2>9. What is real, and what is played</h2>
 <table class="real">
 <tr><td>Real</td><td>The three boards and their security chips, the radio messages and antennas, the wallet, the safe boxes and the payments. The payments run on the Stellar <b>test</b> network, with test money that has no value.</td></tr>
 <tr><td>Played</td><td>No coffee is poured: a board plays the coffee machine, and a sale is a real phone payment. A board in İzmir plays the coffee grower in Vietnam. A button confirms each delivery (a tag on the package is planned). The grey suppliers on the map are examples.</td></tr>
+<tr><td>Tested</td><td>Paying the grower in Vietnamese dong to a bank code was tried in the payment company's test system with simulated orders. In this demo the suppliers keep their digital dollars.</td></tr>
 </table>
+
+<div class="keep"><h2>10. Words, if you want them</h2>
+<dl class="glossary">
+<dt>USDC</dt><dd>A digital dollar: one USDC is meant to be worth one US dollar. Here it is test money.</dd>
+<dt>Stellar</dt><dd>A public blockchain: a shared record of payments that anyone can read and nobody can quietly change.</dd>
+<dt>Wallet contract</dt><dd>The machine's wallet is a small program on Stellar. It pays only when the rules are met.</dd>
+<dt>Escrow</dt><dd>The safe box: money locked for one order until the conditions are met. Here it is run by Trustless Work.</dd>
+<dt>Security chip</dt><dd>A chip on each board (SE050) that keeps a secret key and signs messages with it. The key cannot be copied out.</dd>
+<dt>LoRa / LoRaWAN</dt><dd>Low-power, long-range radio for small messages. The antennas (gateways) pass the messages on through The Things Network.</dd>
+<dt>Exchange rate feed</dt><dd>Reflector: a public price feed on Stellar that gives the lira to dollar rate.</dd>
+</dl></div>
 `;
 
 const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>SteBriTra explained</title><style>
 @page { size: A4; margin: 16mm 15mm; }
-body { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 10.5pt; line-height: 1.5; color: #101d2d; margin: 0; }
+body { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 10pt; line-height: 1.45; color: #101d2d; margin: 0; }
 a { color: #0f766e; }  /* brand colours: docs/brand/README.md */
-h2 { color: #101d2d; font-size: 15pt; margin: 22px 0 8px; break-after: avoid; }
+h2 { color: #101d2d; font-size: 14pt; margin: 18px 0 6px; break-after: avoid; }
+.keep { break-inside: avoid; }
 .cover { background: #fff; color: #101d2d; border: 2px solid #2dd4bf; border-top-width: 8px; border-radius: 14px; padding: 18px 26px 12px; }
 .cover .logo { display: block; width: 250px; margin: 0 0 10px; }
 .cover .kicker { font-size: 9pt; letter-spacing: .12em; text-transform: uppercase; color: #0f766e; font-weight: bold; }
@@ -194,6 +306,19 @@ td { border-bottom: 1px solid #e3e8ee; padding: 5px; vertical-align: top; }
 .orders .t { color: #7a8796; }
 .orders .no { color: #9aa5b1; }
 .real td:first-child { font-weight: bold; width: 70px; color: #101d2d; }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pos { color: #0f766e; } .neg { color: #a1261b; }
+table.split { margin: 8px 0; break-inside: avoid; }
+table.split th { color: #101d2d; }
+table.narrow { width: 62%; }
+table.stock { margin: 6px 0; break-inside: avoid; }
+.example { background: #e8faf6; border-left: 5px solid #2dd4bf; border-radius: 8px; padding: 10px 14px; margin: 10px 0; break-inside: avoid; }
+.example p { margin: 4px 0; }
+.example table { background: #fff; }
+dl.glossary { display: grid; grid-template-columns: 130px 1fr; gap: 4px 12px; margin: 0; font-size: 9.5pt; }
+dl.glossary dt { font-weight: bold; color: #0f766e; }
+dl.glossary dd { margin: 0; }
+h2 { break-after: avoid; }
 </style></head><body>${body}</body></html>`;
 
 fs.mkdirSync(outDir, { recursive: true });
