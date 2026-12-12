@@ -245,3 +245,20 @@ Recorded at Emre's request after the machine wallet change; everything below sta
   `supplier_device(2)` returns device 192, counter 0. From now on, service orders (supplier 2) are released only
   after Card C's signed acceptance, like coffee orders with Card B.
 
+
+## 2026-12-12 — Zero day 3 (baseline for the demo)
+
+Recorded at Emre's request; everything below starts from here. Code: commit `bc22b0f` (git tag `zero-day-3`).
+Baseline file `docs/ledger/zero-day.json` (the previous one: `zero-day-2.json`).
+
+- Balances (testnet, ledger 6210016, 11:08:52 UTC): machine wallet 71.29 USDC, coffee supplier 8.3246742,
+  service supplier 7.9742612, platform 2.6163, gateway owner 2 1.6631346, network fund 0.08, Gaian wallet 152.9196512;
+  the splitter and the other project accounts 0. No money was moved for the zero day.
+- Server database: no orders, confirmations, paid sales, sale splits or payouts (backup kept); gateway registry
+  unchanged. Server code includes the escrow sequence fix (`0e69bfe`) and the order notice repeat (D-011, `04d0010`).
+- Card A: `stock-reset`: sales 0, coffee 20, cups 20, milk 2000 ml, water 4000 ml, cleaning 0, no open orders,
+  message counter 31 (contract counter 31). Joined, Class C.
+- Card B (supplier 1, device 176, counter 2) and Card C (supplier 2, device 192, counter 1): rebooted, joined, Class C,
+  no orders held. Both are registered supplier cards: every order needs its supplier card's acceptance.
+- TTN downlink queues of card-a, card-b and card-c: empty.
+- Snapshots kept on the server (not in the repository): the server env and the database at this point.
