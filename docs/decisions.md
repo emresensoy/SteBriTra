@@ -118,11 +118,11 @@ while one of its open orders has no acceptance and its last notice is at least 2
 heartbeat means a switched-off card gets no downlinks and TTN's downlink fair use stays low; a card that comes back
 accepts within one heartbeat (about 5 minutes). Card C is connected and registered for supplier 2 (device id 192).
 
-## D-012 — Payment notice repeated on the supplier card's heartbeat
+## D-012 (2026-12-12): Payment notices are sent again on the supplier card's heartbeat
 
-- Context: on 2026-12-12 the payment notice of order #32 to Card B was dropped by the gateway (TTN
-  `ns.down.transmission.fail`, `COLLISION_PACKET`: the gateway was sending another card's downlink at that moment).
-  The release was on-chain; only the card kept showing the order as unpaid. The notice was pushed again by hand.
-- Decision: the server sends the payment notice of a released order again on the supplier card's heartbeats, at most
-  twice, at least two minutes apart and only within 15 minutes of the release (events `payment_resent`). The card
-  does not acknowledge payment notices; it treats a repeated notice as the same payment.
+On 2026-12-12 the payment notice of order #32 to Card B was dropped by the gateway (TTN `ns.down.transmission.fail`,
+`COLLISION_PACKET`: the gateway was sending another card's downlink at that moment). The release was on-chain; only
+the card kept showing the order as unpaid, until the notice was sent again by hand. The card does not acknowledge
+payment notices, so the server now sends the notice of a released order again on the supplier card's heartbeats: at
+most twice, at least 2 minutes apart, and only within 15 minutes of the release (events `payment_resent`). The card
+treats a repeated notice as the same payment.
