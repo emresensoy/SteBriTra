@@ -15,6 +15,19 @@ function setup(pushOk = true) {
   return { s, pushed, setOk: (v: boolean) => (ok = v) };
 }
 
+test("payments before the zero day ledger are not sales", async () => {
+  const db = openDb(":memory:");
+  db.prepare("INSERT INTO settings (key, value) VALUES ('payments_from_ledger', '1000')").run();
+  const pushed: string[] = [];
+  const s = new PaidSales({ db, downlinks: { push: async (dev) => (pushed.push(dev), true) }, machineDevice: "card-a", log: () => undefined });
+  await s.onPayment({ amount: SALE_PRICE, from: "GA", txHash: "old", ledger: 999 });
+  assert.equal(s.list().length, 0);
+  assert.deepEqual(pushed, []);
+  await s.onPayment({ amount: SALE_PRICE, from: "GA", txHash: "new", ledger: 1000 });
+  assert.equal(s.list().length, 1);
+  assert.equal(s.list()[0]!.id, 1);
+});
+
 test("each payment of the price sends one sale request with the sale id", async () => {
   const { s, pushed } = setup();
   await s.onPayment({ amount: SALE_PRICE, from: "GA", txHash: "t1" });

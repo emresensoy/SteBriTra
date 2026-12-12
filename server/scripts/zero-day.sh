@@ -4,7 +4,8 @@
 #   sudo server/scripts/zero-day.sh ["note for the baseline"]
 #
 # 1. Stops the server, backs up its database and clears orders, order events, confirmations, paid sales,
-#    sale splits, sales and payouts (ids start at 1 again). The gateway registry stays.
+#    sale splits, sales and payouts (ids start at 1 again). The gateway registry stays. Payments before this
+#    ledger are not counted as sales (settings.payments_from_ledger).
 # 2. Starts the server; snapshots the env file and the database next to the originals.
 # 3. Writes a new docs/ledger/zero-day.json from the live USDC balances (the old one is kept as
 #    zero-day-N.json) and rebuilds docs/ledger/money-flow.{html,pdf} with 0 steps.
@@ -34,6 +35,14 @@ sqlite3 "$DB" "BEGIN;
   DELETE FROM paid_sales; DELETE FROM sales; DELETE FROM orders;
   DELETE FROM sqlite_sequence WHERE name IN ('orders','order_events','confirmations','payouts','sales','paid_sales','sale_splits');
   COMMIT;"
+# Payments before now are not sales of the new period (the payment watcher looks back an hour after the restart).
+rpc=$(grep -E '^SOROBAN_RPC_URL=' "$ENV_FILE" | cut -d= -f2- || true)
+latest=$(curl -s -X POST "${rpc:-https://soroban-testnet.stellar.org}" -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"getLatestLedger"}' | sed -E 's/.*"sequence":([0-9]+).*/\1/')
+case "$latest" in ''|*[!0-9]*) echo "zero-day: could not read the latest ledger; server not started" >&2; exit 1 ;; esac
+sqlite3 "$DB" "CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+  INSERT OR REPLACE INTO settings (key, value) VALUES ('payments_from_ledger', '$latest');"
+echo "zero-day: payments from ledger $latest on count as sales"
 systemctl start "$SERVICE"
 
 sqlite3 "$DB" ".backup $DB.zero-day-$STAMP"

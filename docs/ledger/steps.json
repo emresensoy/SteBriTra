@@ -33,7 +33,33 @@
     "GAEYMCF4JZEPTMSJZJMOMU7YGLHXPL4WWFQSFEWS7ULNSVZFAGJ7HT6A": "Payout account",
     "GBFJZUNBPY3DBCI2UKZRVLBIGG62KSP6R7LX2OPLYJ2NTRZNUVMZ2FO3": "Coffee supplier",
     "GC3UDO4WRMX4T65DW5NAR5JH4AN3N6RP5QPRPWGGMFPJ2ET2TN4ROMI4": "Gaian wallet",
-    "CBOYY2R57PSE7AM7XH4SS2LHRUSEBET6KU35KR3QUNPUYS4NQM72L2KU": "Old machine wallet"
+    "CBOYY2R57PSE7AM7XH4SS2LHRUSEBET6KU35KR3QUNPUYS4NQM72L2KU": "Old machine wallet",
+    "GC5NWN54RP6OVPIYINNE3DXFUTW2K7HYZDHHFDTGO2IZHOKDMZH3IQN5": "Customer GC5N…IQN5"
   },
-  "steps": []
+  "steps": [
+    {
+      "n": 1,
+      "title": "Withdrawal: the owner takes 60 USDC out of the machine wallet",
+      "text": "Emre asked for it after zero day 3. The wallet's admin (the machine owner) calls withdraw; the 60 USDC go to the test account GC5N…IQN5 that also pays for cups. The wallet books it as money out, so later sales are still split correctly.",
+      "time": "2026-12-12T11:12:27Z",
+      "ledger": 6210059,
+      "hash": "34be0069bfa597c6820d07ffb64a26e75c1fb35f4b0a9b3f24ceca554249b06d",
+      "changes": [
+        {
+          "account": "CDIXKBBCQPOJMB7GLGPBAL5TMQUTDDMLWZRBPFFVYWFS3CDVHK4P62GG",
+          "name": "Machine wallet",
+          "before": "71.2900000",
+          "change": "-60.0000000",
+          "after": "11.2900000"
+        },
+        {
+          "account": "GC5NWN54RP6OVPIYINNE3DXFUTW2K7HYZDHHFDTGO2IZHOKDMZH3IQN5",
+          "name": "Customer GC5N…IQN5",
+          "before": null,
+          "change": "+60.0000000",
+          "after": null
+        }
+      ]
+    }
+  ]
 }

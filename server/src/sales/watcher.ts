@@ -6,6 +6,8 @@ export interface Payment {
   amount: bigint;
   from: string;
   txHash: string;
+  /** Ledger of the transfer. */
+  ledger: number;
 }
 
 export class TransferWatcher {
@@ -42,7 +44,7 @@ export class TransferWatcher {
       const v = scValToNative(e.value) as unknown;
       const amount = typeof v === "bigint" ? v : typeof v === "object" && v !== null && "amount" in v ? BigInt((v as { amount: bigint }).amount) : null;
       if (amount === null || amount <= 0n) continue;
-      await this.onPayment({ amount, from: String(scValToNative(e.topic[1]!)), txHash: e.txHash });
+      await this.onPayment({ amount, from: String(scValToNative(e.topic[1]!)), txHash: e.txHash, ledger: e.ledger });
     }
     this.cursor = res.cursor;
   }

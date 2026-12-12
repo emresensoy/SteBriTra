@@ -71,7 +71,10 @@ export class PaidSales {
   }
 
   /** A USDC transfer to the machine wallet (events can be seen twice; the tx hash makes it once). */
-  async onPayment(p: { amount: bigint; from: string; txHash: string }): Promise<void> {
+  async onPayment(p: { amount: bigint; from: string; txHash: string; ledger?: number }): Promise<void> {
+    // Before the last zero day (the watcher looks back an hour after a restart): already counted, not a sale now.
+    const floor = this.o.db.prepare("SELECT value FROM settings WHERE key = 'payments_from_ledger'").get() as { value: string } | undefined;
+    if (floor && p.ledger !== undefined && p.ledger < Number(floor.value)) return;
     if (p.amount !== SALE_PRICE) {
       this.o.log("payment to the machine wallet is not a sale (amount differs from the price)", { amount: formatUsdc(p.amount), from: p.from, tx: p.txHash });
       return;

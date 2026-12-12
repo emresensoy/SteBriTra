@@ -70,6 +70,13 @@ CREATE TABLE IF NOT EXISTS paid_sales (
   updated_at      INTEGER NOT NULL
 );
 
+-- Server settings kept across restarts. payments_from_ledger: payments in earlier ledgers are not sales (set at
+-- zero day, so the watcher's look-back after the restart does not count the last hour's sales again).
+CREATE TABLE IF NOT EXISTS settings (
+  key             TEXT PRIMARY KEY,
+  value           TEXT NOT NULL
+);
+
 -- Split of each paid sale: one machine wallet split_sale call per sale (D-008).
 CREATE TABLE IF NOT EXISTS sale_splits (
   id              INTEGER PRIMARY KEY AUTOINCREMENT,

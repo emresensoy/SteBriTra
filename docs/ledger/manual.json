@@ -5,5 +5,11 @@
       "role": "The machine wallet until 2026-12-11 20:00 (Istanbul 22:50). Replaced by the wallet with split_sale (D-008)."
     }
   },
-  "steps": []
+  "steps": [
+    {
+      "tx": "34be0069bfa597c6820d07ffb64a26e75c1fb35f4b0a9b3f24ceca554249b06d",
+      "title": "Withdrawal: the owner takes 60 USDC out of the machine wallet",
+      "text": "Emre asked for it after zero day 3. The wallet's admin (the machine owner) calls withdraw; the 60 USDC go to the test account GC5N…IQN5 that also pays for cups. The wallet books it as money out, so later sales are still split correctly."
+    }
+  ]
 }
