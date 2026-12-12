@@ -74,6 +74,17 @@
       "narration": "The coffee machine. The customer. A coffee grower in Vietnam. A supplier of cups and milk in İzmir. The radio antenna, which carries messages. And the safe box, which holds the money until the goods arrive."
     },
     {
+      "id": "c03b",
+      "visual": {
+        "type": "slide",
+        "kind": "accounts",
+        "show": "start",
+        "title": "Every account at the start",
+        "note": "USDC on the Stellar test network, when the demo was set back to zero"
+      },
+      "narration": "Every one of them has an account on Stellar. This is what each account held when the demo was set back to zero."
+    },
+    {
       "id": "c04",
       "visual": {
         "type": "cartoon",
@@ -528,6 +539,17 @@
         ]
       },
       "narration": "Today, customers bought {cups}. The machine placed {orders}, and {paid_phrase}."
+    },
+    {
+      "id": "c13b",
+      "visual": {
+        "type": "slide",
+        "kind": "accounts",
+        "show": "end",
+        "title": "Every account at the end",
+        "note": "Change = end minus start. Every step is in the detailed ledger, docs/ledger/money-flow.pdf"
+      },
+      "narration": "And this is what every account holds now, with the change of each. The customers paid {cust_spent} for their coffee. The machine kept most of it, and the rest went to the suppliers, the antenna owners and the platform."
     },
     {
       "id": "c14",

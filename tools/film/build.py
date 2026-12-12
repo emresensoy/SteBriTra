@@ -72,6 +72,69 @@ def facts() -> dict:
             "paid_phrase": phrase, "cups_n": len(sales), "orders_n": len(orders), "paid_n": len(paid), "release_tx": tx, **pay}
 
 
+# Accounts shown in the balance slides, in this order: ledger name prefix -> plain name. Plumbing accounts (splitter,
+# fee payer, machine owner, network fund, payout account) are left out; so is any account that held nothing and did not change.
+ACCOUNTS = [
+    ("Customer", "Customer"),
+    ("Machine wallet", "Coffee machine's wallet"),
+    ("Platform", "Platform"),
+    ("Gateway owner 1", "Antenna owner 1"),
+    ("Gateway owner 2", "Antenna owner 2"),
+    ("Gateway owner 3", "Antenna owner 3"),
+    ("Coffee supplier", "Coffee grower"),
+    ("Service supplier", "Cups and milk supplier"),
+    ("Old coffee supplier wallet", "Grower's old wallet (not used)"),
+    ("Escrow of order", "Safe boxes (open orders)"),
+    ("Trustless Work", "Trustless Work (fees)"),
+]
+EXTERNAL = {"Trustless Work"}  # a shared protocol account: only its change since the zero day is ours to show
+
+
+def horizon_usdc(account: str) -> float | None:
+    """USDC balance of a classic Stellar testnet account (public data)."""
+    try:
+        with urllib.request.urlopen(f"https://horizon-testnet.stellar.org/accounts/{account}", timeout=20) as r:
+            bals = json.load(r)["balances"]
+        return next(float(b["balance"]) for b in bals if b.get("asset_code") == "USDC")
+    except Exception:
+        return None
+
+
+def balances() -> list[dict]:
+    """Every account's USDC at the zero day and now, and the change: the zero-day snapshot (docs/ledger/zero-day.json)
+    plus the sum of the ledger's changes. The customer is not in the snapshot; its start is its balance now on Stellar
+    minus its changes."""
+    zero = json.loads((REPO / "docs/ledger/zero-day.json").read_text())["usdc"]
+    steps = json.loads((REPO / "docs/ledger/steps.json").read_text())["steps"]
+    rows = []
+    for pre, plain in ACCOUNTS:
+        accts, change = set(), 0.0
+        for st in steps:
+            for c in st.get("changes", []):
+                if c["name"].startswith(pre) and (pre != "Gateway owner 1" or c["name"] == pre):
+                    accts.add(c["account"]); change += float(c["change"])
+        names = json.loads((REPO / "docs/ledger/steps.json").read_text())["names"]
+        accts |= {a for a, n in names.items() if n.startswith(pre)}
+        if pre in EXTERNAL:
+            start = None
+        elif pre == "Customer":
+            now = sum(horizon_usdc(a) or 0.0 for a in accts if a.startswith("G"))
+            start = now - change
+        else:
+            start = sum(float(zero.get(a, "0")) for a in accts)
+        if (start or 0) == 0 and abs(change) < 0.005:
+            continue
+        rows.append({"name": plain, "start": start, "end": None if start is None else start + change, "change": change})
+    return rows
+
+
+def usd(v: float | None, sign: bool = False) -> str:
+    if v is None:
+        return "–"
+    t = f"${abs(v):,.2f}"
+    return (("+" if v > 0 else "−" if v < 0 else "") + t) if sign else ("−" + t if v < -0.004 else t)
+
+
 def resolve(x, f: dict):
     if isinstance(x, str):
         return x.format_map(f) if "{" in x else x
@@ -82,7 +145,12 @@ def resolve(x, f: dict):
     return x
 
 
-SPEC = resolve(SPEC, facts())
+FACTS = facts()
+if any(sc["visual"].get("kind") == "accounts" for sc in SPEC["scenes"]):
+    BALANCES = balances()
+    spent = -next((r["change"] for r in BALANCES if r["name"] == "Customer"), 0.0)
+    FACTS["cust_spent"] = f"${spent:,.0f}" if abs(spent - round(spent)) < 0.005 else f"${spent:,.2f}"
+SPEC = resolve(SPEC, FACTS)
 SSH = ["ssh", "-i", SSH_KEY, "-o", "BatchMode=yes", "-o", "ConnectTimeout=15", OFFICE]
 
 
@@ -145,6 +213,10 @@ ul { font-size: 48px; line-height: 1.35; margin: 0; padding-left: 50px; }
 li { margin-bottom: 26px; }
 .bar { height: 34px; background: #2dd4bf; border-radius: 17px; }
 .bar.s { background: #b8c7d6; }
+table.accounts { font-size: 38px; }
+table.accounts th { font-size: 30px; color: #4a5a6c; text-align: left; padding: 0 28px 10px 0; border-bottom: 3px solid #2dd4bf; }
+table.accounts th.num { text-align: right; }
+table.accounts td { padding: 9px 40px 9px 0; border-bottom: 1px solid #d5dde6; }
 .cast { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; }
 .card { background: #fff; border-radius: 26px; padding: 34px; box-shadow: 0 6px 24px rgba(16,29,45,.12); font-size: 34px; }
 .card b { display: block; font-size: 46px; color: #101d2d; margin-bottom: 10px; }
@@ -172,6 +244,15 @@ def slide_html(v: dict) -> str:
 <div class="card"><b>Card C · Türkiye</b>Supplier of cups, milk, water and cleaning (not connected today)</div></div>
 <div class="flow"><span class="st">Cards</span><span class="ar">→</span><span class="st">LoRa radio</span><span class="ar">→</span>
 <span class="st">Gateway</span><span class="ar">→</span><span class="st">Server</span><span class="ar">→</span><span class="st">Stellar blockchain</span></div>"""
+    elif k == "accounts":  # every account's balance at the zero day (show: start) or with the end and the change (show: end)
+        end = v.get("show") == "end"
+        head = "<tr><th></th><th class='num'>Start</th>" + ("<th class='num'>End</th><th class='num'>Change</th>" if end else "") + "</tr>"
+        rows = ""
+        for r in BALANCES:
+            cls = "pos" if r["change"] > 0.004 else "neg" if r["change"] < -0.004 else ""
+            rows += (f"<tr><td>{html.escape(r['name'])}</td><td class='num'>{usd(r['start'])}</td>"
+                     + (f"<td class='num'>{usd(r['end'])}</td><td class='num {cls}'>{usd(r['change'], True)}</td>" if end else "") + "</tr>")
+        inner = f"<h1>{html.escape(v['title'])}</h1><table class='accounts'>{head}{rows}</table>"
     elif k == "bullets":
         inner = f"<h1>{html.escape(v['title'])}</h1><ul>" + "".join(f"<li>{html.escape(i)}</li>" for i in v["items"]) + "</ul>"
     elif k == "money":
@@ -499,6 +580,9 @@ def cmd_screenplay() -> None:
                 parts += [f"{n} {sv} → {nv}" for n, sv, nv in v["rows"]]
             elif v["kind"] == "bullets":
                 parts += v["items"]
+            elif v["kind"] == "accounts":
+                end = v.get("show") == "end"
+                parts += [f"{r['name']} {usd(r['start'])}" + (f" → {usd(r['end'])} ({usd(r['change'], True)})" if end else "") for r in BALANCES]
             elif v["kind"] == "title":
                 parts += [v["sub"]]
             if v.get("note"):
