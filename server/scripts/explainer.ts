@@ -156,11 +156,11 @@ for (let i = 0; i < steps.length; i++) {
     events.push({
       kind: "accept",
       icon: "✍️",
-      title: `The coffee supplier's box accepts ${m[1]}`,
+      title: `${supplierOf(Number(m[1].replace(/\D/g, ""))).startsWith("the coffee") ? "The coffee supplier's" : "The service supplier's"} box accepts ${m[1]}`,
       body:
-        `The order notice reached the coffee supplier's box in Vietnam (Card B). Card B signed "I received this order" with the secret key ` +
+        `The order notice reached ${supplierOf(Number(m[1].replace(/\D/g, "")))}. The supplier's box signed "I received this order" with the secret key ` +
         `in its own security chip and sent it back by radio. The machine's wallet checked that signature. ` +
-        `From now on, a coffee order can only be paid when the supplier's box has accepted it. No money moves.`,
+        `From now on, the order can only be paid when the supplier's box has accepted it. No money moves.`,
       steps: [s],
     });
   } else if ((m = s.title.match(/^Delivery confirmed \((.+)\)/))) {
@@ -212,7 +212,7 @@ const sales = events.filter((e) => e.kind === "sale").length;
 const sum = (kind: Event["kind"], who: RegExp): number =>
   events.filter((e) => e.kind === kind).reduce((t, e) => t + e.steps.flatMap((s) => s.changes).filter((c) => who.test(c.name)).reduce((u, c) => u + num(c.change), 0), 0);
 const ordersPlaced = events.filter((e) => e.kind === "order");
-const lockedTotal = -sum("order", /^Machine wallet/);
+const lockedTotal = 0 - sum("order", /^Machine wallet/); // 0 - x, not -x: no "-0" when nothing was spent
 
 // ------------------------------------------------------------------ HTML
 
@@ -258,7 +258,7 @@ rooftops, called <b>gateways</b>, pass the messages to the internet. Whoever own
 <tr><td>${chip("Customer")}</td><td>A person buying coffee with a phone wallet (here: Emre's test wallet).</td></tr>
 <tr><td>${chip("Machine wallet")}</td><td>The coffee machine's own wallet. Customers pay into it; it pays the suppliers.</td></tr>
 <tr><td>${chip("Coffee supplier")}</td><td>Sells coffee beans from Vietnam. Has its own box (Card B) that shows orders and signs “I accept”.</td></tr>
-<tr><td>${chip("Service supplier")}</td><td>Sells cups, milk, water and cleaning in Türkiye (Card C, not connected today).</td></tr>
+<tr><td>${chip("Service supplier")}</td><td>Sells cups, milk, water and cleaning in Türkiye. Has its own box (Card C) that shows orders and signs “I accept”.</td></tr>
 <tr><td>${chip("Gateway owner 2")}</td><td>Owns the radio gateway that carried the machine's messages today. Earns 2 % of each cup and 1 % per message of each order.</td></tr>
 <tr><td>${chip("Platform")}</td><td>SteBriTra, the service that runs all this. Earns 3 % of each cup and of each order.</td></tr>
 <tr><td>${chip("Escrow of order")}</td><td>A safe box made for one order. Holds the money until the delivery is confirmed.</td></tr>
@@ -270,13 +270,17 @@ It pays the small network fees, but it cannot invent an order or move the machin
 <h2>3. The starting point</h2>
 <p>On ${esc(day(data.baseline.time))} at ${clock(data.baseline.time)} the system was set back to zero (“${esc(data.baseline.label)}”):
 no orders, no sales, the machine's stock full. The machine's wallet held <b>${money(start.get(Object.keys(names).find((a) => names[a] === "Machine wallet") ?? "") ?? 0)} USDC</b>
-from its owner. Every other account had 0 USDC.</p>
+from its owner. ${(() => {
+  const others = [...start.entries()].filter(([a, v]) => v !== 0 && names[a] !== "Machine wallet").map(([a, v]) => `${esc(names[a] ?? a)} ${money(v)} USDC`);
+  return others.length ? `Other accounts that already held USDC: ${others.join(", ")}. Every other account had 0 USDC.` : "Every other account had 0 USDC.";
+})()}</p>
 
 <h2>4. What happened, step by step</h2>
 <p>Each card below is one thing that happened. The coloured list shows <b>who got how much</b> (USDC; + received, − paid).
 The small code links to the transaction on the public blockchain explorer, where anyone can check it.</p>
 `;
 
+if (events.length === 0) body += `<p>Nothing yet: no sales and no orders since the starting point.</p>`;
 let lastChapter = "";
 for (const e of events) {
   const chapter = e.kind === "sale" ? "sales" : "orders";
@@ -317,18 +321,17 @@ ${balanceRows
   Each message carries a counter that only goes up, so an old message cannot be sent again.</li>
   <li><b>Limits.</b> The wallet never pays more than 5 USDC for one order or 50 USDC a day, and only to known suppliers.</li>
   <li><b>No payment before delivery.</b> The money sits in a safe box until the machine confirms the delivery.
-  For coffee, the supplier's own box (Card B) must also have accepted the order with its chip.</li>
+  The supplier's own box (Card B for coffee, Card C for the service supplier) must also have accepted the order with its chip.</li>
   <li><b>Everything is public.</b> Every step above is a transaction on the Stellar blockchain that anyone can look up.</li>
 </ul>
 
 <h2>7. What is real and what is not</h2>
 <table class="real">
-<tr><td>Security chips (SE050) on Card A and Card B</td><td>Real. Their signatures were checked on the blockchain.</td></tr>
+<tr><td>Security chips (SE050) on Cards A, B and C</td><td>Real. Their signatures were checked on the blockchain.</td></tr>
 <tr><td>LoRa radio, gateway, The Things Network</td><td>Real. One gateway in the office carried today's messages.</td></tr>
 <tr><td>Wallet, safe boxes, sharing out</td><td>Real programs, on the Stellar <b>test</b> network. The USDC is test money with no value.</td></tr>
 <tr><td>Coffee machine</td><td>A board (Card A) stands in for the machine. A sale is a real phone payment; the coffee itself is not poured.</td></tr>
 <tr><td>Delivery</td><td>Confirmed by holding a button. A tag on the package is planned.</td></tr>
-<tr><td>Card C (service supplier)</td><td>Not connected today; its orders were paid all the same, as the rules allow.</td></tr>
 <tr><td>Lira to dollar rate</td><td>Real, read from Reflector (an on-chain price feed).</td></tr>
 </table>
 <p class="note">Cup numbers count the cups since the starting point. The server's own sale numbers are shown in the detailed ledger
