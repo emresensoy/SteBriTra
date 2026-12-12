@@ -106,7 +106,7 @@ function popup(title, sub, lines, note) {
 }
 
 function initMap(catalog) {
-  const map = L.map("map", { scrollWheelZoom: false });
+  const map = L.map("map", { scrollWheelZoom: true });
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 15, // positions are rounded to about 1 km: no street-level zoom
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
