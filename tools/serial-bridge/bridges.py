@@ -68,7 +68,7 @@ def main():
 
     ssh = ["ssh", "-N", "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=3", "-o", "ExitOnForwardFailure=yes"]
     if os.path.exists(a.key):
-        ssh += ["-i", a.key, "-o", "BatchMode=yes"]
+        ssh += ["-i", a.key, "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=accept-new"]  # first run on a new PC: no prompt
     else:
         log("tunnel", f"no key at {a.key}: SSH will ask for the password on every (re)connect")
     threading.Thread(target=keep_running, args=("tunnel", ssh + forwards + [a.server]), daemon=True).start()
