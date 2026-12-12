@@ -42,8 +42,10 @@ LOGO = REPO / "docs/brand/logo-light.png"  # brand colours (docs/brand/README.md
 
 
 def facts() -> dict:
-    """Counts and one real transaction since the zero day, from docs/ledger/steps.json. scenes.json may use them
-    as {cups}, {orders}, {paid_phrase}, {cups_n}, {orders_n}, {paid_n} and {release_tx}."""
+    """Counts, one real transaction and the shares of one paid coffee order since the zero day, from
+    docs/ledger/steps.json. scenes.json may use them as {cups}, {orders}, {paid_phrase}, {cups_n}, {orders_n},
+    {paid_n}, {release_tx} and {pay_ref}, {pay_total}, {pay_supplier}, {pay_antennas}, {pay_platform}, {pay_tw}
+    (dollar amounts like "$2.93")."""
     steps = json.loads((REPO / "docs/ledger/steps.json").read_text())["steps"]
     sales = [x for x in steps if x["title"].endswith(": a customer pays for a cup")]
     orders = [x for x in steps if x["title"].endswith(": escrow created")]
@@ -56,8 +58,18 @@ def facts() -> dict:
     else:
         phrase = f"{len(paid)} of them {'was' if len(paid) == 1 else 'were'} already delivered and paid"
     tx = (paid or sales or [{"hash": ""}])[0]["hash"]
+    # the shares of the latest paid coffee order (the grower is the supplier shown in the payout scene)
+    coffee = [x for x in paid if any(c["name"] == "Coffee supplier" for c in x["changes"])]
+    pay = {"pay_ref": "-", "pay_total": "-", "pay_supplier": "-", "pay_antennas": "-", "pay_platform": "-", "pay_tw": "-"}
+    if coffee:
+        ch = coffee[-1]["changes"]
+        total = lambda pre: sum(float(c["change"]) for c in ch if c["name"].startswith(pre))
+        usd = lambda v: f"${abs(v):.2f}"
+        pay = {"pay_ref": coffee[-1]["title"].split(":")[0].replace("Order #", ""), "pay_total": usd(total("Escrow of order")),
+               "pay_supplier": usd(total("Coffee supplier")), "pay_antennas": usd(total("Gateway owner")),
+               "pay_platform": usd(total("Platform")), "pay_tw": usd(total("Trustless Work"))}
     return {"cups": many(len(sales), "cup of coffee", "cups of coffee"), "orders": many(len(orders), "supply order", "supply orders"),
-            "paid_phrase": phrase, "cups_n": len(sales), "orders_n": len(orders), "paid_n": len(paid), "release_tx": tx}
+            "paid_phrase": phrase, "cups_n": len(sales), "orders_n": len(orders), "paid_n": len(paid), "release_tx": tx, **pay}
 
 
 def resolve(x, f: dict):
@@ -214,6 +226,12 @@ body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; font-family: 
 .tile .small { font-size: 38px; margin-top: 14px; }
 .check { position: absolute; font-size: 44px; font-weight: bold; background: #fff; border: 4px solid #2b2b2b; border-radius: 22px; padding: 18px 28px; }
 .check::before { content: "✔ "; color: #1a7f37; }
+.shares { position: absolute; background: #fff; border: 4px solid #2b2b2b; border-radius: 24px; overflow: hidden; font-size: 34px;
+  box-shadow: 0 6px 0 rgba(0,0,0,.08); }
+.shares .head { background: #101d2d; color: #fff; font-weight: bold; padding: 14px 24px; font-size: 32px; }
+.shares .r { display: flex; justify-content: space-between; gap: 24px; padding: 10px 24px; border-top: 2px solid #e3e8ee; }
+.shares .r:first-of-type { background: #d5f7f1; font-weight: bold; }
+.shares .r b { font-variant-numeric: tabular-nums; }
 """
 
 
@@ -257,6 +275,9 @@ def cartoon_html(v: dict) -> str:
         parts.append(f'<div class="coin" style="left:{c[0]}px;top:{c[1]}px">$</div>')
     for t in v.get("tags", []):
         parts.append(f'<div class="tag" style="left:{t["x"]}px;top:{t["y"]}px">{e(t["text"])}</div>')
+    for t in v.get("shares", []):  # a table of who gets how much: {x, y, w, title, rows: [[who, amount], ...]}
+        rows = "".join(f'<div class="r"><span>{e(a)}</span><b>{e(b)}</b></div>' for a, b in t["rows"])
+        parts.append(f'<div class="shares" style="left:{t["x"]}px;top:{t["y"]}px;width:{t.get("w", 520)}px"><div class="head">{e(t["title"])}</div>{rows}</div>')
     for t in v.get("tiles", []):
         parts.append(f'<div class="tile" style="left:{t["x"]}px;top:{t.get("y", 260)}px;width:{t.get("w", 500)}px">'
                      f'<div class="big">{e(str(t["big"]))}</div><div class="small">{e(t["small"])}</div></div>')
@@ -464,7 +485,8 @@ def cmd_screenplay() -> None:
             pic = "Cartoon: " + ", ".join(c.get("label") or c["c"] for c in v.get("cast", []))
             bits = [v.get("title", "")] + [f"“{c['say']}”" for c in v.get("cast", []) if c.get("say")]
             bits += [n["title"] for n in v.get("notes", [])] + [c["text"] for c in v.get("checks", [])]
-            bits += [f"{t['big']} {t['small']}" for t in v.get("tiles", [])] + [v.get("caption", "")]
+            bits += [f"{t['big']} {t['small']}" for t in v.get("tiles", [])]
+            bits += [t["title"] + ": " + ", ".join(f"{a} {b}" for a, b in t["rows"]) for t in v.get("shares", [])] + [v.get("caption", "")]
             onscreen = " · ".join(b for b in bits if b)
         else:
             pic = f"Slide ({v['kind']})"

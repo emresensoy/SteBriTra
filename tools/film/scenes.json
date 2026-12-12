@@ -118,14 +118,14 @@
         "cast": [
           {
             "c": "customer",
-            "x": 420,
+            "x": 330,
             "y": 900,
             "h": 520,
             "say": "One coffee, please!"
           },
           {
             "c": "machine",
-            "x": 1180,
+            "x": 1000,
             "y": 900,
             "h": 540,
             "say": "Scan me and pay!"
@@ -134,11 +134,11 @@
         "arrows": [
           {
             "from": [
-              640,
+              530,
               560
             ],
             "to": [
-              960,
+              800,
               560
             ],
             "text": "payment",
@@ -147,24 +147,34 @@
         ],
         "coins": [
           [
-            800,
+            665,
             400
           ]
         ],
-        "tags": [
+        "shares": [
           {
-            "x": 1640,
-            "y": 560,
-            "text": "small share → platform"
-          },
-          {
-            "x": 1640,
-            "y": 650,
-            "text": "small share → antenna owner"
+            "x": 1270,
+            "y": 300,
+            "w": 620,
+            "title": "One cup: $2.00",
+            "rows": [
+              [
+                "The machine keeps",
+                "$1.90"
+              ],
+              [
+                "Platform (3 %)",
+                "$0.06"
+              ],
+              [
+                "Antenna owner (2 %)",
+                "$0.04"
+              ]
+            ]
           }
         ]
       },
-      "narration": "A customer scans the code on the machine and pays with a phone wallet. The money goes straight into the machine's wallet. A small share goes to the platform, and a small share to the owner of the radio antenna."
+      "narration": "A customer scans the code on the machine and pays two dollars with a phone wallet. The money goes straight into the machine's wallet. The machine keeps one dollar ninety. Six cents go to the platform, and four cents to the owner of the radio antenna."
     },
     {
       "id": "c06",
@@ -412,9 +422,35 @@
             "y": 980,
             "text": "opens only after delivery"
           }
+        ],
+        "shares": [
+          {
+            "x": 560,
+            "y": 40,
+            "w": 580,
+            "title": "Order {pay_ref}: {pay_total}",
+            "rows": [
+              [
+                "The coffee grower",
+                "{pay_supplier}"
+              ],
+              [
+                "Antenna owners",
+                "{pay_antennas}"
+              ],
+              [
+                "Platform",
+                "{pay_platform}"
+              ],
+              [
+                "Trustless Work",
+                "{pay_tw}"
+              ]
+            ]
+          }
         ]
       },
-      "narration": "When the goods arrive, someone holds the machine's button to confirm the delivery. Only then does the safe box open and share the money out: almost all of it to the supplier, and a little to the antenna owners and the platform."
+      "narration": "When the goods arrive, someone holds the machine's button to confirm the delivery. Only then does the safe box open and share the money out. In coffee order {pay_ref}, the grower received {pay_supplier} of the {pay_total}. The rest went to the antenna owners, the platform and the safe box service."
     },
     {
       "id": "c12",
