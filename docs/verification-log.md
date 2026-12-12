@@ -292,3 +292,18 @@ Zero day 3 period (withdrawal and sweeps) were cleared from `docs/ledger/manual.
   message counter 31. Joined.
 - Card B (supplier 1, device 176, counter 2) and Card C (supplier 2, device 192, counter 1): rebooted, joined.
 - TTN downlink queues of card-a, card-b and card-c: empty.
+
+## 2026-12-12 — Acceptance gateway share (D-013) on testnet
+
+- `cargo test`: machine-wallet 20 passed, splitter 8 passed (three gateway shares, one transfer per gateway, fund
+  for unregistered or failing gateways). Server `npm test`: 33 passed.
+- No open order (all of #32 to #37 released). New splitter deployed (admin: platform) with shares supplier 9400,
+  order 100, acceptance 100, confirmation 100, platform 300, platform in escrow:
+  `CAPVK7SOGXSXUI3OQ24EM76Y6CZ7GYK435AD5GHS4DIJVEJ3QGNSSKAX`; the machine wallet allowed in it (`is_wallet` true).
+- Machine wallet upgraded in place (`upgrade`, new wasm hash `7b83916f…98de8`) and `update_config` with the new
+  splitter; `config` returns it; `release` now takes `accept_gateway`. The old splitter
+  `CARDPHTUZRKI3IC6IB424C5DBN6XGYUFOAGBBLN2GCS4KUOG6OSXX7AU` holds 0 USDC ("Old splitter" in the ledger).
+- Server env `SPLITTER_ID` updated (backup kept), server restarted. The database got the columns `accept_gateway`,
+  `accept_gateway_owner` and `supplier_stroops`; the released orders' supplier amounts were filled with the old
+  two-gateway split and match what the supplier wallets received (e.g. #32 2.7748914, #33 1.666829).
+- To check with the next order: the acceptance gateway's owner receives a share in the release transaction.

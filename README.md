@@ -11,7 +11,7 @@ A vending machine in Türkiye knows when it is running out of coffee, cups or mi
 1. **The machine orders.** When stock runs low, the machine's board signs an order with its secure chip and sends it over LoRa.
 2. **The money is locked.** The machine's wallet on Stellar checks the signature and its spending limits, then locks the payment in escrow (USDC).
 3. **The supplier delivers.** When the delivery arrives, a button press on the machine signs a confirmation.
-4. **Everyone is paid.** The escrow is released. The supplier gets about 94.7 %. Each of the two LoRa gateways that carried the packets gets about 1 %, and the platform gets 3 %.
+4. **Everyone is paid.** The escrow is released. The supplier gets about 93.7 %. Each LoRa gateway that carried one of the order's three signed packets (order, acceptance, confirmation) gets about 1 %, and the platform gets 3 %.
 5. **Local money.** The coffee supplier in Vietnam receives Vietnamese dong (VND) on a VietQR bank code.
 
 The machine never holds a private key that can leave the chip. It can only spend within its limits and only to registered suppliers.

@@ -126,3 +126,16 @@ the card kept showing the order as unpaid, until the notice was sent again by ha
 payment notices, so the server now sends the notice of a released order again on the supplier card's heartbeats: at
 most twice, at least 2 minutes apart, and only within 15 minutes of the release (events `payment_resent`). The card
 treats a repeated notice as the same payment.
+
+## D-013 (2026-12-12): The gateway that carries the supplier's acceptance is paid too
+
+Until now the splitter paid only the gateways that carried the machine's two packets (the order and the delivery
+confirmation). The supplier card's signed acceptance also travels over a gateway, often a different one: Card C's
+acceptances went through the office gateways, which earned nothing. Every gateway that carries one of an order's three
+signed packets is now paid the same share. The splitter divides the escrow's payout 9400 : 100 : 100 : 100 (supplier,
+order-packet gateway, acceptance-packet gateway, confirmation-packet gateway); the supplier gets about 93.7 % instead of
+94.7 %, each gateway about 1 %. A gateway that carried several packets gets their shares in one transfer; an
+unregistered one's share goes to the fund. The machine wallet's `release` takes the acceptance gateway as a fourth
+argument. On testnet a new splitter was deployed (the splitter has no upgrade function) and the machine wallet was
+upgraded in place and pointed to it; no order was open at that moment. Orders #32 to #37 were released by the old
+splitter and keep their two-gateway split (the server stores what each order paid its supplier).

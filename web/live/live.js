@@ -33,7 +33,7 @@ function renderStatus(s) {
 
 function gatewayCell(o) {
   const g = (id, credited) => (id ? h("span", { title: credited ? "registered: share paid to the owner" : "not registered: share went to the fund" }, id, credited ? "" : " (fund)") : "–");
-  return h("td", {}, g(o.orderGateway, o.orderGatewayCredited), " / ", g(o.confirmGateway, o.confirmGatewayCredited));
+  return h("td", {}, g(o.orderGateway, o.orderGatewayCredited), " / ", g(o.acceptGateway, o.acceptGatewayCredited), " / ", g(o.confirmGateway, o.confirmGatewayCredited));
 }
 
 function renderOrders(orders) {
@@ -68,12 +68,14 @@ function split(o) {
   const received = toStroops(o.receivedBySplitterUsdc);
   if (amount === null || received === null) return null;
   const gw = (received * 100n) / 9700n;
+  const three = o.gatewayShares === 3; // orders released before D-013 paid two gateway shares
   return [
     ["Locked in escrow", usdc(o.amountUsdc, true)],
     ["Platform 3 % + Trustless Work fee 0.3 %", usdc(fromStroops(amount - received), true)],
     ["Splitter received", usdc(o.receivedBySplitterUsdc, true)],
-    ["Supplier (about 94.7 %)", usdc(o.supplierShareUsdc, true)],
+    [`Supplier (about ${three ? "93.7" : "94.7"} %)`, usdc(o.supplierShareUsdc, true)],
     [`Order gateway (${o.orderGateway || "none"})${o.orderGatewayCredited ? "" : ", paid to the fund"}`, usdc(fromStroops(gw), true)],
+    ...(three ? [[`Acceptance gateway (${o.acceptGateway || "none"})${o.acceptGatewayCredited ? "" : ", paid to the fund"}`, usdc(fromStroops(gw), true)]] : []),
     [`Confirmation gateway (${o.confirmGateway || "none"})${o.confirmGatewayCredited ? "" : ", paid to the fund"}`, usdc(fromStroops(gw), true)],
   ];
 }

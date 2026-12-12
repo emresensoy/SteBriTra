@@ -96,10 +96,20 @@ export type UplinkOutcome =
   | { kind: "confirmation"; orderIds: number[] }
   | { kind: "acceptance"; orderIds: number[] };
 
-/** Supplier share of the splitter's amount: same integer maths as contracts/splitter. */
+/** One gateway share of the splitter's amount (order, acceptance or confirmation packet): same integer maths as contracts/splitter. */
+export function gatewayShare(received: bigint): bigint {
+  return (received * 100n) / 9700n;
+}
+
+/** Supplier share of the splitter's amount: what is left after the three gateway shares. */
 export function supplierShare(received: bigint): bigint {
-  const gw = (received * 100n) / 9700n;
-  return received - 2n * gw;
+  return received - 3n * gatewayShare(received);
+}
+
+/** What a released order paid its supplier (orders released before D-013 paid two gateway shares, not three). */
+export function supplierPaid(o: { received_stroops: string | null; supplier_stroops: string | null }): bigint {
+  if (o.supplier_stroops !== null) return BigInt(o.supplier_stroops);
+  return o.received_stroops === null ? 0n : supplierShare(BigInt(o.received_stroops));
 }
 
 export class OrderService {
@@ -353,7 +363,13 @@ export class OrderService {
         log("supplier acceptance rejected", { device: u.deviceId, reason });
         return { kind: "rejected", reason };
       }
-      for (const o of open) store.event(o.id, "supplier_accepted", hash, `accepted by the supplier's card ${u.deviceId} (SE050 signature checked on-chain)`);
+      // The gateway that carried the acceptance earns a share at release, like those of the order and the confirmation.
+      const gw = u.simulated ? { creditedGateway: null, bestGateway: null, owner: null } : this.d.registry.choose(u.rx);
+      const acceptGateway = gw.creditedGateway ?? gw.bestGateway;
+      for (const o of open) {
+        store.update(o.id, { accept_gateway: acceptGateway, accept_gateway_owner: gw.owner });
+        store.event(o.id, "supplier_accepted", hash, `accepted by the supplier's card ${u.deviceId}${acceptGateway ? ` via ${acceptGateway}` : ""} (SE050 signature checked on-chain)`);
+      }
       log("supplier accepted orders", { supplier: supplierId, refs: open.map((o) => o.order_ref), tx: hash });
     }
     // Acknowledge every accepted order (also when the card sent an acceptance again).
@@ -406,7 +422,7 @@ export class OrderService {
       const repeats = at(o.id, "'payment_resent'");
       if (repeats.length >= PAYMENT_REPEATS) continue;
       if (now - (repeats.at(-1) ?? released) < (this.d.renoticeAfterMs ?? RENOTICE_AFTER_MS)) continue;
-      const notice = encodePaymentNotice(o.order_ref, supplierShare(BigInt(o.received_stroops)));
+      const notice = encodePaymentNotice(o.order_ref, supplierPaid(o));
       if (!(await this.d.downlinks.push(deviceId, notice).catch(() => false))) continue;
       store.event(o.id, "payment_resent", null, `payment notice sent again to ${deviceId}`);
       log("payment notice sent again", { id: o.id, ref: o.order_ref, device: deviceId });
@@ -419,11 +435,11 @@ export class OrderService {
     const o = store.get(orderId);
     if (!o || o.state !== "confirmed") return;
     try {
-      const r = await this.d.wallet.release(o.order_ref, o.order_gateway_owner, o.confirm_gateway_owner);
+      const r = await this.d.wallet.release(o.order_ref, o.order_gateway_owner, o.accept_gateway_owner, o.confirm_gateway_owner);
       const rel = store.transition(
         o.id,
         "released",
-        { received_stroops: r.received.toString(), error: null },
+        { received_stroops: r.received.toString(), supplier_stroops: supplierShare(r.received).toString(), error: null },
         r.hash,
         `splitter received ${formatUsdc(r.received)} USDC; supplier ${formatUsdc(supplierShare(r.received))}`,
       );
@@ -460,7 +476,7 @@ export class OrderService {
     }
     const orders = store.inStates(["released", "payout_failed"]).filter((o) => o.supplier_id === SUPPLIER.COFFEE);
     if (orders.length === 0) throw new Error("no released coffee orders to pay out");
-    const total = orders.reduce((s, o) => s + supplierShare(BigInt(o.received_stroops ?? "0")), 0n);
+    const total = orders.reduce((s, o) => s + supplierPaid(o), 0n);
     const t = now();
     const ins = db
       .prepare("INSERT INTO payouts (backend, usdc_stroops, state, created_at, updated_at) VALUES (?, ?, 'pending', ?, ?)")

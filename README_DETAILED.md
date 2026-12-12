@@ -83,8 +83,9 @@ Split of every order:
 
 | Receiver | Share | How |
 |---|---|---|
-| Supplier | about 94.7 % | Splitter, 9500 of the remaining 9700 parts |
+| Supplier | about 93.7 % | Splitter, 9400 of the remaining 9700 parts |
 | Gateway that carried the order packet | about 1.0 % | Splitter, 100 parts |
+| Gateway that carried the supplier's acceptance packet | about 1.0 % | Splitter, 100 parts (D-013) |
 | Gateway that carried the confirmation packet | about 1.0 % | Splitter, 100 parts |
 | Platform | 3 % | Trustless Work `platformFee` |
 | Trustless Work protocol fee | 0.3 % | Taken by the escrow |

@@ -16,7 +16,12 @@ export interface WalletPort {
   payee(supplierId: number): Promise<string | null>;
   placeOrder(message: Buffer, signature: Buffer, amountStroops: bigint, escrowId: string): Promise<string>;
   confirmDelivery(message: Buffer, signature: Buffer): Promise<{ hash: string; orderRefs: number[] }>;
-  release(orderRef: number, orderGatewayOwner: string | null, confirmGatewayOwner: string | null): Promise<{ hash: string; received: bigint }>;
+  release(
+    orderRef: number,
+    orderGatewayOwner: string | null,
+    acceptGatewayOwner: string | null,
+    confirmGatewayOwner: string | null,
+  ): Promise<{ hash: string; received: bigint }>;
   expire(orderRef: number): Promise<string>;
   spentToday(): Promise<bigint>;
   balance(address: string): Promise<bigint>;
@@ -61,12 +66,13 @@ export class ChainWallet implements WalletPort {
     return { hash: r.hash, orderRefs: (r.value ?? []).map(Number) };
   }
 
-  async release(orderRef: number, orderGatewayOwner: string | null, confirmGatewayOwner: string | null) {
+  async release(orderRef: number, orderGatewayOwner: string | null, acceptGatewayOwner: string | null, confirmGatewayOwner: string | null) {
     const r = await this.chain.invoke<bigint>(
       this.walletId,
       "release",
       sc.u32(orderRef),
       sc.optAddress(orderGatewayOwner),
+      sc.optAddress(acceptGatewayOwner),
       sc.optAddress(confirmGatewayOwner),
     );
     return { hash: r.hash, received: BigInt(r.value ?? 0) };

@@ -75,7 +75,7 @@ const named = (key: string, name: string, role: string): void => {
   if (a) accounts.set(a, { name, role });
 };
 named("MACHINE_WALLET_ID", "Machine wallet", "The coffee machine's wallet contract. Receives the customers' payments and pays the suppliers through escrow.");
-named("SPLITTER_ID", "Splitter", "Contract that splits a released payment between the supplier and the two gateway owners.");
+named("SPLITTER_ID", "Splitter", "Contract that splits a released payment between the supplier and the owners of the gateways that carried the order, the acceptance and the confirmation (D-013).");
 named("FEE_PAYER_ADDRESS", "Fee payer", "The server's operating account. Pays network fees and submits the orders Card A signed.");
 named("MACHINE_OWNER_ADDRESS", "Machine owner", "The business that owns the machine. Administers the machine wallet.");
 named("PLATFORM_ADDRESS", "Platform", "SteBriTra. Receives the 3 % platform fee of every order.");
@@ -402,7 +402,7 @@ body += `<h1>SteBriTra: where the money goes, step by step</h1>
 <li>Each sale uses stock. When an item reaches its limit, Card A builds an order and signs it with the SE050 secure element. The order travels over LoRaWAN through a gateway to the server.</li>
 <li>The server prices the order in TRY with the Reflector exchange rate, creates a Trustless Work escrow, and the machine wallet contract moves the money into it after checking the card's signature and its limits.</li>
 <li>When the goods arrive, a long press on Card A sends a signed delivery confirmation.</li>
-<li>The escrow is released: 0.3 % to Trustless Work, 3 % to the platform, and the rest to the splitter, which pays the supplier (about 94.7 %) and 1 % each to the owners of the gateways that carried the order and the confirmation.</li>
+<li>The escrow is released: 0.3 % to Trustless Work, 3 % to the platform, and the rest to the splitter, which pays the supplier (about 93.7 %) and 1 % each to the owners of the gateways that carried the order, the supplier's acceptance and the confirmation. Orders released before D-013 (until order #37) paid two gateway shares and about 94.7 % to the supplier.</li>
 </ol>
 <p>Every step below is one Stellar transaction. The tables show the USDC balance of each account that changed: before, change, after. Network fees are paid in XLM and are listed under each step.</p>
 

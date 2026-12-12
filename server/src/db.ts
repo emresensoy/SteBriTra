@@ -28,10 +28,13 @@ CREATE TABLE IF NOT EXISTS orders (
   state                 TEXT NOT NULL,
   order_gateway         TEXT,
   order_gateway_owner   TEXT,
+  accept_gateway        TEXT,
+  accept_gateway_owner  TEXT,
   confirm_gateway       TEXT,
   confirm_gateway_owner TEXT,
   confirmation_hash     TEXT,
   received_stroops      TEXT,
+  supplier_stroops      TEXT,
   payout_id             INTEGER,
   error                 TEXT,
   created_at            INTEGER NOT NULL,
@@ -113,6 +116,16 @@ export function openDb(file: string): Db {
   const db = new DatabaseSync(file);
   db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
   db.exec(SCHEMA);
+  // Columns added after the first deployment (CREATE TABLE IF NOT EXISTS leaves an existing table as it is).
+  const orderColumns = new Set((db.prepare("PRAGMA table_info(orders)").all() as Array<{ name: string }>).map((c) => c.name));
+  for (const c of ["accept_gateway", "accept_gateway_owner", "supplier_stroops"]) {
+    if (!orderColumns.has(c)) db.exec(`ALTER TABLE orders ADD COLUMN ${c} TEXT`);
+  }
+  if (!orderColumns.has("supplier_stroops")) {
+    // Orders released before the acceptance gateway share (D-013) paid two gateway shares.
+    db.exec(`UPDATE orders SET supplier_stroops = CAST(CAST(received_stroops AS INTEGER) - 2 * (CAST(received_stroops AS INTEGER) * 100 / 9700) AS TEXT)
+             WHERE received_stroops IS NOT NULL`);
+  }
   return db;
 }
 

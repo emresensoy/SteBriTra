@@ -119,7 +119,7 @@ const exampleHtml = ((): string => {
 <p>The machine ordered ${esc(goodsOf(example.ref))} from ${esc(supplierOf(example.ref))}${price ? ` for ${price} lira` : ""}.
 At that day's rate this was ${usd(locked)}, which went into the safe box. When the order was paid, the safe box sent:</p>
 <table class="split"><tr><td>to the supplier</td><td class="num">${usd(supplier)}</td></tr>
-<tr><td>to the antenna owners (for carrying the order and the delivery message)</td><td class="num">${usd(antennas)}</td></tr>
+<tr><td>to the antenna owners (for carrying the messages)</td><td class="num">${usd(antennas)}</td></tr>
 <tr><td>to the platform</td><td class="num">${usd(platform)}</td></tr>
 <tr><td>to Trustless Work (the safe box service)</td><td class="num">${usd(tw)}</td></tr></table></div>`;
 })();
@@ -209,8 +209,9 @@ order. If any item runs out, the machine refuses the sale. (These are small demo
   <li><b>The goods arrive.</b> Someone holds the machine's button to confirm the delivery, and the machine refills its stock count.</li>
   <li><b>Everyone is paid.</b> Only now the safe box opens. The supplier's box shows “paid”.</li>
 </ol></div>
-<p>Of the money in the safe box, about 94.7 % goes to the supplier, about 1 % to each of the two antennas that carried the order and the
-delivery message, 3 % to the platform and 0.3 % to Trustless Work, the service that runs the safe boxes.</p>
+<p>Of the money in the safe box, about 93.7 % goes to the supplier, about 1 % to each antenna that carried one of the three signed
+messages (the order, the supplier's “I accept” and the delivery message), 3 % to the platform and 0.3 % to Trustless Work, the service
+that runs the safe boxes.</p>
 ${exampleHtml}
 
 <h2>6. What travels over the radio</h2>

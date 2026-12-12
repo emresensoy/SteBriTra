@@ -5,7 +5,7 @@ Soroban contracts (Rust, `soroban-sdk` 30.0.0).
 | Contract | Role |
 |---|---|
 | `machine-wallet` | Holds the vending machine's USDC. Accepts only orders and delivery confirmations signed by the card (P-256, SHA-256, low-S), with a strictly increasing counter. Enforces per-order and daily limits and the payee list. Drives the Trustless Work escrow directly: funds it, marks the milestone, approves and releases it, and opens a dispute when an order expires. |
-| `splitter` | Receives the released escrow funds and pays supplier, order-packet gateway and confirmation-packet gateway (9500 : 100 : 100). The platform's 3 % is taken by the escrow (`platformFee`). Unregistered or failing gateway shares go to the fund account. |
+| `splitter` | Receives the released escrow funds and pays supplier, order-packet gateway, acceptance-packet gateway and confirmation-packet gateway (9400 : 100 : 100 : 100, D-013). The platform's 3 % is taken by the escrow (`platformFee`). Unregistered or failing gateway shares go to the fund account. |
 
 No own escrow contract: Trustless Work accepts contract addresses in every role (see `docs/decisions.md` D-001).
 
@@ -14,10 +14,10 @@ No own escrow contract: Trustless Work accepts contract addresses in every role 
 1. The server deploys a Trustless Work single-release escrow through the API: approver, release signer and service provider = machine wallet; receiver = splitter; dispute resolver = server account; `platformFee` 3.
 2. `place_order(message, signature, amount, escrow)`, operator-signed: checks the card signature, counter, payee, limits and the escrow's roles and amount, then calls `fund_escrow`.
 3. `confirm_delivery(message, signature, proof)`, card-signed, anyone may submit: marks the listed orders confirmed. `proof` is reserved for an NFC authenticity tag and must be empty.
-4. `release(order_ref, order_gateway, confirm_gateway)`, operator-signed: `change_milestone_status`, `approve_milestone`, `release_funds`, then `splitter.distribute`.
+4. `release(order_ref, order_gateway, accept_gateway, confirm_gateway)`, operator-signed: `change_milestone_status`, `approve_milestone`, `release_funds`, then `splitter.distribute`.
 5. `expire(order_ref)`, anyone, after `order_timeout`: opens a dispute so the resolver can return the funds to the wallet.
 
-Effective shares of an order: supplier about 94.7 %, each gateway about 1.0 %, platform 3 %, Trustless Work protocol fee 0.3 %.
+Effective shares of an order: supplier about 93.7 %, each of the three gateways about 1.0 %, platform 3 %, Trustless Work protocol fee 0.3 %.
 
 ## Build and test
 

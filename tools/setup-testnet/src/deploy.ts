@@ -102,7 +102,7 @@ async function main(): Promise<void> {
       token: usdcId,
       fund: need("FUND_ADDRESS"),
       platform,
-      shares: { supplier: 9500, order_gateway: 100, confirm_gateway: 100, platform: 300 },
+      shares: { supplier: 9400, order_gateway: 100, accept_gateway: 100, confirm_gateway: 100, platform: 300 },
       platform_in_escrow: true,
     };
     splitter = stellar(

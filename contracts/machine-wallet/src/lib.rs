@@ -184,6 +184,7 @@ pub trait SplitterInterface {
         amount: i128,
         supplier: Address,
         order_gateway: Option<Address>,
+        accept_gateway: Option<Address>,
         confirm_gateway: Option<Address>,
     );
 }
@@ -465,12 +466,14 @@ impl MachineWallet {
     }
 
     /// Releases a confirmed order's escrow to the splitter and has it pay the supplier and the
-    /// gateways. Gateways are the owners of the gateways that carried the order and the
-    /// confirmation packets (`None` = not registered). Returns the amount the splitter received.
+    /// gateways. Gateways are the owners of the gateways that carried the order, the supplier's
+    /// acceptance and the confirmation packets (`None` = not registered). Returns the amount the
+    /// splitter received.
     pub fn release(
         env: Env,
         order_ref: u32,
         order_gateway: Option<Address>,
+        accept_gateway: Option<Address>,
         confirm_gateway: Option<Address>,
     ) -> Result<i128, Error> {
         let cfg = config(&env);
@@ -502,6 +505,7 @@ impl MachineWallet {
             &received,
             &order.payee,
             &order_gateway,
+            &accept_gateway,
             &confirm_gateway,
         );
         order.status = OrderStatus::Released;

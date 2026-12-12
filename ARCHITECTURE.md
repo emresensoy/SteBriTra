@@ -162,9 +162,10 @@ Rules:
 Receives released escrow funds and distributes them.
 
 - Shares are parameters in basis points. Sum must be 10000.
-- Current shares: supplier 9500, order-packet gateway 100, confirmation-packet gateway 100, platform 300.
-- If the platform share is collected by the Trustless Work platform fee, the splitter distributes only the remaining three shares.
-- If both packets were carried by the same gateway, that gateway receives both gateway shares.
+- Current shares: supplier 9400, order-packet gateway 100, acceptance-packet gateway 100, confirmation-packet gateway 100,
+  platform 300 (D-013: every gateway that carried one of the order's three signed packets is paid).
+- If the platform share is collected by the Trustless Work platform fee, the splitter distributes only the remaining four shares.
+- A gateway that carried several of the packets receives all of their shares, in one transfer.
 - If a gateway transfer fails (for example, missing trustline) or the gateway is not registered, the share goes to the fund account.
 
 ### 5.3 contracts/escrow (fallback)
@@ -301,8 +302,9 @@ Constraints:
 3. `escrowed` — wallet contract accepted the order; funds are in escrow.
 4. `notified` — supplier card shows the order.
 5. `confirmed` — signed delivery confirmation received; confirmation-packet gateway recorded.
-   Event `supplier_accepted` (not a state): the supplier card's signed acceptance is recorded on-chain. It can come
-   before or after the confirmation; with a registered supplier card, the release waits for it.
+   Event `supplier_accepted` (not a state): the supplier card's signed acceptance is recorded on-chain and the
+   acceptance-packet gateway is recorded. It can come before or after the confirmation; with a registered supplier
+   card, the release waits for it.
 6. `released` — escrow released; splitter paid supplier, gateways, platform.
 7. `paid_out` — coffee supplier only: Gaian order reached `completed`.
 

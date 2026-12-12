@@ -197,7 +197,7 @@ fn setup() -> Setup<'static> {
             token: asset.address(),
             fund: fund.clone(),
             platform: platform.clone(),
-            shares: Shares { supplier: 9500, order_gateway: 100, confirm_gateway: 100, platform: 300 },
+            shares: Shares { supplier: 9400, order_gateway: 100, accept_gateway: 100, confirm_gateway: 100, platform: 300 },
             platform_in_escrow: true,
         },),
     );
@@ -309,15 +309,17 @@ fn full_order_flow_pays_supplier_gateways_platform() {
     assert_eq!(s.wallet.spent_today(), USDC);
 
     assert_eq!(confirm(&mut s, &[order_ref]), vec![&s.env, order_ref]);
-    let received = s.wallet.release(&order_ref, &Some(g1.clone()), &Some(g2.clone()));
+    let g3 = Address::generate(&s.env);
+    let received = s.wallet.release(&order_ref, &Some(g1.clone()), &Some(g3.clone()), &Some(g2.clone()));
 
-    // 1 USDC: Trustless Work 0.3 %, platform 3 %, splitter 96.7 % split 9500:100:100.
+    // 1 USDC: Trustless Work 0.3 %, platform 3 %, splitter 96.7 % split 9400:100:100:100.
     assert_eq!(received, 9_670_000);
     assert_eq!(s.token.balance(&s.tw_fee), 30_000);
     assert_eq!(s.token.balance(&s.platform), 300_000);
     assert_eq!(s.token.balance(&g1), 99_690);
     assert_eq!(s.token.balance(&g2), 99_690);
-    assert_eq!(s.token.balance(&s.coffee_supplier), 9_470_620); // 94.7 %
+    assert_eq!(s.token.balance(&g3), 99_690);
+    assert_eq!(s.token.balance(&s.coffee_supplier), 9_370_930); // 93.7 %
     assert_eq!(s.token.balance(&s.splitter), 0);
     let o = s.wallet.order(&order_ref).unwrap();
     assert_eq!(o.status, OrderStatus::Released);
@@ -330,8 +332,8 @@ fn one_confirmation_covers_several_orders() {
     let (coffee, _) = place(&mut s, 1, &[(1, 1)], 9_000_000);
     let (cups_milk, _) = place(&mut s, 2, &[(2, 1), (3, 1)], 4 * USDC);
     confirm(&mut s, &[coffee, cups_milk]);
-    s.wallet.release(&coffee, &None, &None);
-    s.wallet.release(&cups_milk, &None, &None);
+    s.wallet.release(&coffee, &None, &None, &None);
+    s.wallet.release(&cups_milk, &None, &None, &None);
     assert!(s.token.balance(&s.coffee_supplier) > 0);
     assert!(s.token.balance(&s.service_provider) > 0);
 }
@@ -369,7 +371,7 @@ fn release_needs_operator_auth() {
     let (r, _) = place(&mut s, 1, &[(1, 1)], USDC);
     confirm(&mut s, &[r]);
     s.env.set_auths(&[]);
-    assert!(s.wallet.try_release(&r, &None, &None).is_err());
+    assert!(s.wallet.try_release(&r, &None, &None, &None).is_err());
 }
 
 #[test]
@@ -478,7 +480,7 @@ fn escrow_that_does_not_pay_the_splitter_is_rejected() {
 fn release_requires_confirmation() {
     let mut s = setup();
     let (r, _) = place(&mut s, 1, &[(1, 1)], USDC);
-    assert_eq!(s.wallet.try_release(&r, &None, &None).unwrap_err(), Ok(Error::WrongOrderStatus));
+    assert_eq!(s.wallet.try_release(&r, &None, &None, &None).unwrap_err(), Ok(Error::WrongOrderStatus));
     let msg = s.card.confirm(&[99]);
     let sig = sig_bytes(&s.env, &s.card.sign(&msg));
     let res = s.wallet.try_confirm_delivery(&Bytes::from_slice(&s.env, &msg), &sig, &None);
@@ -607,13 +609,13 @@ fn a_supplier_with_a_card_must_accept_before_release() {
     confirm(&mut s, &[coffee, service]);
 
     // Coffee (supplier 1 has a card): no release without its acceptance.
-    assert_eq!(s.wallet.try_release(&coffee, &None, &None).unwrap_err(), Ok(Error::NotAcceptedBySupplier));
+    assert_eq!(s.wallet.try_release(&coffee, &None, &None, &None).unwrap_err(), Ok(Error::NotAcceptedBySupplier));
     // Service (supplier 2 has no card): released as before.
-    assert!(s.wallet.release(&service, &None, &None) > 0);
+    assert!(s.wallet.release(&service, &None, &None, &None) > 0);
 
     assert_eq!(accept(&s, &mut card_b, 1, &[coffee]), Ok(vec![&s.env, coffee]));
     assert!(s.wallet.accepted(&coffee).is_some());
-    assert!(s.wallet.release(&coffee, &None, &None) > 0);
+    assert!(s.wallet.release(&coffee, &None, &None, &None) > 0);
     assert_eq!(s.token.balance(&s.coffee_supplier) > 0, true);
 }
 

@@ -8,7 +8,7 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type { Db } from "../db.ts";
 import type { GatewayRegistry } from "../gateway-registry/index.ts";
 import type { OrderService } from "../orders/service.ts";
-import { supplierShare } from "../orders/service.ts";
+import { gatewayShare, supplierPaid } from "../orders/service.ts";
 import type { OrderRow, OrderStore } from "../orders/store.ts";
 import type { PaidSales } from "../sales/qr.ts";
 import type { WalletPort } from "../orders/wallet.ts";
@@ -51,10 +51,14 @@ function orderView(d: ApiDeps, o: OrderRow, withEvents = false) {
     usdPerTry: o.usd_per_try,
     amountUsdc: o.amount_stroops ? formatUsdc(BigInt(o.amount_stroops)) : null,
     receivedBySplitterUsdc: received !== null ? formatUsdc(received) : null,
-    supplierShareUsdc: received !== null ? formatUsdc(supplierShare(received)) : null,
+    supplierShareUsdc: received !== null ? formatUsdc(supplierPaid(o)) : null,
+    // 3 since D-013 (order, acceptance and confirmation packets), 2 for orders released before
+    gatewayShares: received !== null ? Number((received - supplierPaid(o)) / (gatewayShare(received) || 1n)) : null,
     escrow: o.escrow_id ? { id: o.escrow_id, url: `${d.explorer}/contract/${o.escrow_id}` } : null,
     orderGateway: o.order_gateway,
     orderGatewayCredited: o.order_gateway_owner !== null,
+    acceptGateway: o.accept_gateway,
+    acceptGatewayCredited: o.accept_gateway_owner !== null,
     confirmGateway: o.confirm_gateway,
     confirmGatewayCredited: o.confirm_gateway_owner !== null,
     payoutId: o.payout_id,
@@ -143,7 +147,7 @@ export async function buildApi(d: ApiDeps): Promise<FastifyInstance> {
         : [];
     const unpaid = orders
       .filter((o) => ["released", "payout_failed"].includes(o.state))
-      .reduce((s, o) => s + supplierShare(BigInt(o.received_stroops ?? "0")), 0n);
+      .reduce((s, o) => s + supplierPaid(o), 0n);
     return {
       supplierId,
       name: SUPPLIER_NAMES[supplierId],
@@ -174,10 +178,14 @@ export async function buildApi(d: ApiDeps): Promise<FastifyInstance> {
         let total = 0n;
         const history: Array<{ orderId: number; packet: string; usdc: string }> = [];
         for (const o of orders) {
-          const share = (BigInt(o.received_stroops!) * 100n) / 9700n;
+          const share = gatewayShare(BigInt(o.received_stroops!));
           if (o.order_gateway === g.gateway_id && o.order_gateway_owner === g.owner_address) {
             total += share;
             history.push({ orderId: o.id, packet: "order", usdc: formatUsdc(share) });
+          }
+          if (o.accept_gateway === g.gateway_id && o.accept_gateway_owner === g.owner_address) {
+            total += share;
+            history.push({ orderId: o.id, packet: "acceptance", usdc: formatUsdc(share) });
           }
           if (o.confirm_gateway === g.gateway_id && o.confirm_gateway_owner === g.owner_address) {
             total += share;

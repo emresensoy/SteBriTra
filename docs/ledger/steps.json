@@ -22,7 +22,7 @@
   },
   "names": {
     "CDIXKBBCQPOJMB7GLGPBAL5TMQUTDDMLWZRBPFFVYWFS3CDVHK4P62GG": "Machine wallet",
-    "CARDPHTUZRKI3IC6IB424C5DBN6XGYUFOAGBBLN2GCS4KUOG6OSXX7AU": "Splitter",
+    "CARDPHTUZRKI3IC6IB424C5DBN6XGYUFOAGBBLN2GCS4KUOG6OSXX7AU": "Old splitter",
     "GAE63L3PXPWRJIM3DGS55UDQVL3FGZ7MMBWY5GIOIIYRZTIIKPZKK7GO": "Fee payer",
     "GAK77I366MCTIT3BSXS4R2D6OE3QNUQKPSPCO4DZ5PUPW3PO5COY3F2J": "Machine owner",
     "GDEA6PJT53MZCUYLVZFMOL55PW3UA4AZZEUFFAMNYX7KIVRZUJDGH3TO": "Platform",
@@ -719,7 +719,7 @@
         },
         {
           "account": "CARDPHTUZRKI3IC6IB424C5DBN6XGYUFOAGBBLN2GCS4KUOG6OSXX7AU",
-          "name": "Splitter",
+          "name": "Old splitter",
           "before": "0.0000000",
           "change": "0",
           "after": "0.0000000"
@@ -771,7 +771,7 @@
         },
         {
           "account": "CARDPHTUZRKI3IC6IB424C5DBN6XGYUFOAGBBLN2GCS4KUOG6OSXX7AU",
-          "name": "Splitter",
+          "name": "Old splitter",
           "before": "0.0000000",
           "change": "0",
           "after": "0.0000000"
@@ -1499,7 +1499,7 @@
         },
         {
           "account": "CARDPHTUZRKI3IC6IB424C5DBN6XGYUFOAGBBLN2GCS4KUOG6OSXX7AU",
-          "name": "Splitter",
+          "name": "Old splitter",
           "before": "0.0000000",
           "change": "0",
           "after": "0.0000000"
@@ -1560,7 +1560,7 @@
         },
         {
           "account": "CARDPHTUZRKI3IC6IB424C5DBN6XGYUFOAGBBLN2GCS4KUOG6OSXX7AU",
-          "name": "Splitter",
+          "name": "Old splitter",
           "before": "0.0000000",
           "change": "0",
           "after": "0.0000000"
@@ -1621,7 +1621,7 @@
         },
         {
           "account": "CARDPHTUZRKI3IC6IB424C5DBN6XGYUFOAGBBLN2GCS4KUOG6OSXX7AU",
-          "name": "Splitter",
+          "name": "Old splitter",
           "before": "0.0000000",
           "change": "0",
           "after": "0.0000000"

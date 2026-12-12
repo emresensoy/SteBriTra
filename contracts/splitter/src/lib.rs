@@ -1,9 +1,11 @@
 #![no_std]
 //! Splitter: distributes the funds that an escrow released to this contract.
 //!
-//! Shares are basis points that sum to 10000. When the platform share is already taken by the
-//! escrow (Trustless Work `platformFee`), the splitter divides the amount between the remaining
-//! three shares in their ratio. A gateway share whose transfer fails, or whose gateway is not
+//! Shares are basis points that sum to 10000. Three gateway shares pay the gateways that carried an
+//! order's three signed packets: the machine's order, the supplier card's acceptance and the
+//! machine's delivery confirmation. When the platform share is already taken by the escrow
+//! (Trustless Work `platformFee`), the splitter divides the amount between the remaining four
+//! shares in their ratio. A gateway share whose transfer fails, or whose gateway is not
 //! registered, goes to the fund account. A failed supplier transfer aborts the whole call.
 
 use soroban_sdk::{
@@ -25,6 +27,8 @@ pub enum Error {
 pub struct Shares {
     pub supplier: u32,
     pub order_gateway: u32,
+    /// The gateway that carried the supplier card's acceptance.
+    pub accept_gateway: u32,
     pub confirm_gateway: u32,
     pub platform: u32,
 }
@@ -65,6 +69,7 @@ pub struct Distributed {
     pub amount: i128,
     pub supplier: Payment,
     pub order_gateway: Payment,
+    pub accept_gateway: Payment,
     pub confirm_gateway: Payment,
     pub platform: i128,
     /// Gateway shares redirected to the fund account (unregistered gateway or failed transfer).
@@ -76,7 +81,7 @@ const TTL_EXTEND_TO: u32 = 500_000;
 
 fn validate(env: &Env, cfg: &Config) {
     let s = &cfg.shares;
-    let sum = s.supplier as u64 + s.order_gateway as u64 + s.confirm_gateway as u64 + s.platform as u64;
+    let sum = s.supplier as u64 + s.order_gateway as u64 + s.accept_gateway as u64 + s.confirm_gateway as u64 + s.platform as u64;
     if sum != 10_000 {
         panic_with_error!(env, Error::SharesMustSumTo10000);
     }
@@ -132,6 +137,7 @@ impl Splitter {
         amount: i128,
         supplier: Address,
         order_gateway: Option<Address>,
+        accept_gateway: Option<Address>,
         confirm_gateway: Option<Address>,
     ) {
         wallet.require_auth();
@@ -153,34 +159,43 @@ impl Splitter {
 
         let s = &cfg.shares;
         let platform_weight = if cfg.platform_in_escrow { 0 } else { s.platform };
-        let total = (s.supplier + s.order_gateway + s.confirm_gateway + platform_weight) as i128;
+        let total = (s.supplier + s.order_gateway + s.accept_gateway + s.confirm_gateway + platform_weight) as i128;
         let order_gw_amount = amount * s.order_gateway as i128 / total;
+        let accept_gw_amount = amount * s.accept_gateway as i128 / total;
         let confirm_gw_amount = amount * s.confirm_gateway as i128 / total;
         let platform_amount = amount * platform_weight as i128 / total;
         // Rounding remainder goes to the supplier.
-        let supplier_amount = amount - order_gw_amount - confirm_gw_amount - platform_amount;
+        let supplier_amount = amount - order_gw_amount - accept_gw_amount - confirm_gw_amount - platform_amount;
 
         tok.transfer(&me, &supplier, &supplier_amount);
         if platform_amount > 0 {
             tok.transfer(&me, &cfg.platform, &platform_amount);
         }
 
-        let order_to = order_gateway.unwrap_or(cfg.fund.clone());
-        let confirm_to = confirm_gateway.unwrap_or(cfg.fund.clone());
+        // One transfer per gateway: a gateway that carried several of the packets gets its shares together.
+        let shares = [
+            (order_gateway.unwrap_or(cfg.fund.clone()), order_gw_amount),
+            (accept_gateway.unwrap_or(cfg.fund.clone()), accept_gw_amount),
+            (confirm_gateway.unwrap_or(cfg.fund.clone()), confirm_gw_amount),
+        ];
         let mut to_fund: i128 = 0;
-        let (order_paid, confirm_paid) = if order_to == confirm_to {
-            // One gateway carried both packets: one transfer with both shares.
-            let paid = pay_gateway(&tok, &me, &order_to, order_gw_amount + confirm_gw_amount, &cfg.fund, &mut to_fund);
-            (paid.clone(), paid)
-        } else {
-            (
-                pay_gateway(&tok, &me, &order_to, order_gw_amount, &cfg.fund, &mut to_fund),
-                pay_gateway(&tok, &me, &confirm_to, confirm_gw_amount, &cfg.fund, &mut to_fund),
-            )
-        };
+        let mut paid_to = [cfg.fund.clone(), cfg.fund.clone(), cfg.fund.clone()];
+        for i in 0..shares.len() {
+            if (0..i).any(|j| shares[j].0 == shares[i].0) {
+                continue; // paid together with an earlier share
+            }
+            let sum: i128 = shares.iter().filter(|(a, _)| *a == shares[i].0).map(|(_, v)| *v).sum();
+            let credited = pay_gateway(&tok, &me, &shares[i].0, sum, &cfg.fund, &mut to_fund);
+            for j in i..shares.len() {
+                if shares[j].0 == shares[i].0 {
+                    paid_to[j] = credited.clone();
+                }
+            }
+        }
         if to_fund > 0 {
             tok.transfer(&me, &cfg.fund, &to_fund);
         }
+        let [order_paid, accept_paid, confirm_paid] = paid_to;
 
         let event = Distributed {
             wallet,
@@ -188,6 +203,7 @@ impl Splitter {
             amount,
             supplier: Payment { to: supplier, amount: supplier_amount },
             order_gateway: Payment { to: order_paid, amount: order_gw_amount },
+            accept_gateway: Payment { to: accept_paid, amount: accept_gw_amount },
             confirm_gateway: Payment { to: confirm_paid, amount: confirm_gw_amount },
             platform: platform_amount,
             to_fund,

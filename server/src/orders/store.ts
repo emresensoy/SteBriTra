@@ -47,10 +47,15 @@ export interface OrderRow {
   state: OrderState;
   order_gateway: string | null;
   order_gateway_owner: string | null;
+  /** The gateway that carried the supplier card's acceptance, and its registered owner. */
+  accept_gateway: string | null;
+  accept_gateway_owner: string | null;
   confirm_gateway: string | null;
   confirm_gateway_owner: string | null;
   confirmation_hash: string | null;
   received_stroops: string | null;
+  /** What the splitter paid the supplier (set at release). */
+  supplier_stroops: string | null;
   payout_id: number | null;
   error: string | null;
   created_at: number;

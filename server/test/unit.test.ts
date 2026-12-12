@@ -5,7 +5,7 @@ import { openDb } from "../src/db.ts";
 import { GatewayRegistry } from "../src/gateway-registry/index.ts";
 import type { EscrowBackend } from "../src/escrow/index.ts";
 import { MockOffRamp } from "../src/offramp/index.ts";
-import { OrderService, supplierShare, verifyP256 } from "../src/orders/service.ts";
+import { OrderService, supplierPaid, supplierShare, verifyP256 } from "../src/orders/service.ts";
 import { OrderStore, TransitionError } from "../src/orders/store.ts";
 import type { WalletPort } from "../src/orders/wallet.ts";
 import { formatUsdc, priceOrder, PricingError } from "../src/pricing/index.ts";
@@ -124,8 +124,12 @@ describe("pricing", () => {
   });
 
   it("computes the supplier share like the splitter", () => {
-    assert.equal(supplierShare(9_670_000n), 9_470_620n);
-    assert.equal(supplierShare(8_703_000n), 8_523_558n); // testnet order 1
+    // three gateway shares since D-013 (order, acceptance, confirmation)
+    assert.equal(supplierShare(9_670_000n), 9_370_930n);
+    assert.equal(supplierShare(8_703_000n), 8_433_837n);
+    // an order released before D-013 keeps what it paid (two gateway shares)
+    assert.equal(supplierPaid({ received_stroops: "28333100", supplier_stroops: "27748914" }), 27_748_914n);
+    assert.equal(supplierPaid({ received_stroops: "9670000", supplier_stroops: null }), 9_370_930n);
   });
 });
 
@@ -210,10 +214,10 @@ function pipeline(opts: { cardB?: ReturnType<typeof makeCard>; renoticeAfterMs?:
       calls.push("confirm_delivery");
       return { hash: "tx-confirm", orderRefs: d.type === TYPE_CONFIRM ? d.orderRefs : [] };
     },
-    release: async (ref, og, cg) => {
+    release: async (ref, og, ag, cg) => {
       // Supplier 1's orders need Card B's acceptance when Card B is registered (all orders here are coffee).
       if (opts.cardB && !accepted.has(ref)) throw new Error("HostError: Error(Contract, #17)");
-      calls.push(`release ${ref} ${og ?? "fund"} ${cg ?? "fund"}`);
+      calls.push(`release ${ref} ${og ?? "fund"} ${ag ?? "fund"} ${cg ?? "fund"}`);
       return { hash: "tx-release", received: 8_703_000n };
     },
     expire: async () => "tx-expire",
@@ -259,10 +263,13 @@ describe("supplier card acceptance", () => {
     assert.match(store.get(1)!.error ?? "", /NotAcceptedBySupplier/);
 
     const acc = cardB.accept(1, [order.counter]);
-    const r = await service.submit({ ...uplink(acc.payload), deviceId: "card-b" });
+    const r = await service.submit({ ...uplink(acc.payload, "gw-b"), deviceId: "card-b" });
     assert.deepEqual(r, { kind: "acceptance", orderIds: [1] });
     assert.equal(store.get(1)!.state, "released");
-    assert.deepEqual(calls, ["place_order", "confirm_delivery", "accept_orders", `release 1 ${G1} ${G2}`]);
+    // order via gw-a, acceptance via gw-b, confirmation via gw-b: every packet's gateway is paid (D-013)
+    assert.deepEqual(calls, ["place_order", "confirm_delivery", "accept_orders", `release 1 ${G1} ${G2} ${G2}`]);
+    assert.equal(store.get(1)!.accept_gateway, "gw-b");
+    assert.equal(store.get(1)!.accept_gateway_owner, G2);
     assert.ok(downlinks.includes(`card-b:0183`)); // acknowledgement to Card B
     assert.ok(store.events(1).some((e) => e.state === "supplier_accepted" && e.tx_hash === "tx-accept"));
 
@@ -344,7 +351,8 @@ describe("order pipeline", () => {
     const o = store.get(1)!;
     assert.equal(o.state, "released");
     assert.equal(o.confirm_gateway, "gw-b");
-    assert.deepEqual(calls, ["place_order", "confirm_delivery", `release 1 ${G1} ${G2}`]);
+    // supplier 1 has no registered card in this pipeline: no acceptance, its share goes to the fund
+    assert.deepEqual(calls, ["place_order", "confirm_delivery", `release 1 ${G1} fund ${G2}`]);
 
     const p = await service.payoutCoffeeSupplier();
     assert.equal(p.state, "completed");
