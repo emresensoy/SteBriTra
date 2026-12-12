@@ -35,6 +35,7 @@ CHROME = os.environ.get("CHROME", str(Path.home() / ".cache/ms-playwright/chromi
 EXPLORER = "https://stellar.expert/explorer/testnet/tx/"
 SITE = "https://stebritra.com"
 CHARS = REPO / "docs/explainer/characters"  # cartoon characters, shared with the explainer PDF
+LOGO = REPO / "docs/brand/logo-light.png"  # brand colours (docs/brand/README.md): navy #101d2d, turquoise #2dd4bf
 
 
 # ------------------------------------------------------------------ facts of the day (from the ledger)
@@ -93,7 +94,7 @@ def progress(done: int, total: int) -> None:
 
 CHIP = {
     "Customer": ("#ece4f7", "#4b2a7a"),
-    "Machine wallet": ("#dcebf8", "#0b3d63"),
+    "Machine wallet": ("#dcebf8", "#101d2d"),
     "Platform": ("#e1f3e6", "#1d6b37"),
     "Gateway owner": ("#fff0cc", "#7a5300"),
     "Coffee supplier": ("#f3e2d3", "#6b3a12"),
@@ -120,7 +121,7 @@ STYLE = """
 body { margin: 0; width: 1920px; height: 1080px; font-family: "DejaVu Sans", Arial, sans-serif; color: #1d2430;
   background: linear-gradient(135deg, #f7fafc 0%, #e8f0f7 100%); overflow: hidden; }
 .frame { position: absolute; inset: 0; padding: 90px 130px; display: flex; flex-direction: column; }
-h1 { font-size: 76px; margin: 0 0 50px; color: #0b3d63; }
+h1 { font-size: 76px; margin: 0 0 50px; color: #101d2d; }
 .note { margin-top: auto; font-size: 36px; color: #4a5a6c; }
 .brand { position: absolute; right: 60px; bottom: 40px; font-size: 26px; color: #7a8796; letter-spacing: .1em; }
 .chip { display: inline-block; border-radius: 40px; padding: 8px 30px; font-weight: bold; white-space: nowrap; }
@@ -130,25 +131,27 @@ td { padding: 16px 28px 16px 0; white-space: nowrap; }
 .pos { color: #1d6b37; } .neg { color: #a1261b; }
 ul { font-size: 48px; line-height: 1.35; margin: 0; padding-left: 50px; }
 li { margin-bottom: 26px; }
-.bar { height: 34px; background: #13789a; border-radius: 17px; }
+.bar { height: 34px; background: #2dd4bf; border-radius: 17px; }
 .bar.s { background: #b8c7d6; }
 .cast { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; }
-.card { background: #fff; border-radius: 26px; padding: 34px; box-shadow: 0 6px 24px rgba(11,61,99,.12); font-size: 34px; }
-.card b { display: block; font-size: 46px; color: #0b3d63; margin-bottom: 10px; }
+.card { background: #fff; border-radius: 26px; padding: 34px; box-shadow: 0 6px 24px rgba(16,29,45,.12); font-size: 34px; }
+.card b { display: block; font-size: 46px; color: #101d2d; margin-bottom: 10px; }
 .flow { margin-top: 50px; display: flex; align-items: center; gap: 24px; font-size: 38px; }
-.flow .st { background: #0b3d63; color: #fff; border-radius: 22px; padding: 22px 30px; font-weight: bold; }
+.flow .st { background: #101d2d; color: #fff; border-radius: 22px; padding: 22px 30px; font-weight: bold; }
 .flow .ar { font-size: 56px; color: #7a8796; }
-.title { justify-content: center; align-items: center; text-align: center;
-  background: linear-gradient(135deg, #0b3d63, #13789a); color: #fff; }
-.title h1 { color: #fff; font-size: 150px; margin-bottom: 30px; }
-.title p { font-size: 42px; opacity: .9; }
+.title { justify-content: center; align-items: center; text-align: center; background: #fff; border-bottom: 18px solid #2dd4bf; }
+.title img { width: 1300px; margin-bottom: 50px; }
+.title p { font-size: 46px; color: #101d2d; margin: 0 0 14px; }
+.title p.url { font-size: 40px; color: #0f766e; font-weight: bold; }
 """
 
 
 def slide_html(v: dict) -> str:
     k = v["kind"]
     if k == "title":
-        inner = f'<div class="frame title"><h1>{html.escape(v["title"])}</h1><p>{html.escape(v["sub"])}</p></div>'
+        inner = (f'<div class="frame title"><img src="file://{LOGO}" alt="{html.escape(v["title"])}">'
+                 + "".join(f'<p class="{"url" if "." in s and " " not in s else ""}">{html.escape(s)}</p>' for s in v["sub"].split(" · "))
+                 + "</div>")
         return f"<!doctype html><html><head><meta charset='utf-8'><style>{STYLE}</style></head><body>{inner}</body></html>"
     if k == "actors":
         inner = """<h1>The cast</h1><div class="cast">
@@ -190,10 +193,10 @@ CARTOON_STYLE = """
 * { box-sizing: border-box; }
 body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; font-family: "DejaVu Sans", Arial, sans-serif; color: #1d2430;
   background: linear-gradient(180deg, #dff1ff 0%, #f4faff 62%, #e9dcc6 62%, #e3d2b6 100%); }
-.title { position: absolute; left: 90px; top: 60px; font-size: 64px; font-weight: bold; color: #0b3d63; }
+.title { position: absolute; left: 90px; top: 60px; font-size: 64px; font-weight: bold; color: #101d2d; }
 .who { position: absolute; }
 .who img { display: block; width: 100%; height: 100%; }
-.name { position: absolute; transform: translateX(-50%); background: #0b3d63; color: #fff; font-size: 30px; font-weight: bold;
+.name { position: absolute; transform: translateX(-50%); background: #101d2d; color: #fff; font-size: 30px; font-weight: bold;
   padding: 8px 20px; border-radius: 24px; white-space: nowrap; }
 .say { position: absolute; background: #fff; border: 4px solid #2b2b2b; border-radius: 30px; padding: 22px 30px; font-size: 40px;
   font-weight: bold; max-width: 620px; line-height: 1.25; box-shadow: 0 6px 0 rgba(0,0,0,.08); }
@@ -207,7 +210,7 @@ body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; font-family: 
 .tag { position: absolute; transform: translate(-50%, -50%); background: #fff; border: 3px solid #2b2b2b; border-radius: 18px; padding: 6px 16px;
   font-size: 30px; font-weight: bold; white-space: nowrap; }
 .tile { position: absolute; background: #fff; border: 4px solid #2b2b2b; border-radius: 28px; text-align: center; padding: 30px 20px; }
-.tile .big { font-size: 150px; font-weight: bold; color: #0b3d63; line-height: 1; }
+.tile .big { font-size: 150px; font-weight: bold; color: #101d2d; line-height: 1; }
 .tile .small { font-size: 38px; margin-top: 14px; }
 .check { position: absolute; font-size: 44px; font-weight: bold; background: #fff; border: 4px solid #2b2b2b; border-radius: 22px; padding: 18px 28px; }
 .check::before { content: "✔ "; color: #1a7f37; }
@@ -233,7 +236,7 @@ def cartoon_html(v: dict) -> str:
     for w in v.get("waves", []):
         x, y = w
         # radio waves: three arcs opening to the right of (x, y)
-        svg += [f'<path d="M{x} {y - 45 * i} A{45 * i} {45 * i} 0 0 1 {x} {y + 45 * i}" fill="none" stroke="#3b3fd8" stroke-width="7" '
+        svg += [f'<path d="M{x} {y - 45 * i} A{45 * i} {45 * i} 0 0 1 {x} {y + 45 * i}" fill="none" stroke="#2dd4bf" stroke-width="7" '
                 f'stroke-linecap="round" opacity="{1 - 0.25 * (i - 1)}"/>' for i in (1, 2, 3)]
     for c in v.get("cast", []):
         hgt = c.get("h", 460)
@@ -263,7 +266,7 @@ def cartoon_html(v: dict) -> str:
             'markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#2b2b2b"/></marker></defs>'
             + "".join(svg) + "</svg>")
     return (f"<!doctype html><html><head><meta charset='utf-8'><style>{CARTOON_STYLE}</style></head><body>{over}"
-            + "".join(parts) + '<div style="position:absolute;right:50px;top:40px;font-size:26px;color:#7a8796;letter-spacing:.1em">STEBRITRA</div></body></html>')
+            + "".join(parts) + f'<img src="file://{LOGO}" alt="SteBriTra" style="position:absolute;right:50px;top:36px;width:240px;border-radius:12px"></body></html>')
 
 
 def chrome_shot(url: str, png: Path, wait_ms: int = 0) -> None:

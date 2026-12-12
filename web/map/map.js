@@ -59,7 +59,7 @@ const ICON = {
 const FULL = new URLSearchParams(location.search).has("full");
 if (FULL) document.body.classList.add("full");
 
-const COLORS = { home: "#3b3fd8", office: "#1a7f37", live: "#9a6700", example: "#8a929c" };
+const COLORS = { home: "#101d2d", office: "#0f766e", live: "#9a6700", example: "#8a929c" };
 
 const lira = (n) => `${n.toLocaleString("en-US")} TRY`;
 
