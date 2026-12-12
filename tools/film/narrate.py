@@ -8,7 +8,8 @@ lines.json: [{"id": "c01", "text": "..."}]. Each scene is read in one piece, so 
 its sentences (cutting a scene into chunks made the earlier narration sound choppy). Names Kokoro says wrongly get
 their pronunciation from PRONOUNCE (misaki's "[word](/phonemes/)" form; the subtitles keep the written word).
 
-Per scene: scenes/<id>.wav (trimmed), scenes/<id>.txt (the text it was made from: a changed text is made again) and
+Per scene: scenes/<id>.wav (trimmed), scenes/<id>.txt (the text it was made from, with the
+pronunciations: a changed text or pronunciation is made again) and
 scenes/<id>.cues.json (subtitle lines with start/end seconds, from Kokoro's word timestamps). verify.py (Whisper)
 deletes a scene whose words do not match; a rerun makes it again at a slightly different speed (Kokoro is
 deterministic). Finally every scene is written as <id>.wav plus <id>.json ({"cues", "seconds"}) for render.py.
@@ -29,7 +30,7 @@ CUE_WORDS = 9       # a subtitle line ends at a sentence or clause end, or after
 
 # Words the English G2P gets wrong: written form -> misaki phonemes. Applied before synthesis only.
 PRONOUNCE = {
-    "SteBriTra": "stˈɛbɹitɹˌɑ",
+    "SteBriTra": "stˌɛbɹɪtɹˈA",  # first syllables of Stellar, Bridge, Trade: "steh-brih-tray"
     "İzmir": "ˈɪzmɪɹ",
     "Türkiye": "tˈɜɹkijˌA",
 }
@@ -99,7 +100,8 @@ def main():
     os.makedirs(sdir, exist_ok=True)
     plan = {l["id"]: [l["text"]] for l in lines}  # one piece per scene (verify.py reads plan.json)
     json.dump(plan, open(os.path.join(out, "plan.json"), "w"), indent=1)
-    for sid, (text,) in plan.items():
+    for sid, (plain,) in plan.items():
+        text = speakable(plain)
         wav, txt = os.path.join(sdir, f"{sid}.wav"), os.path.join(sdir, f"{sid}.txt")
         if os.path.exists(wav) and (not os.path.exists(txt) or open(txt).read() != text):
             os.remove(wav)
