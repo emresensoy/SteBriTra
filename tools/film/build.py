@@ -246,7 +246,9 @@ def remote(cmd: str, ok: tuple[int, ...] = (0,)) -> int:
 
 def upload(*paths: Path, dest: str = "") -> None:
     subprocess.run(SSH + [f"mkdir -p {REMOTE}/{dest}"], check=True)
-    subprocess.run(["rsync", "-a", "-e", f"ssh -i {SSH_KEY} -o BatchMode=yes", *map(str, paths), f"{OFFICE}:{REMOTE}/{dest}"], check=True)
+    # a directory's contents go into dest (rsync needs the trailing slash, which Path drops)
+    srcs = [f"{p}/" if p.is_dir() else str(p) for p in paths]
+    subprocess.run(["rsync", "-a", "-e", f"ssh -i {SSH_KEY} -o BatchMode=yes", *srcs, f"{OFFICE}:{REMOTE}/{dest}"], check=True)
 
 
 def download(src: str, dest: Path) -> None:

@@ -16,7 +16,7 @@ W, H, FPS = 1920, 1080, 30
 LEAD, TAIL = 0.5, 0.7  # silence before and after each scene's narration (s)
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
-work = sys.argv[1]
+work = os.path.abspath(sys.argv[1])  # absolute: the concat list resolves paths relative to its own folder
 spec = json.load(open(os.path.join(work, "scenes.json")))
 for d in ("clips", "out", "txt"):
     os.makedirs(os.path.join(work, d), exist_ok=True)
@@ -24,7 +24,9 @@ p = lambda *a: os.path.join(work, *a)
 
 
 def run(args):
-    subprocess.run(args, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    r = subprocess.run(args, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+    if r.returncode:
+        sys.exit(f"ffmpeg failed ({r.returncode}): {r.stderr.strip()[-2000:]}")
 
 
 def text_file(name, text):
