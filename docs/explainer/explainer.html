@@ -1,13 +1,14 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><title>SteBriTra explained</title><style>
 @page { size: A4; margin: 16mm 15mm; }
-body { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 10.5pt; line-height: 1.5; color: #1d2430; margin: 0; }
-a { color: #13789a; }
-h2 { color: #0b3d63; font-size: 15pt; margin: 22px 0 8px; break-after: avoid; }
-.cover { background: linear-gradient(135deg, #0b3d63, #13789a); color: #fff; border-radius: 14px; padding: 22px 26px 12px; }
-.cover .kicker { font-size: 9pt; letter-spacing: .12em; text-transform: uppercase; opacity: .85; }
+body { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 10.5pt; line-height: 1.5; color: #101d2d; margin: 0; }
+a { color: #0f766e; }  /* brand colours: docs/brand/README.md */
+h2 { color: #101d2d; font-size: 15pt; margin: 22px 0 8px; break-after: avoid; }
+.cover { background: #fff; color: #101d2d; border: 2px solid #2dd4bf; border-top-width: 8px; border-radius: 14px; padding: 18px 26px 12px; }
+.cover .logo { display: block; width: 250px; margin: 0 0 10px; }
+.cover .kicker { font-size: 9pt; letter-spacing: .12em; text-transform: uppercase; color: #0f766e; font-weight: bold; }
 .cover h1 { font-size: 24pt; margin: 6px 0 8px; line-height: 1.2; }
 .cover p { margin: 0 0 10px; max-width: 520px; }
-.strip { display: flex; justify-content: space-between; background: #f4faff; border-radius: 10px; padding: 10px 14px 4px; }
+.strip { display: flex; justify-content: space-between; background: #e8faf6; border-radius: 10px; padding: 10px 14px 4px; }
 .strip .char { height: 92px; }
 img.map { width: 100%; border-radius: 10px; border: 1px solid #d5dde6; margin-top: 4px; }
 .players { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
@@ -22,17 +23,18 @@ ul.checks { list-style: none; padding-left: 4px; }
 ul.checks li::before { content: "✔ "; color: #1a7f37; font-weight: bold; }
 .aside { color: #4a5a6c; font-size: 9.5pt; }
 .tiles { display: flex; gap: 12px; margin: 8px 0 12px; }
-.tiles div { flex: 1; border: 2px solid #0b3d63; border-radius: 12px; text-align: center; padding: 8px; color: #3a4655; }
-.tiles b { display: block; font-size: 26pt; color: #0b3d63; }
+.tiles div { flex: 1; border: 2px solid #101d2d; border-radius: 12px; text-align: center; padding: 8px; color: #3a4655; }
+.tiles b { display: block; font-size: 26pt; color: #101d2d; }
 table { width: 100%; border-collapse: collapse; font-size: 9pt; }
 th { text-align: left; color: #4a5a6c; font-weight: 600; border-bottom: 2px solid #d5dde6; padding: 5px; }
 td { border-bottom: 1px solid #e3e8ee; padding: 5px; vertical-align: top; }
 .orders .t { color: #7a8796; }
 .orders .no { color: #9aa5b1; }
-.real td:first-child { font-weight: bold; width: 70px; color: #0b3d63; }
+.real td:first-child { font-weight: bold; width: 70px; color: #101d2d; }
 </style></head><body>
 <section class="cover">
-  <div class="kicker">SteBriTra · explained in plain words</div>
+  <img class="logo" src="../brand/logo-light.png" alt="SteBriTra · Stellar Bridge for Trade">
+  <div class="kicker">Explained in plain words</div>
   <h1>A coffee machine that pays its own suppliers</h1>
   <p>No invoices, no bank transfers, nobody approving a payment. The machine sells, buys and pays by itself, by rules that anyone can check.</p>
   <div class="strip"><img class="char " src="characters/machine.svg" alt=""><img class="char " src="characters/customer.svg" alt=""><img class="char " src="characters/farmer.svg" alt=""><img class="char " src="characters/service.svg" alt=""><img class="char " src="characters/gateway.svg" alt=""><img class="char " src="characters/safebox.svg" alt=""></div>
@@ -78,11 +80,14 @@ like; they are not connected. The live map is at <a href="https://stebritra.com/
 <h2>6. What happened since Zero day 4</h2>
 <p>The demo was set back to zero on 12 December 2026 at 14:45 (Istanbul time).</p>
 <div class="tiles">
-  <div><b>0</b>cups sold</div>
-  <div><b>0</b>supply orders</div>
-  <div><b>0</b>delivered and paid</div>
+  <div><b>10</b>cups sold</div>
+  <div><b>2</b>supply orders</div>
+  <div><b>2</b>delivered and paid</div>
 </div>
-<p>No supply orders yet.</p>
+<table class="orders"><tr><th>Order</th><th>What, from whom</th><th>Ordered</th><th>Accepted</th><th>Delivered</th><th>Paid</th></tr>
+<tr><td>32</td><td>coffee beans from the coffee grower (Vietnam)</td><td><a href="https://stellar.expert/explorer/testnet/tx/200e02e1366e2fd5609b8a16ea4a26a3f11eca0343eb7dbf202a681b34aad4c8">money locked</a> <span class="t">21:46</span></td><td><a href="https://stellar.expert/explorer/testnet/tx/df0a34d51fdc340e486754c24cf18f42387081f3cc522c21fb208a177a3d7741">signed</a> <span class="t">21:50</span></td><td><a href="https://stellar.expert/explorer/testnet/tx/d039cca518934c02baa0a867d3247fbdd04081ae500bc245f7d28aa21f89c7e6">confirmed</a> <span class="t">21:51</span></td><td><a href="https://stellar.expert/explorer/testnet/tx/f439566ce3e02cbb1e26a2ea195572c14777e2df3b987618c8a2b56926bf2aca">paid</a> <span class="t">21:51</span></td></tr>
+<tr><td>33</td><td>cups and milk from the cups and milk supplier (İzmir)</td><td><a href="https://stellar.expert/explorer/testnet/tx/38968089e98ce654eb734864fb178e93c8a3dad5c218e5e9919cd229e8c91e23">money locked</a> <span class="t">21:46</span></td><td><a href="https://stellar.expert/explorer/testnet/tx/21ae1138fed0b8d8340f8ddb23e6188931abdc45d28dec36f9948c329933fa2d">signed</a> <span class="t">21:47</span></td><td><a href="https://stellar.expert/explorer/testnet/tx/d039cca518934c02baa0a867d3247fbdd04081ae500bc245f7d28aa21f89c7e6">confirmed</a> <span class="t">21:51</span></td><td><a href="https://stellar.expert/explorer/testnet/tx/0e504b6c4d5a611c1b8bf0388776a1385762e05c209cd6debb121e71cece2db6">paid</a> <span class="t">21:52</span></td></tr>
+</table>
 <p class="aside">Each link opens that step on the public blockchain explorer. Every amount, step by step, is in the detailed ledger (<i>docs/ledger/money-flow.pdf</i>).</p>
 
 <h2>7. What is real, and what is played</h2>

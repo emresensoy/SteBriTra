@@ -98,7 +98,8 @@ const PLAYERS: Array<[string, string, string]> = [
 
 const body = `
 <section class="cover">
-  <div class="kicker">SteBriTra · explained in plain words</div>
+  <img class="logo" src="../brand/logo-light.png" alt="SteBriTra · Stellar Bridge for Trade">
+  <div class="kicker">Explained in plain words</div>
   <h1>A coffee machine that pays its own suppliers</h1>
   <p>No invoices, no bank transfers, nobody approving a payment. The machine sells, buys and pays by itself, by rules that anyone can check.</p>
   <div class="strip">${PLAYERS.map(([c]) => pic(c)).join("")}</div>
@@ -162,14 +163,15 @@ ${ordered.map((o) => `<tr><td>${o.ref}</td><td>${esc(goodsOf(o.ref))} from ${esc
 
 const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>SteBriTra explained</title><style>
 @page { size: A4; margin: 16mm 15mm; }
-body { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 10.5pt; line-height: 1.5; color: #1d2430; margin: 0; }
-a { color: #13789a; }
-h2 { color: #0b3d63; font-size: 15pt; margin: 22px 0 8px; break-after: avoid; }
-.cover { background: linear-gradient(135deg, #0b3d63, #13789a); color: #fff; border-radius: 14px; padding: 22px 26px 12px; }
-.cover .kicker { font-size: 9pt; letter-spacing: .12em; text-transform: uppercase; opacity: .85; }
+body { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 10.5pt; line-height: 1.5; color: #101d2d; margin: 0; }
+a { color: #0f766e; }  /* brand colours: docs/brand/README.md */
+h2 { color: #101d2d; font-size: 15pt; margin: 22px 0 8px; break-after: avoid; }
+.cover { background: #fff; color: #101d2d; border: 2px solid #2dd4bf; border-top-width: 8px; border-radius: 14px; padding: 18px 26px 12px; }
+.cover .logo { display: block; width: 250px; margin: 0 0 10px; }
+.cover .kicker { font-size: 9pt; letter-spacing: .12em; text-transform: uppercase; color: #0f766e; font-weight: bold; }
 .cover h1 { font-size: 24pt; margin: 6px 0 8px; line-height: 1.2; }
 .cover p { margin: 0 0 10px; max-width: 520px; }
-.strip { display: flex; justify-content: space-between; background: #f4faff; border-radius: 10px; padding: 10px 14px 4px; }
+.strip { display: flex; justify-content: space-between; background: #e8faf6; border-radius: 10px; padding: 10px 14px 4px; }
 .strip .char { height: 92px; }
 img.map { width: 100%; border-radius: 10px; border: 1px solid #d5dde6; margin-top: 4px; }
 .players { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
@@ -184,14 +186,14 @@ ul.checks { list-style: none; padding-left: 4px; }
 ul.checks li::before { content: "✔ "; color: #1a7f37; font-weight: bold; }
 .aside { color: #4a5a6c; font-size: 9.5pt; }
 .tiles { display: flex; gap: 12px; margin: 8px 0 12px; }
-.tiles div { flex: 1; border: 2px solid #0b3d63; border-radius: 12px; text-align: center; padding: 8px; color: #3a4655; }
-.tiles b { display: block; font-size: 26pt; color: #0b3d63; }
+.tiles div { flex: 1; border: 2px solid #101d2d; border-radius: 12px; text-align: center; padding: 8px; color: #3a4655; }
+.tiles b { display: block; font-size: 26pt; color: #101d2d; }
 table { width: 100%; border-collapse: collapse; font-size: 9pt; }
 th { text-align: left; color: #4a5a6c; font-weight: 600; border-bottom: 2px solid #d5dde6; padding: 5px; }
 td { border-bottom: 1px solid #e3e8ee; padding: 5px; vertical-align: top; }
 .orders .t { color: #7a8796; }
 .orders .no { color: #9aa5b1; }
-.real td:first-child { font-weight: bold; width: 70px; color: #0b3d63; }
+.real td:first-child { font-weight: bold; width: 70px; color: #101d2d; }
 </style></head><body>${body}</body></html>`;
 
 fs.mkdirSync(outDir, { recursive: true });
