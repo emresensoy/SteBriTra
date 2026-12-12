@@ -60,6 +60,102 @@
           "after": null
         }
       ]
+    },
+    {
+      "n": 2,
+      "title": "Sweep: the Platform account sends its whole USDC balance to the customer test account",
+      "text": "Emre asked to collect the test USDC of the project accounts (except the machine wallet) in the customer test account GC5N…IQN5. Done by hand with the account's own key.",
+      "time": "2026-12-12T11:17:57Z",
+      "ledger": 6210125,
+      "hash": "7f5c8b2a4538f863e5c3aef45fd9165d08fca419f0589b873126317673efc233",
+      "changes": [
+        {
+          "account": "GDEA6PJT53MZCUYLVZFMOL55PW3UA4AZZEUFFAMNYX7KIVRZUJDGH3TO",
+          "name": "Platform",
+          "before": "2.6163000",
+          "change": "-2.6163000",
+          "after": "0.0000000"
+        },
+        {
+          "account": "GC5NWN54RP6OVPIYINNE3DXFUTW2K7HYZDHHFDTGO2IZHOKDMZH3IQN5",
+          "name": "Customer GC5N…IQN5",
+          "before": null,
+          "change": "+2.6163000",
+          "after": null
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "title": "Sweep: the Network fund account sends its whole USDC balance to the customer test account",
+      "text": "Emre asked to collect the test USDC of the project accounts (except the machine wallet) in the customer test account GC5N…IQN5. Done by hand with the account's own key.",
+      "time": "2026-12-12T11:18:02Z",
+      "ledger": 6210126,
+      "hash": "e8990dbacfe87ecd1f61b8a3ba3e33143a5f16b100cbeccc4ab71c8b6974c925",
+      "changes": [
+        {
+          "account": "GDR6GR7YU4RGCUPSEGEXGGKYFZRK65LI6SZ5JZAMZ2CSHZDQCL4IYQEF",
+          "name": "Network fund",
+          "before": "0.0800000",
+          "change": "-0.0800000",
+          "after": "0.0000000"
+        },
+        {
+          "account": "GC5NWN54RP6OVPIYINNE3DXFUTW2K7HYZDHHFDTGO2IZHOKDMZH3IQN5",
+          "name": "Customer GC5N…IQN5",
+          "before": null,
+          "change": "+0.0800000",
+          "after": null
+        }
+      ]
+    },
+    {
+      "n": 4,
+      "title": "Sweep: the Gateway owner 2 account sends its whole USDC balance to the customer test account",
+      "text": "Emre asked to collect the test USDC of the project accounts (except the machine wallet) in the customer test account GC5N…IQN5. Done by hand with the account's own key.",
+      "time": "2026-12-12T11:18:07Z",
+      "ledger": 6210127,
+      "hash": "45d78665881c8db70b86a07f8baf7fa8edf8572c9937540fe2eca65ca53149d6",
+      "changes": [
+        {
+          "account": "GAHFAJYE7WRMPR3PJH7L6CIV52IWDHRIDVPUECWVDVAIFEQ4JTCR5C3D",
+          "name": "Gateway owner 2",
+          "before": "1.6631346",
+          "change": "-1.6631346",
+          "after": "0.0000000"
+        },
+        {
+          "account": "GC5NWN54RP6OVPIYINNE3DXFUTW2K7HYZDHHFDTGO2IZHOKDMZH3IQN5",
+          "name": "Customer GC5N…IQN5",
+          "before": null,
+          "change": "+1.6631346",
+          "after": null
+        }
+      ]
+    },
+    {
+      "n": 5,
+      "title": "Sweep: the Service supplier account sends its whole USDC balance to the customer test account",
+      "text": "Emre asked to collect the test USDC of the project accounts (except the machine wallet) in the customer test account GC5N…IQN5. Done by hand with the account's own key.",
+      "time": "2026-12-12T11:18:12Z",
+      "ledger": 6210128,
+      "hash": "c8081f184eee3521df8f7d800f353f852b2e67d9328d4b6d7d50a3606db5abb9",
+      "changes": [
+        {
+          "account": "GCO3AG6LWZSHIGYBPYBENVLTKYGP36BVT5WILGD7COFANGI4LHTZPTLG",
+          "name": "Service supplier",
+          "before": "7.9742612",
+          "change": "-7.9742612",
+          "after": "0.0000000"
+        },
+        {
+          "account": "GC5NWN54RP6OVPIYINNE3DXFUTW2K7HYZDHHFDTGO2IZHOKDMZH3IQN5",
+          "name": "Customer GC5N…IQN5",
+          "before": null,
+          "change": "+7.9742612",
+          "after": null
+        }
+      ]
     }
   ]
 }
