@@ -29,6 +29,16 @@ def run(args):
         sys.exit(f"ffmpeg failed ({r.returncode}): {r.stderr.strip()[-2000:]}")
 
 
+# Voice polish for the Kokoro narration (24 kHz): soxr upsampling, rumble cut, a little less boxiness and a little more
+# presence, then gentle compression so quiet words stay audible. The whole film is loudness-normalised at the end.
+VOICE_CHAIN = (
+    "highpass=f=70,"
+    "equalizer=f=300:t=q:w=1.2:g=-2,"
+    "equalizer=f=3500:t=q:w=1.0:g=2.5,"
+    "acompressor=threshold=-20dB:ratio=2.5:attack=8:release=180:makeup=2"
+)
+
+
 def text_file(name, text):
     f = p("txt", name)
     open(f, "w").write(text)
@@ -95,7 +105,7 @@ for scene in spec["scenes"]:
     run([
         "ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-framerate", str(FPS), "-i", src,
         "-i", p("voice", sid + ".wav"),
-        "-filter_complex", f"[0:v]{vf}[v];[1:a]adelay={int(LEAD * 1000)}:all=1,apad,atrim=0:{dur:.3f},aresample=48000[a]",
+        "-filter_complex", f"[0:v]{vf}[v];[1:a]aresample=48000:resampler=soxr,{VOICE_CHAIN},adelay={int(LEAD * 1000)}:all=1,apad,atrim=0:{dur:.3f}[a]",
         "-map", "[v]", "-map", "[a]", "-t", f"{dur:.3f}", "-r", str(FPS),
         "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-c:a", "aac", "-b:a", "192k", "-ac", "2", clip,
     ])

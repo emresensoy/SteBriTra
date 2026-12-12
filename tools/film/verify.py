@@ -1,23 +1,26 @@
 #!/usr/bin/env python3
-"""Runs on the office box with the film's own venv (faster-whisper). Checks every narration chunk against its text.
+"""Runs on the office box with the film's own venv (faster-whisper). Checks every narrated scene against its text.
 
-Usage: verify.py out_dir      (out_dir as for narrate.py: plan.json, chunks/<id>_<k>.wav)
+Usage: verify.py out_dir      (out_dir as for narrate.py: plan.json, scenes/<id>.wav)
 
-Transcribes each chunk with Whisper (small.en, CPU) and compares the words with the text. A chunk that does not
-match (more than MAX_MISSED script words missed, or MAX_EXTRA words too many) is deleted, so the next narrate.py run makes it again. Prints the bad chunks and
-writes verify.json; exits 0 when all match, 3 otherwise.
+Transcribes each scene with Whisper (small.en, CPU) and compares the words with the text. Spelling differences that
+are not reading errors do not count: accents (İzmir/Izmir), apostrophes (grower's/growers) and words written together
+or apart (safe box/SafeBox). A scene that does not match (more than MAX_MISSED script words missed, or MAX_EXTRA words
+too many) is deleted, so the next narrate.py run makes it again. Prints the bad scenes and writes verify.json; exits 0
+when all match, 3 otherwise.
 """
 import difflib
 import json
 import os
 import re
 import sys
+import unicodedata
 import wave
 
 import numpy as np
 from faster_whisper import WhisperModel
 
-MAX_MISSED = 1  # script words not heard or heard as something else
+MAX_MISSED = 2  # script words not heard or heard as something else (per scene, about 40 to 60 words)
 MAX_EXTRA = 2   # words heard that are not in the script (a babbling tail, a repeated phrase)
 
 
@@ -63,7 +66,8 @@ IGNORE = {"a", "an", "and", "the", "dollar", "dollars", "cent", "cents", "percen
 
 
 def words(t):
-    t = t.lower().replace("stebritra", "steb").replace("ü", "u").replace("turkey", "turkiye")
+    t = "".join(c for c in unicodedata.normalize("NFKD", t) if not unicodedata.combining(c))
+    t = re.sub(r"['’]", "", t.lower()).replace("stebritra", "steb").replace("turkey", "turkiye")
     t = re.sub(r"\$([0-9][0-9,]*)(?:\.([0-9]{1,2}))?", money, t)
     t = re.sub(r"([0-9]+)\s*%", lambda m: f" {say(int(m.group(1)))} percent ", t)
     t = re.sub(r"[0-9]+", lambda m: f" {say(int(m.group(0)))} ", t)
@@ -77,23 +81,25 @@ model = WhisperModel("small.en", device="cpu", compute_type="int8")
 report, bad = {}, []
 for sid, cs in plan.items():
     for k, text in enumerate(cs):
-        f = os.path.join(out, "chunks", f"{sid}_{k}.wav")
+        f = os.path.join(out, "scenes", f"{sid}.wav")
         if not os.path.exists(f):
             continue
         segs, _ = model.transcribe(load16k(f), language="en", beam_size=5, initial_prompt="SteBriTra, Stellar, LoRa, USDC, Trustless Work, Türkiye")
         heard = " ".join(s.text for s in segs).strip()
         a, b = words(text), words(heard)
         missed = extra = 0
+        if "".join(a) == "".join(b):  # only spaces differ (safe box / safebox)
+            b = a
         for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
             if op in ("replace", "delete"):
                 missed += i2 - i1
             if op in ("replace", "insert"):
                 extra += max(0, (j2 - j1) - (i2 - i1))
-        report[f"{sid}_{k}"] = {"text": text, "heard": heard, "missed": missed, "extra": extra}
+        report[sid] = {"text": text, "heard": heard, "missed": missed, "extra": extra}
         if missed > MAX_MISSED or extra > MAX_EXTRA:
-            bad.append(f"{sid}_{k}")
+            bad.append(sid)
             os.remove(f)
-            print(f"BAD {sid}_{k} (missed {missed}, extra {extra}): heard {heard!r}", flush=True)
+            print(f"BAD {sid} (missed {missed}, extra {extra}): heard {heard!r}", flush=True)
 json.dump(report, open(os.path.join(out, "verify.json"), "w"), indent=1)
-print(f"{len(report)} chunks checked, {len(bad)} bad", flush=True)
+print(f"{len(report)} scenes checked, {len(bad)} bad", flush=True)
 sys.exit(3 if bad else 0)
