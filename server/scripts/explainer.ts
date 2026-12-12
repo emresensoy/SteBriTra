@@ -25,6 +25,7 @@ const MAP_URL = "https://stebritra.com/map/?full#world";
 
 interface Change {
   name: string;
+  account: string;
   change: string;
 }
 interface Step {
@@ -34,7 +35,8 @@ interface Step {
   changes: Change[];
 }
 interface StepsFile {
-  baseline: { label: string; time: string };
+  baseline: { label: string; time: string; usdc: Record<string, string> };
+  names: Record<string, string>;
   steps: Step[];
 }
 const data = JSON.parse(fs.readFileSync(path.join(repo, "docs/ledger/steps.json"), "utf8")) as StepsFile;
@@ -82,26 +84,64 @@ const paidCount = ordered.filter((o) => o.paid).length;
 const esc = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 // Amounts: plain dollars with two decimals (USDC is a digital dollar); the ledger has all seven decimals.
 const usd = (v: number): string => `$${Math.abs(v).toFixed(2)}`;
-const PLAIN: Array<[RegExp, string]> = [
-  [/^Customer/, "Customers"],
-  [/^Machine wallet$/, "The coffee machine's wallet"],
-  [/^Platform$/, "The platform"],
-  [/^Gateway owner/, "Antenna owners"],
-  [/^Coffee supplier$/, "The coffee grower"],
-  [/^Service supplier$/, "The cups and milk supplier"],
-  [/^Trustless Work$/, "Trustless Work (the safe box service)"],
-  [/^Escrow of order/, "Safe boxes of orders not yet paid"],
-];
-const plainName = (n: string): string | undefined => PLAIN.find(([re]) => re.test(n))?.[1];
 
-// Where the money went since the zero day: the sum of every change, by plain name.
-const totals = new Map<string, number>();
-for (const st of steps) for (const c of st.changes ?? []) {
-  const n = plainName(c.name);
-  if (n) totals.set(n, (totals.get(n) ?? 0) + Number(c.change));
+// Every account's balance at the zero day and now, as in the film's balance slides (tools/film/build.py ACCOUNTS):
+// the zero-day snapshot plus the sum of the ledger's changes. The customer's wallet is not in the snapshot; its start
+// is its balance now on Stellar (public Horizon data) minus its changes. Trustless Work is a shared protocol account:
+// only its change is ours to show.
+const ACCOUNTS: Array<[string, string]> = [
+  ["Customer", "The customer"],
+  ["Machine wallet", "The coffee machine's wallet"],
+  ["Platform", "The platform"],
+  ["Gateway owner 1", "Antenna owner 1 (office antenna)"],
+  ["Gateway owner 2", "Antenna owner 2 (home antenna)"],
+  ["Gateway owner 3", "Antenna owner 3 (office antenna)"],
+  ["Coffee supplier", "The coffee grower"],
+  ["Service supplier", "The cups and milk supplier"],
+  ["Escrow of order", "Safe boxes of orders not yet paid"],
+  ["Trustless Work", "Trustless Work (the safe box service)"],
+];
+async function horizonUsdc(account: string): Promise<number> {
+  try {
+    const r = await fetch(`https://horizon-testnet.stellar.org/accounts/${account}`, { signal: AbortSignal.timeout(20_000) });
+    const b = ((await r.json()) as { balances: Array<{ asset_code?: string; balance: string }> }).balances;
+    return Number(b.find((x) => x.asset_code === "USDC")?.balance ?? 0);
+  } catch {
+    return NaN;
+  }
 }
-const moneyRows = PLAIN.map(([, n]) => n).filter((n, i, a) => a.indexOf(n) === i && Math.abs(totals.get(n) ?? 0) >= 0.005)
-  .map((n) => { const v = totals.get(n)!; return `<tr><td>${esc(n)}</td><td class="num ${v < 0 ? "neg" : "pos"}">${v < 0 ? "−" : "+"}${usd(v)}</td></tr>`; }).join("");
+const accountRows: string[] = [];
+for (const [pre, plain] of ACCOUNTS) {
+  const accts = new Set(Object.entries(data.names).filter(([, n]) => n.startsWith(pre)).map(([a]) => a));
+  let change = 0;
+  for (const st of steps) for (const c of st.changes ?? []) if (c.name.startsWith(pre)) { accts.add(c.account); change += Number(c.change); }
+  let start: number | null;
+  if (pre === "Trustless Work") start = null;
+  else if (pre === "Customer") {
+    let now = 0;
+    for (const a of accts) if (a.startsWith("G")) now += await horizonUsdc(a);
+    start = Number.isNaN(now) ? null : now - change;
+  } else start = [...accts].reduce((t, a) => t + Number(data.baseline.usdc[a] ?? 0), 0);
+  if ((start ?? 0) === 0 && Math.abs(change) < 0.005 && !pre.startsWith("Gateway owner")) continue;
+  const cell = (v: number | null): string => (v === null ? "–" : usd(v));
+  const sign = Math.abs(change) < 0.005 ? "" : change < 0 ? "−" : "+";
+  accountRows.push(`<tr><td>${esc(plain)}</td><td class="num">${cell(start)}</td><td class="num">${cell(start === null ? null : start + change)}</td>` +
+    `<td class="num ${change < 0 ? "neg" : "pos"}">${sign}${usd(change)}</td></tr>`);
+}
+
+// What each antenna owner earned, from sales (2 % of each cup) and from carrying the signed order messages.
+const antennaLines: string[] = [];
+for (const n of [1, 2, 3]) {
+  let fromSales = 0, fromMessages = 0;
+  for (const st of steps) for (const c of st.changes ?? []) {
+    if (c.name !== `Gateway owner ${n}`) continue;
+    if (/^Sale \d+: split/.test(st.title)) fromSales += Number(c.change); else fromMessages += Number(c.change);
+  }
+  const where = n === 2 ? "home" : "office";
+  const parts = [fromSales >= 0.005 ? `${usd(fromSales)} from sales` : "", fromMessages >= 0.005 ? `${usd(fromMessages)} for carrying the signed messages of supply orders` : ""].filter(Boolean);
+  antennaLines.push(`<li>Antenna owner ${n} (${where} antenna): ${parts.length ? parts.join(" and ") : "nothing yet; no message of a paid order went through this antenna"}.</li>`);
+}
+
 
 // One worked example: the latest order that was paid.
 const example = [...ordered].reverse().find((o) => o.paid);
@@ -247,19 +287,20 @@ not answered. A message that arrives twice is counted once.</p>
 order expires after seven days and the money goes back from the safe box to the machine's wallet. If an antenna owner has not signed up,
 their share goes to a common network fund.</p>
 
-<h2>8. What happened since ${esc(data.baseline.label)}</h2>
+<div class="keep"><h2>8. What happened since ${esc(data.baseline.label)}</h2>
 <p>The demo was set back to zero on ${esc(day(data.baseline.time))} at ${clock(data.baseline.time)} (Istanbul time).</p>
 <div class="tiles">
   <div><b>${sales.length}</b>cups sold</div>
   <div><b>${ordered.length}</b>supply orders</div>
   <div><b>${paidCount}</b>delivered and paid</div>
-</div>
+</div></div>
 ${ordered.length === 0 ? "<p>No supply orders yet.</p>" : `<table class="orders"><tr><th>Order</th><th>What, from whom</th><th>Ordered</th><th>Accepted</th><th>Delivered</th><th>Paid</th></tr>
 ${ordered.map((o) => `<tr><td>${o.ref}</td><td>${esc(goodsOf(o.ref))} from ${esc(supplierOf(o.ref))}</td><td>${check(o.placed, "money locked")}</td><td>${check(o.accepted, "signed")}</td><td>${check(o.delivered, "confirmed")}</td><td>${check(o.paid, "paid")}</td></tr>`).join("\n")}
 </table>`}
 <p class="aside">Each link opens that step on the public blockchain explorer.</p>
-${moneyRows ? `<table class="split narrow money"><tr><th colspan="2">Where the money went since ${esc(data.baseline.label)}</th></tr>${moneyRows}</table>
-<p class="aside">In digital dollars, rounded to cents. Every amount, step by step, is in the detailed ledger (<i>docs/ledger/money-flow.pdf</i>).</p>` : ""}
+${accountRows.length ? `<div class="keep"><table class="split money"><tr><th>Account</th><th class="num">At ${esc(data.baseline.label)}</th><th class="num">Now</th><th class="num">Change</th></tr>${accountRows.join("")}</table>
+<p class="aside">In digital dollars, rounded to cents. The customer is one test wallet that paid for every cup. Every amount, step by step, is in the detailed ledger (<i>docs/ledger/money-flow.pdf</i>).</p></div>
+<div class="keep"><p>What the antenna owners earned:</p><ul class="antennas">${antennaLines.join("")}</ul></div>` : ""}
 
 <h2>9. What is real, and what is played</h2>
 <table class="real">
@@ -319,6 +360,8 @@ td { border-bottom: 1px solid #e3e8ee; padding: 5px; vertical-align: top; }
 table.split { margin: 8px 0; break-inside: avoid; }
 table.split th { color: #101d2d; }
 table.narrow { width: 62%; }
+table.money td.num, table.money th.num { text-align: right; }
+ul.antennas { margin: 2px 0 0 18px; padding: 0; }
 table.stock { margin: 6px 0; break-inside: avoid; }
 .example { background: #e8faf6; border-left: 5px solid #2dd4bf; border-radius: 8px; padding: 10px 14px; margin: 10px 0; break-inside: avoid; }
 .example p { margin: 4px 0; }
