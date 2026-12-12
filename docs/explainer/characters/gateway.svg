@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 300" role="img" aria-label="Cartoon radio gateway antenna">
+  <g stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" fill="none">
+    <path d="M120 64 V196"/>
+    <path d="M92 196 L120 120 L148 196"/>
+    <path d="M100 172 h40 M108 148 h24"/>
+    <path d="M90 40 a36 36 0 0 0 0 50 M150 40 a36 36 0 0 1 0 50" stroke="#3b3fd8" stroke-width="6"/>
+    <path d="M66 22 a66 66 0 0 0 0 86 M174 22 a66 66 0 0 1 0 86" stroke="#3b3fd8" stroke-width="6" opacity=".6"/>
+  </g>
+  <g stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round">
+    <circle cx="120" cy="62" r="12" fill="#ffd34d"/>
+    <rect x="64" y="196" width="112" height="84" rx="18" fill="#3b3fd8"/>
+    <circle cx="100" cy="232" r="9" fill="#ffffff"/><circle cx="140" cy="232" r="9" fill="#ffffff"/>
+    <path d="M102 256 Q120 270 138 256" fill="none" stroke="#ffffff"/>
+  </g>
+  <circle cx="101" cy="233" r="4" fill="#2b2b2b"/><circle cx="141" cy="233" r="4" fill="#2b2b2b"/>
+</svg>

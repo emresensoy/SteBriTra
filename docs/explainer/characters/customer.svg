@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 300" role="img" aria-label="Cartoon customer with a phone">
+  <g stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M96 236 l-6 50 M144 236 l6 50" fill="none" stroke-width="14" stroke="#34495e"/>
+    <path d="M78 120 Q120 104 162 120 L170 240 H70 Z" fill="#4c8bf5"/>
+    <path d="M160 132 Q196 120 200 84" fill="none"/>
+    <path d="M80 132 Q60 180 84 200" fill="none"/>
+    <rect x="182" y="40" width="40" height="66" rx="8" fill="#2b2b2b"/>
+    <rect x="188" y="48" width="28" height="44" rx="3" fill="#ffffff"/>
+    <circle cx="120" cy="70" r="40" fill="#f2c29b"/>
+    <path d="M80 66 Q84 26 120 28 Q158 28 162 64 Q140 46 112 50 Q96 52 80 66 Z" fill="#6b4226"/>
+    <circle cx="106" cy="76" r="5" fill="#2b2b2b"/><circle cx="136" cy="76" r="5" fill="#2b2b2b"/>
+    <path d="M106 92 Q121 104 136 92" fill="none"/>
+  </g>
+  <g fill="#2b2b2b"><rect x="192" y="52" width="8" height="8"/><rect x="204" y="52" width="8" height="8"/><rect x="192" y="64" width="8" height="8"/><rect x="204" y="70" width="8" height="8"/><rect x="196" y="80" width="8" height="8"/></g>
+</svg>

@@ -26,9 +26,9 @@ const HARDWARE = [
 
 /** Live suppliers: where they are on the map and which card signs for them. Offers come from /api/catalog. */
 const LIVE = [
-  { supplierId: 1, goods: "🫘", city: "Central Highlands, Vietnam", at: [12.67, 108.04], card: "Card B", cardSite: "home",
+  { supplierId: 1, goods: "🫘", label: "Coffee grower · Vietnam", city: "Central Highlands, Vietnam", at: [12.67, 108.04], card: "Card B", cardSite: "home",
     about: "Coffee beans. Card B in the İzmir home lab plays this supplier and accepts each order with its chip." },
-  { supplierId: 2, goods: "🥛", city: "İzmir, Türkiye", at: SITES.office.at, card: "Card C", cardSite: "office",
+  { supplierId: 2, goods: "🥛", label: "Cups and milk supplier", city: "İzmir, Türkiye", at: SITES.office.at, card: "Card C", cardSite: "office",
     about: "Cups, milk, water and cleaning for the machine. Card C in the office accepts each order with its chip." },
 ];
 
@@ -54,6 +54,10 @@ const ICON = {
   // Gateway: mast on a base, antenna tip and radio waves on both sides.
   gateway: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v10M8.5 21h7M9.2 6.2a4 4 0 0 0 0 5.6M14.8 6.2a4 4 0 0 1 0 5.6M6.4 3.4a8 8 0 0 0 0 11.2M17.6 3.4a8 8 0 0 1 0 11.2"/><circle cx="12" cy="9" r="1.6" class="fill"/></svg>`,
 };
+
+/** `?full`: the map fills the window with every label open (used for the explainer film). */
+const FULL = new URLSearchParams(location.search).has("full");
+if (FULL) document.body.classList.add("full");
 
 const COLORS = { home: "#3b3fd8", office: "#1a7f37", live: "#9a6700", example: "#8a929c" };
 
@@ -113,7 +117,7 @@ function popup(title, sub, lines, note) {
 }
 
 function initMap(catalog) {
-  const map = L.map("map", { scrollWheelZoom: true });
+  const map = L.map("map", { scrollWheelZoom: true, zoomControl: !FULL });
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 15, // positions are rounded to about 1 km: no street-level zoom
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
@@ -126,19 +130,36 @@ function initMap(catalog) {
   const pin = (kind, goods, dx = 0) =>
     L.divIcon({ className: "", html: `<div class="mk-pin mk-${kind}"><span>${goods}</span></div>`, iconSize: [36, 36], iconAnchor: [18 - dx, 40], tooltipAnchor: [dx, -40], popupAnchor: [dx, -40] });
 
-  const place = (at, icon, tip, content) =>
-    L.marker(at, { icon, keyboard: true, title: tip }).bindTooltip(tip, { direction: "top" }).bindPopup(content).addTo(map);
+  // In `?full` (film) mode labels stay open: short ones, placed so neighbours do not cover each other, and only those
+  // that fit the view (İzmir view: the İzmir hardware; world view: the suppliers far away and the machine).
+  const labels = [];
+  const place = (at, icon, tip, content, full = {}) => {
+    const m = L.marker(at, { icon, keyboard: true, title: tip }).bindTooltip(tip, { direction: "top" }).bindPopup(content).addTo(map);
+    labels.push({ m, tip, ...full });
+    return m;
+  };
+  const showLabels = (view) => {
+    if (!FULL) return;
+    for (const l of labels) {
+      l.m.unbindTooltip();
+      const open = view === "izmir" ? l.izmir && l.short : l.world;
+      const text = view === "izmir" ? l.short : l.world;
+      l.m.bindTooltip(open ? text : l.tip, { direction: open ? (l.dir ?? "top") : "top", permanent: Boolean(open), className: open ? "film-label" : "" });
+    }
+  };
 
   // Hardware in İzmir
   const onSite = (key, device) => HARDWARE.find((x) => x.site === key && x.device === device);
   const machine = onSite("home", "Card A");
   place(SITES.home.at, badge("machine", ICON.machine, -20), "Coffee machine (Card A)",
-    popup("Coffee machine (Card A)", `${SITES.home.name}, ${SITES.home.city}`, [machine.plays]));
+    popup("Coffee machine (Card A)", `${SITES.home.name}, ${SITES.home.city}`, [machine.plays]),
+    { izmir: true, short: "Coffee machine", dir: "left", world: "The coffee machine · İzmir" });
   const gateways = HARDWARE.filter((x) => x.kind === "LoRaWAN gateway");
   for (const [key, site] of Object.entries(SITES)) {
     gateways.filter((g) => g.site === key).forEach((g, i) =>
       place(site.at, badge("gateway", ICON.gateway, 20 + i * 36), `Gateway ${g.device}`,
-        popup(`Gateway ${g.device}`, `${site.name}, ${site.city}`, [g.plays])));
+        popup(`Gateway ${g.device}`, `${site.name}, ${site.city}`, [g.plays]),
+        { izmir: i === 0, short: key === "office" ? "Radio antennas" : "Radio antenna", dir: "right" }));
   }
 
   // Live suppliers. A supplier whose card sits elsewhere gets a dashed line to that card's place.
@@ -149,19 +170,22 @@ function initMap(catalog) {
     place(s.at, pin("live", s.goods, away ? 0 : -20), `${name} · live (${s.card})`,
       popup(name, s.city, offers, away
         ? `No hardware here. ${s.card} in the İzmir ${SITES[s.cardSite].name.toLowerCase()} plays this supplier and accepts each order with its chip.`
-        : `${s.card} here accepts each order with its chip.`));
+        : `${s.card} here accepts each order with its chip.`),
+      away ? { world: s.label } : { izmir: true, short: s.label, dir: "left" });
     if (away) L.polyline([SITES[s.cardSite].at, s.at], { color: COLORS.live, weight: 2, dashArray: "6 8" }).addTo(map);
   }
 
   for (const e of EXAMPLES) {
     place(e.at, pin("example", e.goods), `${e.name} (example)`,
-      popup(`${e.name} (example)`, e.city, e.offers.map((o) => `${o.name}, ${o.unit}: ${lira(o.priceTry)}`), "Made-up supplier: not connected, no orders."));
+      popup(`${e.name} (example)`, e.city, e.offers.map((o) => `${o.name}, ${o.unit}: ${lira(o.priceTry)}`), "Made-up supplier: not connected, no orders."),
+      { world: e.at[0] > 37 && e.at[0] < 39.5 && e.at[1] < 30 ? undefined : `${e.name} (example)` });
   }
 
   const izmir = L.latLngBounds(Object.values(SITES).map((s) => s.at)).pad(0.6);
   const world = L.latLngBounds([...Object.values(SITES).map((s) => s.at), ...LIVE.map((s) => s.at), ...EXAMPLES.map((e) => e.at)]).pad(0.1);
   const buttons = { izmir: document.getElementById("view-izmir"), world: document.getElementById("view-world") };
   const show = (which) => {
+    showLabels(which);
     map.fitBounds(which === "izmir" ? izmir : world, { maxZoom: 13 });
     for (const [k, b] of Object.entries(buttons)) b.setAttribute("aria-pressed", String(k === which));
   };

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 300" role="img" aria-label="Cartoon coffee grower with a sack of coffee beans">
+  <g stroke="#2b2b2b" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M92 236 l-4 50 M128 236 l4 50" fill="none" stroke-width="14" stroke="#3b3b3b"/>
+    <path d="M62 128 Q110 112 154 128 L160 242 H58 Z" fill="#3f8f5a"/>
+    <path d="M150 140 Q176 170 168 196" fill="none"/>
+    <path d="M150 178 Q140 150 168 150 Q206 146 214 170 Q232 230 200 260 Q170 276 150 254 Q132 226 150 178 Z" fill="#c69c6d"/>
+    <path d="M152 170 Q184 180 212 166" fill="none"/>
+    <circle cx="108" cy="84" r="36" fill="#f0c08f"/>
+    <path d="M30 76 L108 18 L186 76 Q108 92 30 76 Z" fill="#e8c77a"/>
+    <path d="M70 58 L108 30 M146 58 L108 30" fill="none" stroke="#c9a24f" stroke-width="3"/>
+    <circle cx="96" cy="90" r="5" fill="#2b2b2b"/><circle cx="122" cy="90" r="5" fill="#2b2b2b"/>
+    <path d="M96 104 Q109 114 122 104" fill="none"/>
+  </g>
+  <g fill="#5c3a1e" stroke="#2b2b2b" stroke-width="2.5">
+    <ellipse cx="172" cy="214" rx="9" ry="12" transform="rotate(-20 172 214)"/><ellipse cx="196" cy="222" rx="9" ry="12" transform="rotate(15 196 222)"/><ellipse cx="182" cy="240" rx="9" ry="12" transform="rotate(-5 182 240)"/>
+  </g>
+  <g stroke="#e9d3b4" stroke-width="2.5" fill="none" stroke-linecap="round"><path d="M169 205 q4 9 0 18"/><path d="M196 213 q-3 9 0 18"/><path d="M182 231 q3 9 0 18"/></g>
+</svg>
