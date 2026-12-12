@@ -49,6 +49,14 @@ def main():
     os.makedirs(cdir, exist_ok=True)
     plan = {l["id"]: chunks_of(l["text"]) for l in lines}
     json.dump(plan, open(os.path.join(out, "plan.json"), "w"), indent=1)
+    # a chunk whose text changed since it was made is made again (<id>_<k>.txt keeps the text of each chunk)
+    for sid, cs in plan.items():
+        for k, t in enumerate(cs):
+            wav, txt = os.path.join(cdir, f"{sid}_{k}.wav"), os.path.join(cdir, f"{sid}_{k}.txt")
+            if os.path.exists(wav) and (not os.path.exists(txt) or open(txt).read() != t):
+                os.remove(wav)
+            if not os.path.exists(txt) or open(txt).read() != t:
+                open(txt, "w").write(t)
     missing = [(sid, k, t) for sid, cs in plan.items() for k, t in enumerate(cs) if not os.path.exists(os.path.join(cdir, f"{sid}_{k}.wav"))]
     print(f"{sum(map(len, plan.values())) - len(missing)} chunks done, {len(missing)} to go", flush=True)
 

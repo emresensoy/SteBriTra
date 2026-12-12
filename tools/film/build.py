@@ -33,6 +33,43 @@ COMFY = "http://192.168.2.9:8188"
 REMOTE = "stebritra-film"  # under the office user's home
 CHROME = os.environ.get("CHROME", str(Path.home() / ".cache/ms-playwright/chromium-1243/chrome-linux64/chrome"))
 EXPLORER = "https://stellar.expert/explorer/testnet/tx/"
+SITE = "https://stebritra.com"
+CHARS = REPO / "docs/explainer/characters"  # cartoon characters, shared with the explainer PDF
+
+
+# ------------------------------------------------------------------ facts of the day (from the ledger)
+
+
+def facts() -> dict:
+    """Counts and one real transaction since the zero day, from docs/ledger/steps.json. scenes.json may use them
+    as {cups}, {orders}, {paid_phrase}, {cups_n}, {orders_n}, {paid_n} and {release_tx}."""
+    steps = json.loads((REPO / "docs/ledger/steps.json").read_text())["steps"]
+    sales = [x for x in steps if x["title"].endswith(": a customer pays for a cup")]
+    orders = [x for x in steps if x["title"].endswith(": escrow created")]
+    paid = [x for x in steps if x["title"].endswith(": escrow released and split")]
+    many = lambda n, one, more: f"{n} {one if n == 1 else more}" if n else f"no {more}"
+    if not paid:
+        phrase = "none of them has been delivered yet"
+    elif len(paid) == len(orders):
+        phrase = "every one of them was delivered and paid" if len(paid) > 1 else "it was delivered and paid"
+    else:
+        phrase = f"{len(paid)} of them {'was' if len(paid) == 1 else 'were'} already delivered and paid"
+    tx = (paid or sales or [{"hash": ""}])[0]["hash"]
+    return {"cups": many(len(sales), "cup of coffee", "cups of coffee"), "orders": many(len(orders), "supply order", "supply orders"),
+            "paid_phrase": phrase, "cups_n": len(sales), "orders_n": len(orders), "paid_n": len(paid), "release_tx": tx}
+
+
+def resolve(x, f: dict):
+    if isinstance(x, str):
+        return x.format_map(f) if "{" in x else x
+    if isinstance(x, list):
+        return [resolve(i, f) for i in x]
+    if isinstance(x, dict):
+        return {k: resolve(v, f) for k, v in x.items()}
+    return x
+
+
+SPEC = resolve(SPEC, facts())
 SSH = ["ssh", "-i", SSH_KEY, "-o", "BatchMode=yes", "-o", "ConnectTimeout=15", OFFICE]
 
 
@@ -149,8 +186,89 @@ def slide_html(v: dict) -> str:
     )
 
 
+CARTOON_STYLE = """
+* { box-sizing: border-box; }
+body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; font-family: "DejaVu Sans", Arial, sans-serif; color: #1d2430;
+  background: linear-gradient(180deg, #dff1ff 0%, #f4faff 62%, #e9dcc6 62%, #e3d2b6 100%); }
+.title { position: absolute; left: 90px; top: 60px; font-size: 64px; font-weight: bold; color: #0b3d63; }
+.who { position: absolute; }
+.who img { display: block; width: 100%; height: 100%; }
+.name { position: absolute; transform: translateX(-50%); background: #0b3d63; color: #fff; font-size: 30px; font-weight: bold;
+  padding: 8px 20px; border-radius: 24px; white-space: nowrap; }
+.say { position: absolute; background: #fff; border: 4px solid #2b2b2b; border-radius: 30px; padding: 22px 30px; font-size: 40px;
+  font-weight: bold; max-width: 620px; line-height: 1.25; box-shadow: 0 6px 0 rgba(0,0,0,.08); }
+.say::after { content: ""; position: absolute; bottom: -26px; left: 60px; border: 13px solid transparent; border-top: 22px solid #2b2b2b; }
+.say.r::after { left: auto; right: 60px; }
+.note { position: absolute; background: #fffdf5; border: 4px solid #2b2b2b; border-radius: 14px; padding: 20px 28px; font-size: 36px;
+  line-height: 1.35; transform: rotate(-2deg); box-shadow: 6px 8px 0 rgba(0,0,0,.08); }
+.note b { display: block; font-size: 40px; margin-bottom: 6px; }
+.coin { position: absolute; width: 90px; height: 90px; border-radius: 50%; background: #ffd34d; border: 5px solid #2b2b2b; display: grid;
+  place-items: center; font-size: 40px; font-weight: bold; transform: translate(-50%, -50%); }
+.tag { position: absolute; transform: translate(-50%, -50%); background: #fff; border: 3px solid #2b2b2b; border-radius: 18px; padding: 6px 16px;
+  font-size: 30px; font-weight: bold; white-space: nowrap; }
+.tile { position: absolute; background: #fff; border: 4px solid #2b2b2b; border-radius: 28px; text-align: center; padding: 30px 20px; }
+.tile .big { font-size: 150px; font-weight: bold; color: #0b3d63; line-height: 1; }
+.tile .small { font-size: 38px; margin-top: 14px; }
+.check { position: absolute; font-size: 44px; font-weight: bold; background: #fff; border: 4px solid #2b2b2b; border-radius: 22px; padding: 18px 28px; }
+.check::before { content: "✔ "; color: #1a7f37; }
+"""
+
+
+def cartoon_html(v: dict) -> str:
+    """A cartoon scene: characters from docs/explainer/characters, speech bubbles, arrows, coins, notes and tiles.
+    Positions are pixels on the 1920x1080 frame: a character stands with its feet at (x, y), h pixels tall."""
+    e = html.escape
+    parts = []
+    if v.get("title"):
+        parts.append(f'<div class="title">{e(v["title"])}</div>')
+    svg = []
+    for a in v.get("arrows", []):
+        (x1, y1), (x2, y2) = a["from"], a["to"]
+        c, w = a.get("color", "#2b2b2b"), a.get("width", 8)
+        mx, my = (x1 + x2) / 2, min(y1, y2) - a.get("bend", 80)
+        svg.append(f'<path d="M{x1} {y1} Q{mx} {my} {x2} {y2}" fill="none" stroke="{c}" stroke-width="{w}" stroke-linecap="round" '
+                   f'stroke-dasharray="{a.get("dash", "none")}" marker-end="url(#head)"/>')
+        if a.get("text"):
+            parts.append(f'<div class="tag" style="left:{mx}px;top:{(my + (y1 + y2) / 2) / 2}px">{e(a["text"])}</div>')
+    for w in v.get("waves", []):
+        x, y = w
+        # radio waves: three arcs opening to the right of (x, y)
+        svg += [f'<path d="M{x} {y - 45 * i} A{45 * i} {45 * i} 0 0 1 {x} {y + 45 * i}" fill="none" stroke="#3b3fd8" stroke-width="7" '
+                f'stroke-linecap="round" opacity="{1 - 0.25 * (i - 1)}"/>' for i in (1, 2, 3)]
+    for c in v.get("cast", []):
+        hgt = c.get("h", 460)
+        wid = hgt * 0.8
+        x, y = c["x"], c.get("y", 930)
+        flip = ' style="transform:scaleX(-1)"' if c.get("flip") else ""
+        parts.append(f'<div class="who" style="left:{x - wid / 2}px;top:{y - hgt}px;width:{wid}px;height:{hgt}px"><img src="file://{CHARS}/{c["c"]}.svg"{flip}></div>')
+        if c.get("label"):
+            parts.append(f'<div class="name" style="left:{x}px;top:{y + 14}px">{e(c["label"])}</div>')
+        if c.get("say"):
+            right = c.get("bubble", "right") == "left"
+            bx = x - 560 if right else x - 60
+            parts.append(f'<div class="say{" r" if right else ""}" style="left:{bx}px;bottom:{1080 - (y - hgt) + 40}px">{e(c["say"])}</div>')
+    for n in v.get("notes", []):
+        lines = "".join(f"<div>{e(t)}</div>" for t in n.get("lines", []))
+        parts.append(f'<div class="note" style="left:{n["x"]}px;top:{n["y"]}px;width:{n.get("w", 520)}px"><b>{e(n["title"])}</b>{lines}</div>')
+    for c in v.get("coins", []):
+        parts.append(f'<div class="coin" style="left:{c[0]}px;top:{c[1]}px">$</div>')
+    for t in v.get("tags", []):
+        parts.append(f'<div class="tag" style="left:{t["x"]}px;top:{t["y"]}px">{e(t["text"])}</div>')
+    for t in v.get("tiles", []):
+        parts.append(f'<div class="tile" style="left:{t["x"]}px;top:{t.get("y", 260)}px;width:{t.get("w", 500)}px">'
+                     f'<div class="big">{e(str(t["big"]))}</div><div class="small">{e(t["small"])}</div></div>')
+    for c in v.get("checks", []):
+        parts.append(f'<div class="check" style="left:{c["x"]}px;top:{c["y"]}px">{e(c["text"])}</div>')
+    over = ('<svg width="1920" height="1080" style="position:absolute;inset:0"><defs><marker id="head" viewBox="0 0 10 10" refX="6" refY="5" '
+            'markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#2b2b2b"/></marker></defs>'
+            + "".join(svg) + "</svg>")
+    return (f"<!doctype html><html><head><meta charset='utf-8'><style>{CARTOON_STYLE}</style></head><body>{over}"
+            + "".join(parts) + '<div style="position:absolute;right:50px;top:40px;font-size:26px;color:#7a8796;letter-spacing:.1em">STEBRITRA</div></body></html>')
+
+
 def chrome_shot(url: str, png: Path, wait_ms: int = 0) -> None:
-    args = [CHROME, "--headless", "--no-sandbox", "--disable-gpu", "--hide-scrollbars", "--window-size=1920,1080", f"--screenshot={png}"]
+    args = [CHROME, "--headless", "--no-sandbox", "--disable-gpu", "--hide-scrollbars", "--allow-file-access-from-files",
+            "--window-size=1920,1080", f"--screenshot={png}"]
     if wait_ms:
         args.append(f"--virtual-time-budget={wait_ms}")
     subprocess.run(args + [url], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
@@ -165,8 +283,21 @@ def cmd_frames() -> None:
             h = d / f"{s['id']}.html"
             h.write_text(slide_html(v))
             chrome_shot(f"file://{h}", png)
-        elif v["type"] == "shot" and not png.exists():
-            chrome_shot(EXPLORER + v["tx"], png, 15000)
+        elif v["type"] == "cartoon":
+            h = d / f"{s['id']}.html"
+            h.write_text(cartoon_html(v))
+            chrome_shot(f"file://{h}", png)
+        elif v["type"] == "map":
+            # the live market page in film mode: the map alone, short labels open
+            chrome_shot(f"{SITE}/map/?full#{v['view']}", png, 9000)
+        elif v["type"] == "shot":
+            if not v["tx"]:
+                print(f"{s['id']}: skipped, no transaction yet (no sales since the zero day)", flush=True)
+                continue
+            marker = d / f"{s['id']}.tx"
+            if not png.exists() or not marker.exists() or marker.read_text() != v["tx"]:
+                chrome_shot(EXPLORER + v["tx"], png, 15000)
+                marker.write_text(v["tx"])
         else:
             continue
         print(f"{s['id']}: {png.name}", flush=True)
@@ -282,7 +413,13 @@ def cmd_render() -> None:
     missing = [s["id"] for s in SPEC["scenes"] if not (OUT / "voice" / f"{s['id']}.wav").exists()]
     if missing:
         sys.exit(f"narration missing for {missing}: run voice first")
-    upload(ROOT / "render.py", ROOT / "scenes.json")
+    no_frame = [s["id"] for s in SPEC["scenes"] if s["visual"]["type"] != "still" and not (OUT / "frames" / f"{s['id']}.png").exists()]
+    if no_frame:
+        sys.exit(f"pictures missing for {no_frame}: run frames first")
+    resolved = OUT / "spec" / "scenes.json"  # placeholders ({cups}, …) filled in, as narrated
+    resolved.parent.mkdir(parents=True, exist_ok=True)
+    resolved.write_text(json.dumps(SPEC, indent=1, ensure_ascii=False))
+    upload(ROOT / "render.py", resolved)
     upload(OUT / "frames/", dest="frames")
     upload(OUT / "stills/", dest="stills")
     upload(OUT / "voice/", dest="voice")
@@ -303,8 +440,8 @@ def cmd_screenplay() -> None:
         "Screenplay of the explainer film. Generated from `tools/film/scenes.json` by `python3 tools/film/build.py screenplay`;",
         "edit the JSON, not this file. The film itself is built by the same tool (see its docstring).",
         "",
-        f"{SPEC['note']} Language: English. Format: 1920x1080, narration (Chatterbox), slides, real stellar.expert",
-        "screenshots and AI illustrations, each marked “Illustration (AI-generated)” on screen.",
+        f"{SPEC['note']} Language: English. Format: 1920x1080, narration (Kokoro text-to-speech, voice af_heart),",
+        "hand-drawn cartoon characters (`docs/explainer/characters`), the live market map and a real stellar.expert screenshot.",
         "",
         "| # | Picture | Narration | On screen |",
         "|---|---|---|---|",
@@ -315,8 +452,17 @@ def cmd_screenplay() -> None:
             pic = f"Illustration: {SPEC['stills'][v['still']]}"
             onscreen = v.get("caption", "")
         elif v["type"] == "shot":
-            pic = f"Real screenshot: stellar.expert, transaction `{v['tx'][:8]}…`"
+            pic = f"Real screenshot: stellar.expert, transaction `{v['tx'][:8]}…`" if v["tx"] else "Real screenshot: stellar.expert (a transaction of the day)"
             onscreen = v.get("caption", "")
+        elif v["type"] == "map":
+            pic = f"Live market map (stebritra.com/map/, {v['view']} view)"
+            onscreen = v.get("caption", "")
+        elif v["type"] == "cartoon":
+            pic = "Cartoon: " + ", ".join(c.get("label") or c["c"] for c in v.get("cast", []))
+            bits = [v.get("title", "")] + [f"“{c['say']}”" for c in v.get("cast", []) if c.get("say")]
+            bits += [n["title"] for n in v.get("notes", [])] + [c["text"] for c in v.get("checks", [])]
+            bits += [f"{t['big']} {t['small']}" for t in v.get("tiles", [])] + [v.get("caption", "")]
+            onscreen = " · ".join(b for b in bits if b)
         else:
             pic = f"Slide ({v['kind']})"
             parts = [v.get("title", "")]
