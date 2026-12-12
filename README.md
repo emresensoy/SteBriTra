@@ -4,6 +4,10 @@
 
 Built for the *Build Your Bridge* hackathon (Stellar Passport).
 
+**Video (3:36):** [A coffee machine that pays its own suppliers](https://youtu.be/9AQfa88igvo)
+
+[![SteBriTra explainer video](docs/brand/video-thumbnail.jpg)](https://youtu.be/9AQfa88igvo)
+
 ## The idea
 
 A vending machine in Türkiye knows when it is running out of coffee, cups or milk. SteBriTra lets the machine order supplies and pay for them by itself, with no person in between:
@@ -45,6 +49,7 @@ Working end to end on testnet: signed order → escrow → confirmation → rele
 ## More
 
 - Live demo (Stellar testnet): https://stebritra.com
+- Explainer video: https://youtu.be/9AQfa88igvo
 - Demo walkthrough and video script: [docs/demo-script.md](docs/demo-script.md), [docs/video-script.md](docs/video-script.md)
 - How it works, the money flow, trust assumptions and how to run it: [README_DETAILED.md](README_DETAILED.md)
 - Specification: [ARCHITECTURE.md](ARCHITECTURE.md)
