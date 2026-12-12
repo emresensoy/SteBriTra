@@ -233,3 +233,15 @@ Recorded at Emre's request after the machine wallet change; everything below sta
   arrived within seconds without an uplink from Card B ("Class C downlink port 2, 7 bytes").
 - Serial bridges: `tools/serial-bridge/bridges.py` runs both bridges and the SSH tunnel in one terminal, with a
   dedicated key limited to the bridge ports (no shell).
+
+## 2026-12-12 — Card C connected (service supplier, supplier 2)
+
+- Card C on COM21 of the office PC, bridged as 4830/4831 (`python bridges.py COM21:4830`; the bridge key of that PC
+  is restricted like the first one: no shell, listen ports 4810–4831 only).
+- The card's flash was empty (`invalid header: 0xffffffff`). Flashed over the bridge (ESP32-S3 rev 0.2, native
+  USB-Serial/JTAG); `role supplier2`, `device-id 192`, LoRaWAN keys from the secret console file.
+- Joined TTN as card-c, "DR5, Class C"; `supports_class_c` set in TTN, `mac_state.device_class` = CLASS_C after `rejoin`.
+- SE050 key read with `pubkey`; registered for supplier 2 with `set_supplier_device` (tx `7a9302b2…bc0a`);
+  `supplier_device(2)` returns device 192, counter 0. From now on, service orders (supplier 2) are released only
+  after Card C's signed acceptance, like coffee orders with Card B.
+
