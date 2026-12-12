@@ -103,6 +103,8 @@ for scene in spec["scenes"]:
 
 open(p("txt", "concat.txt"), "w").write("\n".join(listing) + "\n")
 final = p("out", "stebritra-film.mp4")
-run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", p("txt", "concat.txt"), "-c", "copy", "-movflags", "+faststart", final])
+# video copied; the narration is brought to a common speech loudness (-16 LUFS, peaks below -1.5 dBTP)
+run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", p("txt", "concat.txt"), "-c:v", "copy",
+     "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", "48000", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", final])
 open(p("out", "stebritra-film.srt"), "w").write("\n".join(srt))
 print(f"film: {total:.1f} s, {len(spec['scenes'])} scenes -> {final}", flush=True)

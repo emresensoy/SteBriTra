@@ -262,17 +262,18 @@ def cmd_voice() -> None:
     (OUT / "lines.json").parent.mkdir(parents=True, exist_ok=True)
     (OUT / "lines.json").write_text(json.dumps(lines, indent=1))
     upload(ROOT / "narrate.py", ROOT / "verify.py", OUT / "lines.json")
-    device = "NARRATE_DEVICE=cpu " if os.environ.get("GPUSIRA_LANE") == "cpu" else ""
-    # narrate, then check every chunk with Whisper (own venv in the film folder); bad chunks are made again
+    # narrate with Kokoro, then check every chunk with Whisper (both in the film's own venv on the office box, CPU);
+    # chunks that do not match are made again. voice-kokoro/ keeps these apart from the earlier Chatterbox takes.
+    py, vdir = f"{REMOTE}/venv/bin/python", f"{REMOTE}/voice-kokoro"
     for round_ in range(1, 5):
-        remote(f"{device}~/chatterbox/venv/bin/python {REMOTE}/narrate.py {REMOTE}/lines.json {REMOTE}/voice")
-        if remote(f"{REMOTE}/venv/bin/python {REMOTE}/verify.py {REMOTE}/voice", ok=(0, 3)) == 0:
+        remote(f"{py} {REMOTE}/narrate.py {REMOTE}/lines.json {vdir}")
+        if remote(f"{py} {REMOTE}/verify.py {vdir}", ok=(0, 3)) == 0:
             break
         print(f"round {round_}: some chunks did not match their text, making them again", flush=True)
     else:
-        sys.exit("narration still has chunks that do not match their text (see voice/verify.json)")
-    remote(f"{device}~/chatterbox/venv/bin/python {REMOTE}/narrate.py {REMOTE}/lines.json {REMOTE}/voice")  # join
-    download("voice/", OUT / "voice")
+        sys.exit("narration still has chunks that do not match their text (see voice-kokoro/verify.json)")
+    remote(f"{py} {REMOTE}/narrate.py {REMOTE}/lines.json {vdir}")  # join
+    download("voice-kokoro/", OUT / "voice")
     print(f"voice: {len(list((OUT / 'voice').glob('*.wav')))} scenes", flush=True)
 
 
