@@ -288,6 +288,22 @@ describe("supplier card acceptance", () => {
     assert.equal(notices(), 2); // accepted: no more notices
   });
 
+  it("sends the payment notice again on the card's next heartbeats, at most twice", async () => {
+    const cardB = makeCard(0xb0);
+    const { service, store, card, downlinks } = pipeline({ cardB, renoticeAfterMs: 0 });
+    const order = card.order(1, [[1, 1]]);
+    await service.submit(uplink(order.payload));
+    await service.submit({ ...uplink(cardB.accept(1, [order.counter]).payload), deviceId: "card-b" });
+    await service.submit(uplink(card.confirm([order.counter]).payload));
+    assert.equal(store.get(1)!.state, "released");
+    const paid = () => downlinks.filter((d) => d.startsWith("card-b:0182")).length;
+    assert.equal(paid(), 1);
+    const heartbeat = { ...uplink(Buffer.from([0])), deviceId: "card-b", fPort: 3 };
+    for (let i = 0; i < 4; i++) await service.submit(heartbeat);
+    assert.equal(paid(), 3); // the first notice and two repeats
+    assert.equal(store.events(1).filter((e) => e.state === "payment_resent").length, 2);
+  });
+
   it("does not repeat the notice within the interval, nor for a supplier without a registered card", async () => {
     const cardB = makeCard(0xb0);
     const slow = pipeline({ cardB }); // default interval (2 min)

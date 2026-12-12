@@ -32,6 +32,13 @@ import type { DeviceInfo, WalletPort } from "./wallet.ts";
 const REACK_INTERVAL_MS = 60_000;
 /** A supplier card that is alive (it sent a heartbeat) but has not accepted gets the order notice again after this. */
 const RENOTICE_AFTER_MS = 120_000;
+/**
+ * The payment notice of a released order is sent again on the supplier card's heartbeats (the card does not
+ * acknowledge it, and a gateway can drop a downlink, e.g. TTN `COLLISION_PACKET`): at most this many times, at least
+ * RENOTICE_AFTER_MS apart, and only this long after the release. The card treats a repeated notice as the same payment.
+ */
+const PAYMENT_REPEATS = 2;
+const PAYMENT_REPEAT_WINDOW_MS = 15 * 60_000;
 
 /** Acknowledgement for an order the card sends again; undefined while the order is still being processed. */
 function ackForState(state: OrderState): AckResult | undefined {
@@ -129,7 +136,10 @@ export class OrderService {
       }
       // Supplier cards send periodic uplinks so that Class A downlinks can be delivered. A heartbeat also shows the
       // card is alive: an order notice it has not answered (a lost Class C downlink) is sent again.
-      if (supplierId !== undefined) await this.renotice(u.deviceId, Number(supplierId));
+      if (supplierId !== undefined) {
+        await this.renotice(u.deviceId, Number(supplierId));
+        await this.repeatPaymentNotices(u.deviceId, Number(supplierId));
+      }
       return { kind: "heartbeat", device: u.deviceId };
     }
     if (u.fPort !== this.d.uplinkPort || u.payload.length === 0) return { kind: "ignored", reason: `port ${u.fPort}` };
@@ -380,6 +390,26 @@ export class OrderService {
       this.noticed.set(o.id, Date.now());
       store.event(o.id, "notice_resent", null, `order notice sent again to ${deviceId} (no acceptance yet)`);
       log("order notice sent again", { id: o.id, ref: o.order_ref, device: deviceId });
+    }
+  }
+
+  /** Sends the payment notice of this supplier's recently released orders again (see PAYMENT_REPEATS). */
+  private async repeatPaymentNotices(deviceId: string, supplierId: number): Promise<void> {
+    const { db, store, log } = this.d;
+    const now = Date.now();
+    const at = (id: number, states: string): number[] =>
+      (db.prepare(`SELECT at FROM order_events WHERE order_id = ? AND state IN (${states}) ORDER BY at`).all(id) as Array<{ at: number }>).map((r) => r.at * 1000);
+    for (const o of store.inStates(["released", "paid_out", "payout_failed"])) {
+      if (o.supplier_id !== supplierId || o.simulated || o.received_stroops === null) continue;
+      const released = at(o.id, "'released'")[0];
+      if (released === undefined || now - released > PAYMENT_REPEAT_WINDOW_MS) continue;
+      const repeats = at(o.id, "'payment_resent'");
+      if (repeats.length >= PAYMENT_REPEATS) continue;
+      if (now - (repeats.at(-1) ?? released) < (this.d.renoticeAfterMs ?? RENOTICE_AFTER_MS)) continue;
+      const notice = encodePaymentNotice(o.order_ref, supplierShare(BigInt(o.received_stroops)));
+      if (!(await this.d.downlinks.push(deviceId, notice).catch(() => false))) continue;
+      store.event(o.id, "payment_resent", null, `payment notice sent again to ${deviceId}`);
+      log("payment notice sent again", { id: o.id, ref: o.order_ref, device: deviceId });
     }
   }
 
