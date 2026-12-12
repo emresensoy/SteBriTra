@@ -101,3 +101,15 @@ footer.note { color: var(--muted); font-size: 0.8rem; padding: 0 20px 32px; max-
 .map-popup .muted { color: var(--muted); font-size: 0.85em; }
 @media (max-width: 640px) { .map { height: 380px; } }
 .note { color: var(--muted); font-size: 0.85rem; margin: 12px 0 0; }
+
+/* supplier market (map page) */
+.market { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.supplier-card { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; background: var(--card); }
+.supplier-card.live { border-color: #9fd8ae; box-shadow: inset 4px 0 0 var(--ok); }
+.supplier-card.example { background: #fafbfc; border-style: dashed; }
+.supplier-card header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.supplier-card h3 { font-size: 1rem; margin: 0; }
+.supplier-card p { margin: 8px 0; font-size: 0.88rem; }
+.supplier-card .muted, .offers .muted { color: var(--muted); font-size: 0.8rem; }
+.supplier-card table.offers { margin-top: 8px; font-size: 0.85rem; }
+.supplier-card table.offers th, .supplier-card table.offers td { padding: 6px 4px; }
