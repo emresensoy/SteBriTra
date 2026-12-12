@@ -5,6 +5,7 @@ Static pages (HTML, CSS, plain JavaScript modules). No framework and no build st
 | Page | Path | What it shows |
 |---|---|---|
 | Live view | `/live/` | Status (Reflector TRY/USD, wallet balance, spending against limits, card counter), every order with its state, and per order the split and an event timeline with explorer links. Public, read-only. `/live/#order-<id>` opens one order |
+| Map | `/map/` | Where the demo hardware is: home lab (Card A, Card B, one gateway) and office (Card C, two gateways) in İzmir, and the coffee supplier role in Vietnam that Card B plays. Positions rounded to about 1 km. Leaflet is vendored in `assets/vendor/leaflet` (BSD-2-Clause); tiles come from OpenStreetMap, so the CSP allows `img-src https://tile.openstreetmap.org` |
 | Supplier panel | `/supplier/?id=1`, `/supplier/?id=2` | Orders, supplier share, payee account. Coffee supplier: unpaid share, "Pay out to VND" (Gaian) and payout history |
 | Gateways | `/gateways/` | Registered gateways, commission per packet, registration form |
 

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SteBriTra · Map</title>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/vendor/leaflet/leaflet.css">
+<script src="../assets/vendor/leaflet/leaflet.js"></script>
+<script type="module" src="map.js"></script>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="brand">SteBriTra<small>a vending machine that pays its own suppliers</small></div>
+  <nav aria-label="Pages">
+    <a href="../live/">Live</a>
+    <a href="../map/" aria-current="page">Map</a>
+    <a href="../supplier/">Supplier</a>
+    <a href="../gateways/">Gateways</a>
+  </nav>
+  <div class="net">Stellar testnet · sandbox payouts</div>
+</div></header>
+<main class="wrap">
+  <h1>Where the hardware is</h1>
+  <p class="lead">All demo hardware is in İzmir, Türkiye: two LoRa boards and one gateway in a home lab, one board and two gateways in an office.
+    One board plays the coffee machine, one plays the coffee supplier in Vietnam, one plays the supplier of cups, milk, water and cleaning.
+    Positions are approximate (about 1 km).</p>
+
+  <section class="card">
+    <div class="map-tools">
+      <button type="button" id="view-izmir" aria-pressed="true">İzmir</button>
+      <button type="button" id="view-world" aria-pressed="false">With the supplier in Vietnam</button>
+    </div>
+    <div id="map" class="map" role="region" aria-label="Map of the SteBriTra hardware"></div>
+  </section>
+
+  <section class="card">
+    <h2>Hardware</h2>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Place</th><th>Device</th><th>Kind</th><th>Plays</th></tr></thead>
+        <tbody id="hardware"></tbody>
+      </table>
+    </div>
+    <p class="note">Card B sits in the home lab in İzmir and stands in for the coffee supplier in Vietnam. The dashed line on the map shows that role.</p>
+  </section>
+</main>
+</body>
+</html>
