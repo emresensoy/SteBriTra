@@ -108,3 +108,12 @@ Emre: "Card B is mains powered too; make it Class C." Supplier cards were Class 
 battery-powered boxes; the order notice for #22 waited about 2.5 minutes in TTN's queue for Card B's next uplink.
 The firmware now turns on Class C for the supplier role as for the machine, and card-b's TTN device has
 `supports_class_c`. Card C's TTN device stays Class A until it is connected; the firmware works with either.
+
+## D-011 (2026-12-12): Order notices are sent again on the supplier card's heartbeat
+
+Class C downlinks are not acknowledged: on 2026-12-12 Card C missed the notice for #29 although TTN reported the
+transmission, and Card B was off (its EGEKEY test firmware replaced ours) when #30's notice went out. Both had to be
+sent again by hand. The server now sends the notice again when a supplier card with a registered key sends a heartbeat
+while one of its open orders has no acceptance and its last notice is at least 2 minutes old. Tying the repeat to the
+heartbeat means a switched-off card gets no downlinks and TTN's downlink fair use stays low; a card that comes back
+accepts within one heartbeat (about 5 minutes). Card C is connected and registered for supplier 2 (device id 192).

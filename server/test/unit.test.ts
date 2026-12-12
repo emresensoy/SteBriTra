@@ -176,7 +176,7 @@ describe("ttn", () => {
 
 // ---------------------------------------------------------------- pipeline with fakes
 
-function pipeline(opts: { cardB?: ReturnType<typeof makeCard> } = {}) {
+function pipeline(opts: { cardB?: ReturnType<typeof makeCard>; renoticeAfterMs?: number } = {}) {
   const db = openDb(":memory:");
   const store = new OrderStore(db);
   const registry = new GatewayRegistry(db);
@@ -241,6 +241,7 @@ function pipeline(opts: { cardB?: ReturnType<typeof makeCard> } = {}) {
     machineDevice: "card-a",
     supplierDevices: { 1: "card-b", 2: "card-c" },
     uplinkPort: 1,
+    renoticeAfterMs: opts.renoticeAfterMs,
     log: () => undefined,
   });
   return { service, store, card, calls, downlinks };
@@ -269,6 +270,35 @@ describe("supplier card acceptance", () => {
     const before = calls.length;
     await service.submit({ ...uplink(acc.payload), deviceId: "card-b" });
     assert.equal(calls.length, before);
+  });
+
+  it("sends the order notice again on the card's heartbeat until the card accepts", async () => {
+    const cardB = makeCard(0xb0);
+    const { service, store, card, downlinks } = pipeline({ cardB, renoticeAfterMs: 0 });
+    const order = card.order(1, [[1, 1]]);
+    await service.submit(uplink(order.payload));
+    const notices = () => downlinks.filter((d) => d === "card-b:0181").length;
+    assert.equal(notices(), 1);
+    const heartbeat = { ...uplink(Buffer.from([0])), deviceId: "card-b", fPort: 3 };
+    assert.deepEqual(await service.submit(heartbeat), { kind: "heartbeat", device: "card-b" });
+    assert.equal(notices(), 2); // the card is alive but did not answer: notice again
+    assert.ok(store.events(1).some((e) => e.state === "notice_resent"));
+    await service.submit({ ...uplink(cardB.accept(1, [order.counter]).payload), deviceId: "card-b" });
+    await service.submit(heartbeat);
+    assert.equal(notices(), 2); // accepted: no more notices
+  });
+
+  it("does not repeat the notice within the interval, nor for a supplier without a registered card", async () => {
+    const cardB = makeCard(0xb0);
+    const slow = pipeline({ cardB }); // default interval (2 min)
+    await slow.service.submit(uplink(slow.card.order(1, [[1, 1]]).payload));
+    await slow.service.submit({ ...uplink(Buffer.from([0])), deviceId: "card-b", fPort: 3 });
+    assert.equal(slow.downlinks.filter((d) => d === "card-b:0181").length, 1);
+
+    const noCard = pipeline({ renoticeAfterMs: 0 });
+    await noCard.service.submit(uplink(noCard.card.order(1, [[1, 1]]).payload));
+    await noCard.service.submit({ ...uplink(Buffer.from([0])), deviceId: "card-b", fPort: 3 });
+    assert.equal(noCard.downlinks.filter((d) => d === "card-b:0181").length, 1);
   });
 
   it("rejects an acceptance signed by another key or for another supplier's order", async () => {

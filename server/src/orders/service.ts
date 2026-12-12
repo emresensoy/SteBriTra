@@ -30,6 +30,8 @@ import type { DeviceInfo, WalletPort } from "./wallet.ts";
 
 /** A repeated order uplink gets at most one repeated acknowledgement per order in this time. */
 const REACK_INTERVAL_MS = 60_000;
+/** A supplier card that is alive (it sent a heartbeat) but has not accepted gets the order notice again after this. */
+const RENOTICE_AFTER_MS = 120_000;
 
 /** Acknowledgement for an order the card sends again; undefined while the order is still being processed. */
 function ackForState(state: OrderState): AckResult | undefined {
@@ -74,6 +76,8 @@ export interface ServiceDeps {
   machineDevice: string;
   supplierDevices: Record<number, string>;
   uplinkPort: number;
+  /** Tests only: how long a supplier card has to accept before its order notice is sent again (default 2 min). */
+  renoticeAfterMs?: number;
   log: (msg: string, extra?: Record<string, unknown>) => void;
 }
 
@@ -96,6 +100,7 @@ export class OrderService {
   /** Gateway that heard Card A's latest uplink best; TTN sends Card A's downlinks through it. */
   machineGateway: GatewayChoice | null = null;
   private reacked = new Map<number, number>(); // order id -> time of the last repeated acknowledgement (ms)
+  private noticed = new Map<number, number>(); // order id -> time the order notice was last queued (ms)
   private deviceCache?: { at: number; info: DeviceInfo };
 
   constructor(private d: ServiceDeps) {}
@@ -122,7 +127,9 @@ export class OrderService {
       if (supplierId !== undefined && u.fPort === this.d.uplinkPort && u.payload.length > 0) {
         return this.handleAcceptance(u, Number(supplierId));
       }
-      // Supplier cards send periodic uplinks so that Class A downlinks can be delivered.
+      // Supplier cards send periodic uplinks so that Class A downlinks can be delivered. A heartbeat also shows the
+      // card is alive: an order notice it has not answered (a lost Class C downlink) is sent again.
+      if (supplierId !== undefined) await this.renotice(u.deviceId, Number(supplierId));
       return { kind: "heartbeat", device: u.deviceId };
     }
     if (u.fPort !== this.d.uplinkPort || u.payload.length === 0) return { kind: "ignored", reason: `port ${u.fPort}` };
@@ -232,6 +239,7 @@ export class OrderService {
     if (o.simulated) {
       store.event(o.id, "note", null, "simulated uplink: no downlink sent to the supplier card");
     } else if (supplierDevice && (await this.d.downlinks.push(supplierDevice, encodeOrderNotice(m.counter, amount, m.items)))) {
+      this.noticed.set(o.id, Date.now());
       o = store.transition(o.id, "notified", {}, null, `order notice queued for ${supplierDevice}`);
     } else {
       store.event(o.id, "note", null, `order notice to ${supplierDevice ?? "?"} could not be queued`);
@@ -323,7 +331,7 @@ export class OrderService {
       if (!o || o.supplier_id !== supplierId) return { kind: "rejected", reason: `order ${ref} is not an order of supplier ${supplierId}` };
       orders.push(o);
     }
-    const accepted = (o: OrderRow) => !!db.prepare("SELECT 1 FROM order_events WHERE order_id = ? AND state = 'supplier_accepted'").get(o.id);
+    const accepted = (o: OrderRow) => this.isAccepted(o);
     const open = orders.filter((o) => !accepted(o) && ["escrowed", "notified", "confirmed"].includes(o.state));
     if (open.length > 0) {
       if (m.counter <= card.lastCounter) return { kind: "rejected", reason: "counter not increasing (replay)" };
@@ -344,6 +352,35 @@ export class OrderService {
     }
     for (const o of open) if (store.get(o.id)?.state === "confirmed") await this.release(o.id);
     return { kind: "acceptance", orderIds: orders.map((o) => o.id) };
+  }
+
+  private isAccepted(o: OrderRow): boolean {
+    return !!this.d.db.prepare("SELECT 1 FROM order_events WHERE order_id = ? AND state = 'supplier_accepted'").get(o.id);
+  }
+
+  /**
+   * Sends the order notice again for this supplier's open orders that its registered card has not accepted, at most
+   * once per RENOTICE_AFTER_MS per order. Called on the card's heartbeat, so a switched-off card gets no downlinks.
+   */
+  private async renotice(deviceId: string, supplierId: number): Promise<void> {
+    const { db, store, log } = this.d;
+    const waiting = store
+      .inStates(["escrowed", "notified", "confirmed"])
+      .filter((o) => o.supplier_id === supplierId && !o.simulated && o.amount_stroops !== null && !this.isAccepted(o));
+    if (waiting.length === 0) return;
+    // Without a registered card no acceptance ever comes: the first notice is enough.
+    if (!(await this.d.wallet.supplierDevice(supplierId).catch(() => null))) return;
+    for (const o of waiting) {
+      const last =
+        this.noticed.get(o.id) ??
+        1000 * ((db.prepare("SELECT max(at) AS at FROM order_events WHERE order_id = ? AND state IN ('notified', 'notice_resent')").get(o.id) as { at: number | null }).at ?? 0);
+      if (Date.now() - last < (this.d.renoticeAfterMs ?? RENOTICE_AFTER_MS)) continue;
+      const notice = encodeOrderNotice(o.order_ref, BigInt(o.amount_stroops!), JSON.parse(o.items));
+      if (!(await this.d.downlinks.push(deviceId, notice).catch(() => false))) continue;
+      this.noticed.set(o.id, Date.now());
+      store.event(o.id, "notice_resent", null, `order notice sent again to ${deviceId} (no acceptance yet)`);
+      log("order notice sent again", { id: o.id, ref: o.order_ref, device: deviceId });
+    }
   }
 
   /** Releases a confirmed order. Safe to retry; failures leave the order confirmed. */
