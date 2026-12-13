@@ -319,6 +319,16 @@ ${accountRows.length ? `<div class="keep"><table class="split money"><tr><th>Acc
 <dt>LoRa / LoRaWAN</dt><dd>Low-power, long-range radio for small messages. The antennas (gateways) pass the messages on through The Things Network.</dd>
 <dt>Exchange rate feed</dt><dd>Reflector: a public price feed on Stellar that gives the lira to dollar rate.</dd>
 </dl></div>
+
+<div class="keep bridge"><h2>About the logo</h2>
+<img src="../brand/logo-light.png" alt="SteBriTra logo">
+<p>The bridge in the SteBriTra logo is drawn after the <b>II. Bayezid Bridge</b> at Geyve, also called the Alifuatpaşa
+Bridge, in Sakarya, Türkiye. The Ottoman sultan Bayezid II had this stone arch bridge built over the Sakarya River;
+its inscription dates it to 1495–96. For more than five hundred years it carried travellers and goods on an old
+trade road between Istanbul and inner Anatolia.</p>
+<p>SteBriTra stands for <b>Ste</b>llar <b>Bri</b>dge for <b>Tra</b>de. The old bridge carried trade across a river;
+SteBriTra carries it across borders and currencies, so that machines and suppliers can trade and pay each other safely.</p>
+</div>
 `;
 
 const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>SteBriTra explained</title><style>
@@ -329,6 +339,9 @@ h2 { color: #101d2d; font-size: 14pt; margin: 18px 0 6px; break-after: avoid; }
 .keep { break-inside: avoid; }
 .cover { background: #fff; color: #101d2d; border: 2px solid #2dd4bf; border-top-width: 8px; border-radius: 14px; padding: 18px 26px 12px; }
 .cover .logo { display: block; width: 250px; margin: 0 0 10px; }
+.bridge img { float: right; width: 190px; margin: 2px 0 6px 16px; }
+.bridge p { margin: 4px 0; }
+.bridge::after { content: ""; display: block; clear: both; }
 .cover .kicker { font-size: 9pt; letter-spacing: .12em; text-transform: uppercase; color: #0f766e; font-weight: bold; }
 .cover h1 { font-size: 24pt; margin: 6px 0 8px; line-height: 1.2; }
 .cover p { margin: 0 0 10px; max-width: 520px; }

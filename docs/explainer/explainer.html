@@ -6,6 +6,9 @@ h2 { color: #101d2d; font-size: 14pt; margin: 18px 0 6px; break-after: avoid; }
 .keep { break-inside: avoid; }
 .cover { background: #fff; color: #101d2d; border: 2px solid #2dd4bf; border-top-width: 8px; border-radius: 14px; padding: 18px 26px 12px; }
 .cover .logo { display: block; width: 250px; margin: 0 0 10px; }
+.bridge img { float: right; width: 190px; margin: 2px 0 6px 16px; }
+.bridge p { margin: 4px 0; }
+.bridge::after { content: ""; display: block; clear: both; }
 .cover .kicker { font-size: 9pt; letter-spacing: .12em; text-transform: uppercase; color: #0f766e; font-weight: bold; }
 .cover h1 { font-size: 24pt; margin: 6px 0 8px; line-height: 1.2; }
 .cover p { margin: 0 0 10px; max-width: 520px; }
@@ -160,7 +163,7 @@ their share goes to a common network fund.</p>
 <tr><td>42</td><td>cups and milk from the cups and milk supplier (İzmir)</td><td><a href="https://stellar.expert/explorer/testnet/tx/3b04b7f6c7d1a97bb17eaf81959b4e766fdce3e438504f9d24a6023aec81ec75">money locked</a> <span class="t">23:20</span></td><td><a href="https://stellar.expert/explorer/testnet/tx/623800c69f29cc37c97955219ba424be4affe60d5753beadba3068349d5d5d58">signed</a> <span class="t">23:20</span></td><td><a href="https://stellar.expert/explorer/testnet/tx/617e03c4afd404130e522c235a97ed1ff4ee4a196db7109a3064cb47c5dabdea">confirmed</a> <span class="t">23:21</span></td><td><a href="https://stellar.expert/explorer/testnet/tx/a2e4c5862174af1e1bebde99567131a9ffb9fa77e928ac311ef05068e67ab4d5">paid</a> <span class="t">23:21</span></td></tr>
 </table>
 <p class="aside">Each link opens that step on the public blockchain explorer.</p>
-<div class="keep"><table class="split money"><tr><th>Account</th><th class="num">At Zero day 4</th><th class="num">Now</th><th class="num">Change</th></tr><tr><td>The customer</td><td class="num">$227.65</td><td class="num">$167.65</td><td class="num neg">−$60.00</td></tr><tr><td>The coffee machine's wallet</td><td class="num">$20.00</td><td class="num">$59.78</td><td class="num pos">+$39.78</td></tr><tr><td>The platform</td><td class="num">$0.00</td><td class="num">$2.32</td><td class="num pos">+$2.32</td></tr><tr><td>Antenna owner 1 (office antenna)</td><td class="num">$0.00</td><td class="num">$0.02</td><td class="num pos">+$0.02</td></tr><tr><td>Antenna owner 2 (home antenna)</td><td class="num">$0.00</td><td class="num">$1.57</td><td class="num pos">+$1.57</td></tr><tr><td>Antenna owner 3 (office antenna)</td><td class="num">$0.00</td><td class="num">$0.00</td><td class="num pos">$0.00</td></tr><tr><td>The coffee grower</td><td class="num">$10.01</td><td class="num">$18.31</td><td class="num pos">+$8.30</td></tr><tr><td>The cups and milk supplier</td><td class="num">$0.00</td><td class="num">$7.96</td><td class="num pos">+$7.96</td></tr><tr><td>Trustless Work (the safe box service)</td><td class="num">–</td><td class="num">–</td><td class="num pos">+$0.05</td></tr></table>
+<div class="keep"><table class="split money"><tr><th>Account</th><th class="num">At Zero day 4</th><th class="num">Now</th><th class="num">Change</th></tr><tr><td>The customer</td><td class="num">$225.65</td><td class="num">$165.65</td><td class="num neg">−$60.00</td></tr><tr><td>The coffee machine's wallet</td><td class="num">$20.00</td><td class="num">$59.78</td><td class="num pos">+$39.78</td></tr><tr><td>The platform</td><td class="num">$0.00</td><td class="num">$2.32</td><td class="num pos">+$2.32</td></tr><tr><td>Antenna owner 1 (office antenna)</td><td class="num">$0.00</td><td class="num">$0.02</td><td class="num pos">+$0.02</td></tr><tr><td>Antenna owner 2 (home antenna)</td><td class="num">$0.00</td><td class="num">$1.57</td><td class="num pos">+$1.57</td></tr><tr><td>Antenna owner 3 (office antenna)</td><td class="num">$0.00</td><td class="num">$0.00</td><td class="num pos">$0.00</td></tr><tr><td>The coffee grower</td><td class="num">$10.01</td><td class="num">$18.31</td><td class="num pos">+$8.30</td></tr><tr><td>The cups and milk supplier</td><td class="num">$0.00</td><td class="num">$7.96</td><td class="num pos">+$7.96</td></tr><tr><td>Trustless Work (the safe box service)</td><td class="num">–</td><td class="num">–</td><td class="num pos">+$0.05</td></tr></table>
 <p class="aside">In digital dollars, rounded to cents. The customer is one test wallet that paid for every cup. Every amount, step by step, is in the detailed ledger (<i>docs/ledger/money-flow.pdf</i>).</p></div>
 <div class="keep"><p>What the antenna owners earned:</p><ul class="antennas"><li>Antenna owner 1 (office antenna): $0.02 for carrying the signed messages of supply orders.</li><li>Antenna owner 2 (home antenna): $1.20 from sales and $0.37 for carrying the signed messages of supply orders.</li><li>Antenna owner 3 (office antenna): nothing yet; no message of a paid order went through this antenna.</li></ul></div>
 
@@ -181,4 +184,14 @@ their share goes to a common network fund.</p>
 <dt>LoRa / LoRaWAN</dt><dd>Low-power, long-range radio for small messages. The antennas (gateways) pass the messages on through The Things Network.</dd>
 <dt>Exchange rate feed</dt><dd>Reflector: a public price feed on Stellar that gives the lira to dollar rate.</dd>
 </dl></div>
+
+<div class="keep bridge"><h2>About the logo</h2>
+<img src="../brand/logo-light.png" alt="SteBriTra logo">
+<p>The bridge in the SteBriTra logo is drawn after the <b>II. Bayezid Bridge</b> at Geyve, also called the Alifuatpaşa
+Bridge, in Sakarya, Türkiye. The Ottoman sultan Bayezid II had this stone arch bridge built over the Sakarya River;
+its inscription dates it to 1495–96. For more than five hundred years it carried travellers and goods on an old
+trade road between Istanbul and inner Anatolia.</p>
+<p>SteBriTra stands for <b>Ste</b>llar <b>Bri</b>dge for <b>Tra</b>de. The old bridge carried trade across a river;
+SteBriTra carries it across borders and currencies, so that machines and suppliers can trade and pay each other safely.</p>
+</div>
 </body></html>
