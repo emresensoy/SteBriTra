@@ -1,5 +1,7 @@
 # SteBriTra
 
+[![CI](https://github.com/emresensoy/SteBriTra/actions/workflows/ci.yml/badge.svg)](https://github.com/emresensoy/SteBriTra/actions/workflows/ci.yml)
+
 **A coffee vending machine that pays its own suppliers on Stellar.**
 
 Built for the *Build Your Bridge* hackathon (Stellar Passport).
