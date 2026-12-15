@@ -164,7 +164,7 @@ What you have to trust:
 | Item | Address |
 |---|---|
 | Machine wallet | `CDIXKBBCQPOJMB7GLGPBAL5TMQUTDDMLWZRBPFFVYWFS3CDVHK4P62GG` |
-| Splitter | `CARDPHTUZRKI3IC6IB424C5DBN6XGYUFOAGBBLN2GCS4KUOG6OSXX7AU` |
+| Splitter | `CAPVK7SOGXSXUI3OQ24EM76Y6CZ7GYK435AD5GHS4DIJVEJ3QGNSSKAX` |
 | USDC (testnet SAC) | `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA` |
 
 ### Accounts and who holds them
@@ -178,7 +178,7 @@ the customer's wallet, the Gaian wallet and the Trustless Work fee address.
 | Account | Address | Role |
 |---|---|---|
 | Machine wallet | `CDIXKBBCQPOJMB7GLGPBAL5TMQUTDDMLWZRBPFFVYWFS3CDVHK4P62GG` | The coffee machine's own wallet. Receives customer payments, pays each sale's fixed shares (`split_sale`) and locks supplier orders in escrow from them. Accepts orders and delivery confirmations only when signed by Card A's SE050 key. Limits: 5 USDC per order, 50 USDC per day. |
-| Splitter | `CARDPHTUZRKI3IC6IB424C5DBN6XGYUFOAGBBLN2GCS4KUOG6OSXX7AU` | Splits a released payment between the supplier, the owner of the gateway that carried the order and the owner of the gateway that carried the confirmation. Admin: the platform account. |
+| Splitter | `CAPVK7SOGXSXUI3OQ24EM76Y6CZ7GYK435AD5GHS4DIJVEJ3QGNSSKAX` | Splits a released payment between the supplier and the owners of the gateways that carried the order, the supplier's acceptance and the confirmation (D-013; the splitter before 12 Dec 2026 23:10 Istanbul, `CARDPHTU…X7AU`, paid only the order and confirmation gateways). Admin: the platform account. |
 
 **Project accounts** (keys held by the server in this demo)
 
