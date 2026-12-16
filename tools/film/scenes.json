@@ -464,6 +464,20 @@
       "narration": "When the goods arrive, someone holds the machine's button to confirm the delivery. Only then does the safe box open and share the money out. In coffee order {pay_ref}, the grower received {pay_supplier} of the {pay_total}. The rest went to the antenna owners, the platform and the safe box service."
     },
     {
+      "id": "c11b",
+      "visual": {
+        "type": "slide",
+        "kind": "bullets",
+        "title": "The grower is paid in its own money",
+        "items": [
+          "The grower's dollars wait in its custody wallet (Fystack)",
+          "{po_usd} went to the payment company Gaian, which paid {po_vnd} Vietnamese dong",
+          "The dong payment runs in Gaian's test system"
+        ]
+      },
+      "narration": "In Vietnam, the grower wants its own money, not dollars. Its dollars wait in a custody wallet run by Fystack. From there, {po_usd} went to the payment company Gaian, which paid {po_vnd_words} Vietnamese dong to the grower's bank account. That last step runs in Gaian's test system."
+    },
+    {
       "id": "c12",
       "visual": {
         "type": "cartoon",
@@ -547,9 +561,9 @@
         "kind": "accounts",
         "show": "end",
         "title": "Every account at the end",
-        "note": "Change = end minus start. Every step is in the detailed ledger, docs/ledger/money-flow.pdf"
+        "note": "Change = end minus start. The grower paid {po_usd} out in dong. Every step is in docs/ledger/money-flow.pdf"
       },
-      "narration": "And this is what every account holds now, with the change of each. The customers paid {cust_spent} for their coffee. The machine kept most of it, and the rest went to the suppliers, the antenna owners and the platform."
+      "narration": "And this is what every account holds now, with the change of each. The customers paid {cust_spent} for their coffee. The machine kept most of it, and the rest went to the suppliers, the antenna owners and the platform. The grower's change is small, because it has already been paid out in dong."
     },
     {
       "id": "c14",
@@ -568,12 +582,12 @@
         "title": "What is real, and what is played",
         "items": [
           "Real: the boards and their chips, the radio messages and the payments (Stellar test network, test money)",
-          "Played: no coffee is poured, and a board in İzmir plays the grower in Vietnam",
+          "Played: no coffee is poured, a board in İzmir plays the grower in Vietnam, and the dong payment is simulated",
           "A button confirms each delivery; a tag on the package is planned",
           "The grey suppliers on the map are examples"
         ]
       },
-      "narration": "What is real? The boards and their chips, the radio messages, and the payments, on Stellar's test network with test money. What is played? No coffee is poured, a board in İzmir plays the grower in Vietnam, and a button confirms each delivery."
+      "narration": "What is real? The boards and their chips, the radio messages, and the payments, on Stellar's test network with test money. What is played? No coffee is poured, a board in İzmir plays the grower in Vietnam, the dong payment is simulated, and a button confirms each delivery."
     },
     {
       "id": "c16",

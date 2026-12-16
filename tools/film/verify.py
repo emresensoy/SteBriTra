@@ -84,7 +84,7 @@ for sid, cs in plan.items():
         f = os.path.join(out, "scenes", f"{sid}.wav")
         if not os.path.exists(f):
             continue
-        segs, _ = model.transcribe(load16k(f), language="en", beam_size=5, initial_prompt="SteBriTra, Stellar, LoRa, USDC, Trustless Work, Türkiye")
+        segs, _ = model.transcribe(load16k(f), language="en", beam_size=5, initial_prompt="SteBriTra, Stellar, LoRa, USDC, Trustless Work, Türkiye, Fystack, Gaian")
         heard = " ".join(s.text for s in segs).strip()
         a, b = words(text), words(heard)
         missed = extra = 0

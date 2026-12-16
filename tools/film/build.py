@@ -16,6 +16,7 @@ kept, so a rerun resumes. Output: tools/film/out/ (not in git); the film is out/
 import html
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -31,7 +32,7 @@ OFFICE = "emre@192.168.2.9"
 SSH_KEY = "/root/.ssh/id_ed25519_office"
 COMFY = "http://192.168.2.9:8188"
 REMOTE = "stebritra-film"  # under the office user's home
-CHROME = os.environ.get("CHROME", str(Path.home() / ".cache/ms-playwright/chromium-1243/chrome-linux64/chrome"))
+CHROME = os.environ.get("CHROME", str(Path.home() / ".cache/ms-playwright/chromium-1259/chrome-linux64/chrome"))
 EXPLORER = "https://stellar.expert/explorer/testnet/tx/"
 SITE = "https://stebritra.com"
 CHARS = REPO / "docs/explainer/characters"  # cartoon characters, shared with the explainer PDF
@@ -45,7 +46,7 @@ def facts() -> dict:
     """Counts, one real transaction and the shares of one paid coffee order since the zero day, from
     docs/ledger/steps.json. scenes.json may use them as {cups}, {orders}, {paid_phrase}, {cups_n}, {orders_n},
     {paid_n}, {release_tx} and {pay_ref}, {pay_total}, {pay_supplier}, {pay_antennas}, {pay_platform}, {pay_tw}
-    (dollar amounts like "$2.93")."""
+    (dollar amounts like "$2.93"), and the grower's payouts in dong {po_usd}, {po_vnd}, {po_vnd_words}, {po_tx}."""
     steps = json.loads((REPO / "docs/ledger/steps.json").read_text())["steps"]
     sales = [x for x in steps if x["title"].endswith(": a customer pays for a cup")]
     orders = [x for x in steps if x["title"].endswith(": escrow created")]
@@ -72,8 +73,14 @@ def facts() -> dict:
         pay = {"pay_ref": coffee[-1]["title"].split(":")[0].replace("Order #", ""), "pay_total": usd(total("Escrow of order")),
                "pay_supplier": usd(sup), "pay_antennas": usd(ant), "pay_msgs": str(msgs),
                "pay_platform": usd(total("Platform")), "pay_tw": usd(total("Trustless Work"))}
+    # the grower's payouts in Vietnamese dong (Fystack wallet -> Gaian; the dong side is Gaian's sandbox)
+    pos = [x for x in steps if "Coffee supplier paid out" in x["title"]]
+    po_usd = -sum(float(c["change"]) for x in pos for c in x["changes"] if c["name"] == "Coffee supplier")
+    po_vnd = sum(int(m.group(1).replace(",", "")) for x in pos for m in [re.search(r"paid ([\d,]+) VND", x["text"])] if m)
+    po = {"po_usd": f"${po_usd:.2f}", "po_vnd": f"{po_vnd:,}", "po_vnd_words": f"{po_vnd // 1000} thousand" if po_vnd else "-",
+          "po_tx": pos[-1]["hash"] if pos else ""}
     return {"cups": many(len(sales), "cup of coffee", "cups of coffee"), "orders": many(len(orders), "supply order", "supply orders"),
-            "paid_phrase": phrase, "cups_n": len(sales), "orders_n": len(orders), "paid_n": len(paid), "release_tx": tx, **pay}
+            "paid_phrase": phrase, "cups_n": len(sales), "orders_n": len(orders), "paid_n": len(paid), "release_tx": tx, **pay, **po}
 
 
 # Accounts shown in the balance slides, in this order: ledger name prefix -> plain name. Plumbing accounts (splitter,
