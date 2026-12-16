@@ -19,7 +19,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, "../..");
 const outDir = path.join(repo, "docs/explainer");
 const dbFile = process.env.DB_FILE ?? "/var/lib/stebritra-server/stebritra.db";
-const chrome = process.env.CHROME ?? `${process.env.HOME}/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome`;
+const chrome = process.env.CHROME ?? `${process.env.HOME}/.cache/ms-playwright/chromium-1259/chrome-linux64/chrome`;
 const EXPLORER = "https://stellar.expert/explorer/testnet/tx/";
 const MAP_URL = "https://stebritra.com/map/?full#world";
 
@@ -110,6 +110,9 @@ async function horizonUsdc(account: string): Promise<number> {
     return NaN;
   }
 }
+// The grower's payouts in dong: its balance change is net of them, so the table note names them.
+let growerPaidOut = 0;
+for (const st of steps) if (st.title.includes("Coffee supplier paid out")) for (const c of st.changes ?? []) if (c.name === "Coffee supplier") growerPaidOut -= Number(c.change);
 const accountRows: string[] = [];
 for (const [pre, plain] of ACCOUNTS) {
   const accts = new Set(Object.entries(data.names).filter(([, n]) => n.startsWith(pre)).map(([a]) => a));
@@ -299,14 +302,14 @@ ${ordered.map((o) => `<tr><td>${o.ref}</td><td>${esc(goodsOf(o.ref))} from ${esc
 </table>`}
 <p class="aside">Each link opens that step on the public blockchain explorer.</p>
 ${accountRows.length ? `<div class="keep"><table class="split money"><tr><th>Account</th><th class="num">At ${esc(data.baseline.label)}</th><th class="num">Now</th><th class="num">Change</th></tr>${accountRows.join("")}</table>
-<p class="aside">In digital dollars, rounded to cents. The customer is one test wallet that paid for every cup. Every amount, step by step, is in the detailed ledger (<i>docs/ledger/money-flow.pdf</i>).</p></div>
+<p class="aside">In digital dollars, rounded to cents. The customer is one test wallet that paid for every cup.${growerPaidOut > 0.005 ? ` The coffee grower received its order money and then paid ${usd(growerPaidOut)} of it out in Vietnamese dong (section 9), so its change is small.` : ""} Every amount, step by step, is in the detailed ledger (<i>docs/ledger/money-flow.pdf</i>).</p></div>
 <div class="keep"><p>What the antenna owners earned:</p><ul class="antennas">${antennaLines.join("")}</ul></div>` : ""}
 
 <h2>9. What is real, and what is played</h2>
 <table class="real">
 <tr><td>Real</td><td>The three boards and their security chips, the radio messages and antennas, the wallet, the safe boxes and the payments. The payments run on the Stellar <b>test</b> network, with test money that has no value.</td></tr>
 <tr><td>Played</td><td>No coffee is poured: a board plays the coffee machine, and a sale is a real phone payment. A board in İzmir plays the coffee grower in Vietnam. A button confirms each delivery (a tag on the package is planned). The grey suppliers on the map are examples.</td></tr>
-<tr><td>Tested</td><td>Paying the grower in Vietnamese dong to a bank code was tried in the payment company's test system with simulated orders. In this demo the suppliers keep their digital dollars.</td></tr>
+<tr><td>Test system</td><td>The grower is paid in Vietnamese dong. On 16 December its digital dollars from the three coffee orders ($8.29) went from its custody wallet (Fystack) to the payment company (Gaian), which paid 209,000 dong to a test bank account. That last step runs in Gaian's test system: the dong payment is simulated. The cups and milk supplier keeps its digital dollars.</td></tr>
 </table>
 
 <div class="keep"><h2>10. Words, if you want them</h2>

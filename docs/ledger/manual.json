@@ -11,7 +11,48 @@
     "CARDPHTUZRKI3IC6IB424C5DBN6XGYUFOAGBBLN2GCS4KUOG6OSXX7AU": {
       "name": "Old splitter",
       "role": "The splitter until 2026-12-12 20:10 UTC (orders #32 to #37): supplier 9500, order and confirmation gateways 100 each. Replaced by the splitter with the acceptance gateway share (D-013)."
+    },
+    "GCE3JK7N6WXBDEHGL3NCNPWAW7CWKFTZRIBQG4BFPHXAS6WIST2PWRUD": {
+      "name": "Gaian deposit address",
+      "role": "Gaian's sandbox deposit address. Receives the USDC of each payout; Gaian then pays VND (simulated in the sandbox).",
+      "shared": true
     }
   },
-  "steps": []
+  "steps": [
+    {
+      "tx": "1471dcc4bb1f4bad6abea58bc98480a746d815e324341d15faf9c8dc567cd630",
+      "title": "Payout account: XLM swapped for test USDC",
+      "text": "Before the Gaian outcome tests, the payout account swapped test XLM for 4 test USDC on the testnet DEX to pay the test orders. Not part of a sale or an order."
+    },
+    {
+      "tx": "9fadaf132a685e53489e56cba1138d81def2fbaaf2f2af3234576f9cd3bebf83",
+      "title": "Gaian outcome test: none",
+      "text": "Gaian sandbox outcome test (docs/verification-log.md, 2026-12-16): the payout account paid a 10,000 VND Gaian order with no outcome header. Gaian completed it. Not part of a sale or an order; the coffee supplier is paid from its Fystack wallet."
+    },
+    {
+      "tx": "5e687af3d9d234fafdee5b2d2aac8fe02a08ab7b9522b01db2493ea082872894",
+      "title": "Gaian outcome test: fail",
+      "text": "Gaian sandbox outcome test (docs/verification-log.md, 2026-12-16): the payout account paid a 10,000 VND Gaian order with the header x-sandbox-outcome: fail. Gaian failed the order and kept the USDC (no refund). Not part of a sale or an order; the coffee supplier is paid from its Fystack wallet."
+    },
+    {
+      "tx": "b54e4c486d5027bfeb0c930d26b4b6bf0b69d71a8d462c3f5fc52649237a356e",
+      "title": "Gaian outcome test: pending",
+      "text": "Gaian sandbox outcome test (docs/verification-log.md, 2026-12-16): the payout account paid a 10,000 VND Gaian order with the header x-sandbox-outcome: pending. Gaian completed it like a normal order. Not part of a sale or an order; the coffee supplier is paid from its Fystack wallet."
+    },
+    {
+      "tx": "3a05e4ada8ef0e07f22f8c0fc5217b68eea2135490558c68f3d2415d355480bd",
+      "title": "Gaian outcome test: stuck",
+      "text": "Gaian sandbox outcome test (docs/verification-log.md, 2026-12-16): the payout account paid a 10,000 VND Gaian order with the header x-sandbox-outcome: stuck. Gaian completed it like a normal order. Not part of a sale or an order; the coffee supplier is paid from its Fystack wallet."
+    },
+    {
+      "tx": "696f17946bc8eee37dfd7259f0e4f95d42aa634e9bfb49a871b85963ea202fac",
+      "title": "Gaian outcome test: timeout",
+      "text": "Gaian sandbox outcome test (docs/verification-log.md, 2026-12-16): the payout account paid a 10,000 VND Gaian order with the header x-sandbox-outcome: timeout. Gaian completed it like a normal order. Not part of a sale or an order; the coffee supplier is paid from its Fystack wallet."
+    },
+    {
+      "tx": "563aa8cb1ef2290947f1ee52e22c2c5ee323306eeb903eb233bbf6eba4faa9e5",
+      "title": "Gaian outcome test: paidbutfailed",
+      "text": "Gaian sandbox outcome test (docs/verification-log.md, 2026-12-16): the payout account paid a 10,000 VND Gaian order with the header x-sandbox-outcome: paidbutfailed. Gaian completed it like a normal order. Not part of a sale or an order; the coffee supplier is paid from its Fystack wallet."
+    }
+  ]
 }

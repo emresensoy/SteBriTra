@@ -68,6 +68,8 @@ for (const g of db.prepare("SELECT gateway_id, owner_address FROM gateways").all
 interface Account {
   name: string;
   role: string;
+  /** Also moves money outside this demo: only its change is shown, its balance is not checked. */
+  shared?: boolean;
 }
 const accounts = new Map<string, Account>();
 const named = (key: string, name: string, role: string): void => {
@@ -85,10 +87,10 @@ for (const n of [1, 2, 3]) {
   named(`GATEWAY_OWNER_${n}_ADDRESS`, `Gateway owner ${n}`, `Owner of the LoRaWAN gateway ${a ? (gatewayOf.get(a) ?? "(not registered)") : ""}. Receives 1 % for each order or confirmation packet its gateway carried.`);
 }
 named("SERVICE_PROVIDER_ADDRESS", "Service supplier", "Supplier in Türkiye (Card C): cups, milk, water, cleaning.");
-named("PAYOUT_ACCOUNT_ADDRESS", "Payout account", "Sends USDC to Gaian, which pays the coffee supplier in VND.");
+named("PAYOUT_ACCOUNT_ADDRESS", "Payout account", "Can pay a Gaian order from its own USDC. Used for the Gaian sandbox outcome tests; the coffee supplier is paid from its Fystack wallet.");
 named("FYSTACK_SUPPLIER_ADDRESS", "Coffee supplier", "Coffee supplier in Vietnam (Card B): Fystack custody wallet.");
 named("TW_FEE_ADDRESS", "Trustless Work", "Trustless Work's fee address. Receives the 0.3 % protocol fee of every release.");
-named("GAIAN_USER_WALLET", "Gaian wallet", "Gaian's sandbox wallet. Receives the USDC of the coffee supplier's payout and pays the supplier in VND.");
+named("GAIAN_USER_WALLET", "Gaian user wallet", "Wallet registered to the Gaian sandbox user for the first Gaian tests. Not used by the payouts.");
 
 // Steps done by hand (not in the server's database) and names of accounts no longer in the env file.
 interface Manual {
@@ -130,8 +132,9 @@ if (process.argv.includes("--zero-day")) {
   console.log(`new baseline ${baseline.label} at ledger ${baseline.ledger}; previous kept as zero-day-${n}.json`);
 }
 
-/** Addresses that also move money outside this demo (Trustless Work's fee address, Gaian's wallet): only their change is shown. */
+/** Addresses that also move money outside this demo (Trustless Work's fee address, Gaian's wallets): only their change is shown. */
 const sharedSet = new Set([env.get("TW_FEE_ADDRESS") ?? "", env.get("GAIAN_USER_WALLET") ?? ""].filter(Boolean));
+for (const [a, k] of Object.entries(manual.accounts)) if (k.shared) sharedSet.add(a);
 
 const escrowOrder = new Map<string, number>(); // escrow contract -> order ref
 for (const r of db
@@ -212,12 +215,27 @@ async function transfersToWallet(): Promise<string[]> {
       topics: [["AAAADwAAAAh0cmFuc2Zlcg==", "*", new Address(machineWallet).toScVal().toXDR("base64"), "*"]],
     },
   ];
+  // The public RPC stops a scan that takes too long ("request exceeded processing limit threshold"), so the
+  // range since the baseline is read in windows, and a window that fails is halved and read again.
+  const latest = (await server.getLatestLedger()).sequence;
   const hashes: string[] = [];
-  let res = await server.getEvents({ startLedger: baseline.ledger, filters, limit: 200 });
-  for (;;) {
-    for (const e of res.events) hashes.push(e.txHash);
-    if (res.events.length < 200) break;
-    res = await server.getEvents({ cursor: res.cursor, filters, limit: 200 });
+  let window = 2_000;
+  for (let start = baseline.ledger; start <= latest; ) {
+    const endLedger = Math.min(start + window, latest + 1);
+    try {
+      const found: string[] = [];
+      let res = await server.getEvents({ startLedger: start, endLedger, filters, limit: 200 });
+      for (;;) {
+        for (const e of res.events) found.push(e.txHash);
+        if (res.events.length < 200) break;
+        res = await server.getEvents({ cursor: res.cursor, endLedger, filters, limit: 200 });
+      }
+      hashes.push(...found);
+      start = endLedger;
+    } catch (e) {
+      if ((e as { code?: number }).code !== -32001 || window <= 50) throw e;
+      window = Math.floor(window / 2);
+    }
   }
   return hashes;
 }
@@ -321,19 +339,22 @@ for (const e of db
       );
       break;
     case "paid_out":
-      add(e.tx_hash, `Coffee supplier paid out`, `The payout account sent the coffee supplier's USDC to Gaian, which paid the supplier in VND.`);
+      add(e.tx_hash, `Coffee supplier paid out`, ""); // the text comes from the payouts table below
       break;
     default:
       add(e.tx_hash, `Order #${ref}: ${e.state}`, e.detail ?? "");
   }
 }
 
-for (const p of db.prepare("SELECT tx_hash, fiat_amount, fiat_currency FROM payouts WHERE tx_hash IS NOT NULL AND created_at >= ?").all(baselineUnix) as Array<{
+for (const p of db.prepare("SELECT tx_hash, fiat_amount, fiat_currency, detail FROM payouts WHERE tx_hash IS NOT NULL AND created_at >= ?").all(baselineUnix) as Array<{
   tx_hash: string;
   fiat_amount: number;
   fiat_currency: string;
+  detail: string | null;
 }>) {
-  add(p.tx_hash, "Coffee supplier paid out", `The payout account sent USDC to Gaian, which paid ${p.fiat_amount} ${p.fiat_currency} to the coffee supplier.`);
+  // The server writes which account paid into the detail ("paid from the Fystack wallet"); older payouts used the payout account.
+  const from = /paid from the (.+?):/.exec(p.detail ?? "")?.[1] ?? "payout account";
+  add(p.tx_hash, "Coffee supplier paid out", `The ${from} sent USDC to Gaian's deposit address, and Gaian paid ${p.fiat_amount.toLocaleString("en-US")} ${p.fiat_currency} to the coffee supplier (sandbox).`);
 }
 
 for (const m of manual.steps) add(m.tx, m.title, m.text);
@@ -548,7 +569,7 @@ fs.writeFileSync(htmlFile, html);
 console.log(`${ordered.length} steps since ${baseline.label}; ${mismatches} balance differences; wrote ${path.relative(repo, htmlFile)}`);
 
 if (process.argv.includes("--pdf")) {
-  const chrome = process.env.CHROME ?? `${process.env.HOME}/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome`;
+  const chrome = process.env.CHROME ?? `${process.env.HOME}/.cache/ms-playwright/chromium-1259/chrome-linux64/chrome`;
   const pdfFile = path.join(outDir, "money-flow.pdf");
   execFileSync(chrome, ["--headless", "--no-sandbox", "--disable-gpu", "--no-pdf-header-footer", `--print-to-pdf=${pdfFile}`, `file://${htmlFile}`], {
     stdio: "ignore",
