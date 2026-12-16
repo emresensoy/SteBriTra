@@ -1,5 +1,5 @@
 // Off-ramp: USDC to local currency for the coffee supplier. Backends: gaian (sandbox), mock.
-// A payout sends the payout account's USDC (up to `maxStroops`) to the supplier's VietQR in VND.
+// A payout sends USDC (up to `maxStroops`) from the coffee payee's account to the supplier's VietQR in VND.
 
 export interface PayoutResult {
   backend: string;
@@ -16,8 +16,10 @@ export interface PayoutResult {
 
 export interface OffRamp {
   readonly name: string;
-  /** Pays out at most `maxStroops`. */
-  payout(maxStroops: bigint): Promise<PayoutResult>;
+  /** Pays out at most `maxStroops` from the account `from` (the coffee payee). */
+  payout(maxStroops: bigint, from: string): Promise<PayoutResult>;
+  /** True if this backend can pay from `address`. */
+  canPayFrom(address: string): boolean;
   /** Re-reads a pending payout. */
   status(providerOrderId: string): Promise<PayoutResult["state"]>;
 }
@@ -29,6 +31,9 @@ export class OffRampError extends Error {}
  */
 export class MockOffRamp implements OffRamp {
   readonly name = "mock";
+  canPayFrom(): boolean {
+    return true;
+  }
   async payout(maxStroops: bigint): Promise<PayoutResult> {
     return {
       backend: this.name,

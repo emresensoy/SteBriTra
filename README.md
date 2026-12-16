@@ -36,17 +36,17 @@ The machine never holds a private key that can leave the chip. It can only spend
 | Part | Status |
 |---|---|
 | Hardware signature (SE050 secure element) | Real. Card A signs with its SE050 key; the wallet contract checks the signature on-chain (tested 11 Dec 2026) |
-| LoRa transport through TTN and three gateways | Real for Card A: orders, confirmation and acknowledgements went over LoRaWAN (11 Dec 2026; one gateway received them). Supplier cards B and C: not flashed yet |
+| LoRa transport through TTN and three gateways | Real for cards A, B and C: orders, acceptances, confirmations and acknowledgements went over LoRaWAN through our three gateways (Dec 2026) |
 | Wallet limits, escrow, split | Real, on Stellar testnet |
 | TRY/USD rate | Real value from Reflector mainnet, read by the server (the testnet feed has no TRY) |
-| VND payout | Gaian sandbox with Gaian's test VietQR beneficiary |
+| VND payout | Gaian sandbox with Gaian's test VietQR beneficiary (VND side simulated by the sandbox). On 2026-12-16 the coffee supplier's share (8.29 test USDC, 209,000 VND) was paid from its Fystack wallet to Gaian; the Fystack withdrawal still needs an approval click in the Fystack dashboard |
 | Coffee sale | Real on testnet: the customer scans the QR code on the machine with a mobile wallet (tested with Freighter) and pays 2 USDC (test USDC; one cup, 100 TRY) to the machine wallet contract; the sale request reaches the card over LoRaWAN. |
 | Delivery proof | Button press. An NFC authenticity tag is on the roadmap |
 | Gateway attribution | Reported by the server from TTN metadata; not proven on-chain |
 
-## Status (11 Dec 2026)
+## Status (16 Dec 2026)
 
-Working end to end on testnet: signed order → escrow → confirmation → release → split → VND payout. Card A (real board) has placed and confirmed orders over LoRaWAN with its SE050 signature. The VND payout was tested with the card simulator. Web pages: live view, supplier panel, gateway registration. Next: supplier cards B and C.
+Working end to end on testnet: signed order → escrow → supplier acceptance → confirmation → release → split → VND payout. Cards A, B and C (real boards) place, accept and confirm orders over LoRaWAN; Card A's orders and confirmations and Card B's acceptances carry SE050 signatures. The coffee supplier's share was paid out in VND from its Fystack wallet through Gaian (sandbox). Web pages: live view, supplier panel, gateway registration. Next: supplier cards B and C.
 
 ## More
 

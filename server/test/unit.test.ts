@@ -4,7 +4,7 @@ import { describe, it } from "node:test";
 import { openDb } from "../src/db.ts";
 import { GatewayRegistry } from "../src/gateway-registry/index.ts";
 import type { EscrowBackend } from "../src/escrow/index.ts";
-import { MockOffRamp } from "../src/offramp/index.ts";
+import { MockOffRamp, type OffRamp, type PayoutResult } from "../src/offramp/index.ts";
 import { OrderService, supplierPaid, supplierShare, verifyP256 } from "../src/orders/service.ts";
 import { OrderStore, TransitionError } from "../src/orders/store.ts";
 import type { WalletPort } from "../src/orders/wallet.ts";
@@ -180,7 +180,7 @@ describe("ttn", () => {
 
 // ---------------------------------------------------------------- pipeline with fakes
 
-function pipeline(opts: { cardB?: ReturnType<typeof makeCard>; renoticeAfterMs?: number } = {}) {
+function pipeline(opts: { cardB?: ReturnType<typeof makeCard>; renoticeAfterMs?: number; offramp?: OffRamp } = {}) {
   const db = openDb(":memory:");
   const store = new OrderStore(db);
   const registry = new GatewayRegistry(db);
@@ -238,8 +238,7 @@ function pipeline(opts: { cardB?: ReturnType<typeof makeCard>; renoticeAfterMs?:
     escrow,
     rate: { current: () => RATE },
     downlinks: { push: async (dev, p) => (downlinks.push(`${dev}:${p.toString("hex").slice(0, 4)}`), true) },
-    offramp: new MockOffRamp(),
-    payoutAddress: "GPAYOUT",
+    offramp: opts.offramp ?? new MockOffRamp(),
     perOrderLimit: LIMIT,
     orderTimeoutSeconds: 3600,
     machineDevice: "card-a",
@@ -357,6 +356,56 @@ describe("order pipeline", () => {
     const p = await service.payoutCoffeeSupplier();
     assert.equal(p.state, "completed");
     assert.equal(store.get(1)!.state, "paid_out");
+  });
+
+  it("never pays the same orders twice after a payout that is pending or failed after sending the USDC", async () => {
+    // An off-ramp that plays one Gaian sandbox outcome per payout.
+    const results: Array<Partial<PayoutResult>> = [];
+    let payouts = 0;
+    const offramp: OffRamp = {
+      name: "scripted",
+      canPayFrom: () => true,
+      payout: async (max) => ({
+        backend: "scripted", usdcStroops: max, fiatAmount: 10000, fiatCurrency: "VND", providerOrderId: `o${++payouts}`,
+        txHash: null, state: "failed", detail: "", ...results.shift(),
+      }),
+      status: async () => "pending",
+    };
+    const { service, store, card } = pipeline({ offramp });
+    const order = card.order(1, [[1, 1]]);
+    await service.submit(uplink(order.payload));
+    await service.submit(uplink(card.confirm([order.counter]).payload, "gw-b"));
+    assert.equal(store.get(1)!.state, "released");
+
+    // failed before any USDC was sent (sandbox "fail"): the orders may be paid out again
+    results.push({ state: "failed", txHash: null, detail: "verify failed" });
+    assert.equal((await service.payoutCoffeeSupplier()).state, "failed");
+    assert.equal(store.get(1)!.state, "payout_failed");
+
+    // still running (sandbox "pending", "stuck", "timeout"): a second payout is refused
+    results.push({ state: "pending", txHash: "tx-pending" });
+    assert.equal((await service.payoutCoffeeSupplier()).state, "pending");
+    await assert.rejects(service.payoutCoffeeSupplier(), /still running/);
+    assert.equal(payouts, 2);
+  });
+
+  it("refuses a new payout after one that sent the USDC but failed (sandbox paidbutfailed)", async () => {
+    const offramp: OffRamp = {
+      name: "scripted",
+      canPayFrom: () => true,
+      payout: async (max) => ({
+        backend: "scripted", usdcStroops: max, fiatAmount: 10000, fiatCurrency: "VND", providerOrderId: "o1",
+        txHash: "tx-paid", state: "failed", detail: "Gaian order o1: failed",
+      }),
+      status: async () => "failed",
+    };
+    const { service, store, card } = pipeline({ offramp });
+    const order = card.order(1, [[1, 1]]);
+    await service.submit(uplink(order.payload));
+    await service.submit(uplink(card.confirm([order.counter]).payload, "gw-b"));
+    assert.equal((await service.payoutCoffeeSupplier()).state, "failed");
+    assert.equal(store.get(1)!.state, "payout_failed");
+    await assert.rejects(service.payoutCoffeeSupplier(), /sent the USDC \(tx tx-paid\) but failed/);
   });
 
   it("rejects bad signatures before deploying an escrow", async () => {

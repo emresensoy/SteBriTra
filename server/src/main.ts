@@ -16,7 +16,9 @@ import { ReflectorRate } from "./pricing/reflector.ts";
 import { TtnDownlink } from "./ttn/index.ts";
 import { PaidSales } from "./sales/qr.ts";
 import { TransferWatcher } from "./sales/watcher.ts";
-import { Keypair } from "@stellar/stellar-sdk";
+import { Horizon } from "@stellar/stellar-sdk";
+import { Fystack } from "./custody/fystack.ts";
+import { AccountSource, FystackSource, type PayoutSource } from "./offramp/sources.ts";
 
 const log = (msg: string, extra: Record<string, unknown> = {}) =>
   console.log(JSON.stringify({ t: new Date().toISOString(), msg, ...extra }));
@@ -42,16 +44,26 @@ async function main(): Promise<void> {
     },
     chain,
   );
-  const payoutAddress = Keypair.fromSecret(config.accounts.payoutSecret).publicKey();
+  // Payout sources: the coffee payee in the wallet contract decides which one pays a Gaian payout.
+  const horizon = new Horizon.Server(config.stellar.horizonUrl);
+  const sources: PayoutSource[] = [new AccountSource(config.accounts.payoutSecret, horizon)];
+  if (config.fystack.walletId && config.fystack.supplierAddress) {
+    const fystack = new Fystack(config.fystack);
+    const usdc = await fystack
+      .assets()
+      .then((a) => a.find((x) => x.symbol === "USDC" && x.network === "STELLAR_TESTNET" && x.optInStatus === "active"))
+      .catch((e) => (log("Fystack unavailable", { error: (e as Error).message }), undefined));
+    if (usdc) sources.push(new FystackSource(fystack, config.fystack.supplierAddress, usdc.assetId));
+    else log("WARNING: the Fystack supplier wallet has no active USDC; payouts from it are disabled");
+  }
   const offramp: OffRamp =
     config.offramp.backend === "gaian"
-      ? new GaianOffRamp({
-          ...config.offramp.gaian,
-          payoutSecret: config.accounts.payoutSecret,
-          usdcIssuer: config.stellar.usdcIssuer,
-          horizonUrl: config.stellar.horizonUrl,
-        })
+      ? new GaianOffRamp(
+          { ...config.offramp.gaian, usdcIssuer: config.stellar.usdcIssuer, horizonUrl: config.stellar.horizonUrl },
+          sources,
+        )
       : new MockOffRamp();
+  log("payout sources", { sources: sources.map((s) => `${s.name} ${s.address}`) });
   if (offramp.name === "mock") log("WARNING: OFFRAMP_BACKEND=mock, payouts move no money");
 
   const rate = new ReflectorRate(config.reflector.rpcUrl, config.reflector.contract, config.reflector.maxAgeSeconds);
@@ -72,7 +84,6 @@ async function main(): Promise<void> {
     rate,
     downlinks,
     offramp,
-    payoutAddress,
     perOrderLimit: BigInt(walletConfig.per_order_limit),
     orderTimeoutSeconds: Number(walletConfig.order_timeout),
     machineDevice: config.ttn.machineDevice,
@@ -116,7 +127,6 @@ async function main(): Promise<void> {
     webhookSecret: config.ttn.webhookSecret,
     adminToken: config.adminToken,
     explorer: config.stellar.explorer,
-    payoutAddress,
     serviceProvider: config.accounts.serviceProvider,
     offrampBackend: offramp.name,
     info: {

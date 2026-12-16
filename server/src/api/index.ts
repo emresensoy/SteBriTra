@@ -27,7 +27,6 @@ export interface ApiDeps {
   adminToken: string;
   explorer: string;
   info: Record<string, unknown>;
-  payoutAddress: string;
   serviceProvider: string;
   offrampBackend: string;
 }

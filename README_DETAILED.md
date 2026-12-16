@@ -150,14 +150,14 @@ What you have to trust:
 | Part | Status |
 |---|---|
 | Hardware signature (SE050) | Real. Card A signs orders and confirmations, Card B signs its acceptance of coffee orders; the wallet contract verifies both on-chain (Card A tested 2026-12-11) |
-| LoRa transport through TTN and three gateways | Real for Card A (uplinks and downlinks, 2026-12-11; one gateway received them). Supplier cards B and C not flashed yet |
+| LoRa transport through TTN and three gateways | Real for cards A, B and C (uplinks and downlinks through our three gateways, December 2026) |
 | Wallet limits, escrow, split | Real, on Stellar testnet |
 | TRY/USD rate | Real value from Reflector mainnet, read by the server; the testnet feed has no TRY |
-| VND payout | Gaian sandbox with Gaian's test VietQR beneficiary |
+| VND payout | Gaian sandbox with Gaian's test VietQR beneficiary (VND side simulated by the sandbox). On 2026-12-16 the coffee supplier's share (8.29 test USDC, 209,000 VND) was paid from its Fystack wallet to Gaian; the Fystack withdrawal still needs an approval click in the Fystack dashboard |
 | Coffee sale | Real on testnet: the customer scans the QR code on the machine with a mobile wallet (tested with Freighter) and pays 2 USDC (test USDC; one cup, 100 TRY) to the machine wallet contract; the sale request reaches the card over LoRaWAN. |
 | Delivery proof | Button press; NFC authenticity tag is on the roadmap |
 | Gateway attribution | Reported by the server from TTN metadata; not proven on-chain |
-| Fystack custody | Real in the Fystack sandbox: the supplier wallet holds USDC (opt-in through the API) and receives the coffee share. Moving it on to Gaian needs a withdrawal approved in the Fystack dashboard; not automated yet |
+| Fystack custody | Real in the Fystack sandbox: the supplier wallet holds USDC (opt-in through the API), receives the coffee share and pays the Gaian payout through a Fystack withdrawal with Gaian's memo (2026-12-16). Each withdrawal waits for an approval in the Fystack dashboard |
 
 ## 8. Testnet deployment
 
@@ -192,7 +192,7 @@ the customer's wallet, the Gaian wallet and the Trustless Work fee address.
 | Gateway owner 2 | `GAHFAJYE7WRMPR3PJH7L6CIV52IWDHRIDVPUECWVDVAIFEQ4JTCR5C3D` | Owner of gateway `emre-gateway-one`. |
 | Gateway owner 3 | `GAR55HHR26GBTBTE6QVWOJBAKYMUU6HFVIKQQN6466ZW4YKSMIQ5DBKG` | Owner of gateway `emre-gateway-ofis`. All three gateways belong to one person; the demo treats them as three owners. |
 | Service provider | `GCO3AG6LWZSHIGYBPYBENVLTKYGP36BVT5WILGD7COFANGI4LHTZPTLG` | Service supplier in Türkiye (Card C). Receives the supplier share of cups, milk, water and cleaning orders. |
-| Payout account | `GAEYMCF4JZEPTMSJZJMOMU7YGLHXPL4WWFQSFEWS7ULNSVZFAGJ7HT6A` | Signs the Gaian payout for the coffee supplier: sends USDC to Gaian, Gaian pays VND to the supplier's VietQR account. The coffee share itself is currently paid to the Fystack wallet, not here. |
+| Payout account | `GAEYMCF4JZEPTMSJZJMOMU7YGLHXPL4WWFQSFEWS7ULNSVZFAGJ7HT6A` | Second payout source: can pay a Gaian order from its own USDC (used for the Gaian sandbox outcome tests on 2026-12-16). The coffee share goes to the Fystack wallet, which pays the coffee supplier's payout. |
 
 **External accounts** (keys not held by the project)
 

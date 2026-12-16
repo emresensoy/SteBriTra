@@ -46,7 +46,7 @@ One firmware image serves all roles. The role is a configuration value.
 | USDC | Payment asset | Testnet, issuer `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5` | Same issuer is used by Gaian, Fystack and Trustless Work |
 | Reflector | TRY/USD rate | Mainnet fiat feed `CBKGPWGKSKZF52CFHMTRR23TBWTPMRDIYZ4O2P5VS65BMHYH4DXMCJZC` (read-only) | TRY exists on mainnet, not on testnet |
 | Trustless Work | Escrow | Testnet API `https://dev.api.trustlesswork.com`, header `x-api-key` | API is up. Contract-address roles are not verified |
-| Fystack | Custody wallet for the coffee supplier (MPC) | Sandbox API `https://api.enterprise-sandbox.fystack.io/api/v1`, network `STELLAR_TESTNET` | Key works. Memo and XDR signing are not verified |
+| Fystack | Custody wallet for the coffee supplier (MPC) | Sandbox API `https://api.enterprise-sandbox.fystack.io/api/v1`, network `STELLAR_TESTNET` | Key works. Withdrawals with a text memo verified (Gaian payout, 2026-12-16); each needs a dashboard approval |
 | Gaian | USDC to VND payout to VietQR | Sandbox `https://sandbox.gaian.network`, `chainId` 148 | User, wallet link, quote and order work on testnet |
 
 Ecosystem tools claimed for the hackathon bonus: Smart Wallet (hardware-signed wallet contract), Reflector, Trustless Work.
@@ -339,7 +339,7 @@ Secrets are stored only in `.env` on the server. They are never committed and ne
 | LoRa transport through TTN and three gateways | Real |
 | Wallet limits, escrow, split | Real, on testnet |
 | TRY/USD rate | Real value from Reflector mainnet, read by the server; the testnet feed has no TRY |
-| VND payout | Gaian sandbox with Gaian's test VietQR beneficiary |
+| VND payout | Gaian sandbox with Gaian's test VietQR beneficiary (VND side simulated by the sandbox). On 2026-12-16 the coffee supplier's share (8.29 test USDC, 209,000 VND) was paid from its Fystack wallet to Gaian; the Fystack withdrawal still needs an approval click in the Fystack dashboard |
 | Coffee sale | Real on testnet: the customer scans the QR code on the machine with a mobile wallet (tested with Freighter) and pays 2 USDC (test USDC; one cup, 100 TRY) to the machine wallet contract; the sale request reaches the card over LoRaWAN. |
 | Delivery proof | Button press; NFC authenticity tag is on the roadmap |
 | Gateway attribution | Reported by the server from TTN metadata; not proven on-chain |

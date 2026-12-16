@@ -17,7 +17,7 @@ SteBriTra lets the machine order and pay by itself, safely: it can only spend wi
 3. **The money is locked.** The server prices the order in Turkish lira with the **Reflector** TRY/USD rate and creates a **Trustless Work** escrow. The machine's Soroban wallet contract verifies the chip's signature on-chain (`secp256r1_verify`), checks a strictly increasing counter (no replays), the supplier and the limits (5 USDC per order, 50 per day), and only then funds the escrow.
 4. **The supplier accepts.** The order notice reaches the coffee supplier's own board in Vietnam (Card B), which signs an acceptance with *its* SE050 key. The wallet checks that signature too; a coffee order cannot be paid without it.
 5. **Delivery and payment.** When the goods arrive, a long press on the machine signs a delivery confirmation. The escrow is released and a splitter contract pays everyone in one transaction: the supplier ~93.7 %, the gateways that carried the order, the acceptance and the confirmation 1 % each, the platform 3 %, Trustless Work 0.3 %.
-6. **Local money.** The coffee supplier's USDC goes to its **Fystack** MPC custody wallet. A payout in Vietnamese dong to a VietQR bank code through **Gaian** was tested in the Gaian sandbox.
+6. **Local money.** The coffee supplier's USDC goes to its **Fystack** MPC custody wallet. From that wallet it is paid out in Vietnamese dong to a VietQR bank code through **Gaian** (sandbox; done on 16 Dec 2026 for the demo's three coffee orders, 209,000 VND).
 
 ## The demo, 12 December 2026
 
@@ -50,7 +50,7 @@ From a zero point, 30 cups were paid with a phone wallet and the machine placed 
 
 - **Built on Stellar:** two Soroban contracts on testnet. Machine wallet `CDIXKBBCQPOJMB7GLGPBAL5TMQUTDDMLWZRBPFFVYWFS3CDVHK4P62GG`, splitter `CAPVK7SOGXSXUI3OQ24EM76Y6CZ7GYK435AD5GHS4DIJVEJ3QGNSSKAX`.
 - **Ecosystem tools:** Smart Wallet (hardware-signed wallet contract), Reflector, Trustless Work.
-- **Sponsored track (Fystack / Gaian):** Fystack: the coffee supplier's payee is a Fystack MPC wallet, created and opted in to USDC through the Fystack API. Gaian: USDC to VND payout to a VietQR beneficiary, completed in the Gaian sandbox with simulator orders.
+- **Sponsored track (Fystack / Gaian):** Fystack: the coffee supplier's payee is a Fystack MPC wallet, created and opted in to USDC through the Fystack API. Gaian: USDC to VND payout to a VietQR beneficiary, paid from the Fystack wallet and completed in the Gaian sandbox for the live demo's coffee orders; Gaian's sandbox failure outcomes were tested too.
 - **Open source:** public repository, MIT licence, with architecture, message format, decisions and a verification log with transaction links.
 
 ## What is real and what is test
@@ -62,6 +62,6 @@ From a zero point, 30 cups were paid with a phone wallet and the machine placed 
 | Wallet, escrow, split | Real contracts on Stellar **testnet**; test USDC |
 | Customer payment | Real phone wallet payment (Freighter) on testnet |
 | TRY/USD rate | Real, from Reflector (mainnet feed, read by the server) |
-| VND payout | Gaian sandbox with a test VietQR beneficiary; tested with simulator orders, not in the live demo |
+| VND payout | Gaian sandbox with a test VietQR beneficiary (VND side simulated). The live demo's coffee share was paid from the supplier's Fystack wallet through Gaian on 16 Dec; the Fystack withdrawal is approved by hand in the Fystack dashboard |
 | Coffee machine | A board stands in for the machine; delivery is confirmed with a button (NFC tag on the roadmap) |
 | Gateway attribution | Taken from TTN metadata by the server; not proven on-chain |

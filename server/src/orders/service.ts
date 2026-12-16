@@ -77,7 +77,6 @@ export interface ServiceDeps {
   downlinks: Downlinks;
   offramp: OffRamp;
   /** Address that receives the coffee supplier's share and pays out through the off-ramp. */
-  payoutAddress: string;
   perOrderLimit: bigint;
   orderTimeoutSeconds: number;
   machineDevice: string;
@@ -471,11 +470,20 @@ export class OrderService {
   async payoutCoffeeSupplier(): Promise<{ payoutId: number; state: string; detail: string }> {
     const { db, store } = this.d;
     const payee = await this.d.wallet.payee(SUPPLIER.COFFEE);
-    if (payee !== this.d.payoutAddress) {
-      throw new Error("the coffee payee is not the payout account; move the funds from the custody wallet first");
+    if (!payee || !this.d.offramp.canPayFrom(payee)) {
+      throw new Error(`the server cannot pay out from the coffee payee ${payee ?? "(none)"}`);
     }
     const orders = store.inStates(["released", "payout_failed"]).filter((o) => o.supplier_id === SUPPLIER.COFFEE);
     if (orders.length === 0) throw new Error("no released coffee orders to pay out");
+    // Never pay the same orders twice: not while an earlier payout is still running, and not after an earlier
+    // payout sent the USDC but failed (the provider holds that USDC; it has to be refunded or settled first).
+    for (const id of new Set(orders.map((o) => o.payout_id).filter((x): x is number => x !== null))) {
+      const p = db.prepare("SELECT state, tx_hash FROM payouts WHERE id = ?").get(id) as { state: string; tx_hash: string | null } | undefined;
+      if (p?.state === "pending") throw new Error(`payout ${id} is still running; wait for its result`);
+      if (p?.state === "failed" && p.tx_hash) {
+        throw new Error(`payout ${id} sent the USDC (tx ${p.tx_hash}) but failed; settle it with the provider before a new payout`);
+      }
+    }
     const total = orders.reduce((s, o) => s + supplierPaid(o), 0n);
     const t = now();
     const ins = db
@@ -485,7 +493,7 @@ export class OrderService {
     let state: string;
     let detail: string;
     try {
-      const r = await this.d.offramp.payout(total);
+      const r = await this.d.offramp.payout(total, payee);
       state = r.state;
       detail = r.detail;
       db.prepare(

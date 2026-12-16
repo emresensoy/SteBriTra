@@ -307,3 +307,43 @@ Zero day 3 period (withdrawal and sweeps) were cleared from `docs/ledger/manual.
   `accept_gateway_owner` and `supplier_stroops`; the released orders' supplier amounts were filled with the old
   two-gateway split and match what the supplier wallets received (e.g. #32 2.7748914, #33 1.666829).
 - To check with the next order: the acceptance gateway's owner receives a share in the release transaction.
+
+## 2026-12-16 — Gaian sandbox outcomes (`x-sandbox-outcome`)
+
+Gaian (Kelvin Truong, by e-mail) described a sandbox header on `POST /api/v2/orders` that plays a result: `fail`,
+`pending`, `stuck`, `timeout` or `paidbutfailed`. `server/scripts/gaian-outcomes.ts` ran each once, plus one normal
+payout, from the payout account: 10,000 VND each for 0.5812827 test USDC (bought with 1.73 test XLM on the testnet DEX,
+tx `1471dcc4…d630`). Every run sent its USDC to Gaian's deposit address.
+
+| Header | Gaian order | Gaian status | Server result |
+|---|---|---|---|
+| none | `83efe0fd…6aaa` | 10 completed | completed |
+| `fail` | `c6472093…f1d9f1` | 20 failed | failed, USDC sent (tx `5e687af3…2894`) |
+| `pending` | `09c4806f…d907` | 10 completed | completed |
+| `stuck` | `e672f4b8…2f2f` | 10 completed | completed |
+| `timeout` | `cd72b980…1b38` | 10 completed | completed |
+| `paidbutfailed` | `3de2c16b…124c` | 10 completed | completed |
+
+- Only `fail` changed the result. The other four values completed like a normal payout in our runs; this is noted
+  for Gaian. The server's handling of a pending payout is covered by unit tests instead.
+- `fail` keeps the USDC: no refund reached the payout account. So a failed payout can mean the USDC is gone. The server
+  now refuses a new payout of the same orders after a payout that sent its USDC and failed, and while a payout is
+  still pending (unit tests). If Gaian's verify call fails after the USDC was sent, the payout stays pending with
+  its transaction hash and is re-read later, instead of being marked failed without it.
+
+## 2026-12-16 — Coffee supplier VND payout from the Fystack wallet
+
+First payout paid from the supplier's Fystack custody wallet (`supplier-vn-3`), triggered with
+`POST /api/suppliers/1/payout`. It covers the supplier share of the three released coffee orders.
+
+| Step | Result |
+|---|---|
+| Gaian order | `a63fbdce-6429-406d-87f1-846c4c29215c`, 209,000 VND (sandbox, VND side simulated) |
+| Fystack withdrawal | 8.2929665 USDC to Gaian's deposit address, text memo `846c4c29215c`; waited in `PENDING_APPROVAL` until approved in the Fystack dashboard |
+| Stellar tx | `9ca69d587ed837fac110c3c49950ead011293de6cb2903c9a422d43d1bb640b7`, source `GAQW26JN…AQ5Q` (the Fystack wallet) |
+| Gaian status | completed; orders 1, 4, 7 are `paid_out` (payout 2) |
+
+The first attempt (payout 1) failed before any USDC moved: Fystack rejected the memo
+(`STELLAR_BAD_MEMO: text memo must be <= 28 bytes`). The SDK gives a decoded text memo as a `Uint8Array`, and
+`String()` turned it into `"100,102,52,…"`. The payout account path was not affected because it signs Gaian's
+transaction as is. Fixed with `textMemo()` in `server/src/offramp/gaian.ts`, covered by a unit test.

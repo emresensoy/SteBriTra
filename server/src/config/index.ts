@@ -100,6 +100,7 @@ export const config = {
     apiKey: req("FYSTACK_API_KEY"),
     apiSecret: req("FYSTACK_API_SECRET"),
     walletId: opt("FYSTACK_SUPPLIER_WALLET_ID", ""),
+    supplierAddress: opt("FYSTACK_SUPPLIER_ADDRESS", ""),
   },
   offramp: {
     backend: opt("OFFRAMP_BACKEND", "gaian"),
