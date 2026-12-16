@@ -19,9 +19,9 @@ SteBriTra lets the machine order and pay by itself, safely: it can only spend wi
 5. **Delivery and payment.** When the goods arrive, a long press on the machine signs a delivery confirmation. The escrow is released and a splitter contract pays everyone in one transaction: the supplier ~93.7 %, the gateways that carried the order, the acceptance and the confirmation 1 % each, the platform 3 %, Trustless Work 0.3 %.
 6. **Local money.** The coffee supplier's USDC goes to its **Fystack** MPC custody wallet. From that wallet it is paid out in Vietnamese dong to a VietQR bank code through **Gaian** (sandbox; done on 16 Dec 2026 for the demo's three coffee orders, 209,000 VND).
 
-## The demo, 12 December 2026
+## The demo, 12 to 16 December 2026
 
-From a zero point, 30 cups were paid with a phone wallet and the machine placed 8 supply orders by itself, to the coffee grower and to the cups and milk supplier. All 8 were accepted by the suppliers' boards, delivered and paid, every step a public testnet transaction. A step-by-step ledger checks every account's balance after each step (0 differences).
+From a zero point, 32 cups were paid with a phone wallet and the machine placed 8 supply orders by itself, to the coffee grower and to the cups and milk supplier. All 8 were accepted by the suppliers' boards, delivered and paid, every step a public testnet transaction. On 16 December the coffee grower's share was paid out in Vietnamese dong (209,000 VND, Gaian sandbox). A step-by-step ledger checks every account's balance after each step (0 differences).
 
 ## Key features
 

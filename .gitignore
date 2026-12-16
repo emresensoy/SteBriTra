@@ -43,3 +43,7 @@ server/data/
 
 # Film pipeline output (tools/film/build.py)
 tools/film/out/
+
+# Python bytecode
+__pycache__/
+*.pyc

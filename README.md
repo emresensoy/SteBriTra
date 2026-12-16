@@ -35,7 +35,7 @@ The machine never holds a private key that can leave the chip. It can only spend
 
 | Part | Status |
 |---|---|
-| Hardware signature (SE050 secure element) | Real. Card A signs with its SE050 key; the wallet contract checks the signature on-chain (tested 11 Dec 2026) |
+| Hardware signature (SE050 secure element) | Real. Card A signs orders and delivery confirmations, Card B signs its acceptance of coffee orders, each with its own SE050 key; the wallet contract checks both signatures on-chain |
 | LoRa transport through TTN and three gateways | Real for cards A, B and C: orders, acceptances, confirmations and acknowledgements went over LoRaWAN through our three gateways (Dec 2026) |
 | Wallet limits, escrow, split | Real, on Stellar testnet |
 | TRY/USD rate | Real value from Reflector mainnet, read by the server (the testnet feed has no TRY) |
