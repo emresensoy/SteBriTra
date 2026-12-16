@@ -2,7 +2,7 @@
 
 **SteBriTra = Stellar Bridge for Trade.** Machines that sell, buy and pay, safely, on their own.
 
-**Video (3:36):** https://youtu.be/Q0Jwoadv26g · **Live demo (Stellar testnet):** https://stebritra.com · **Code (MIT):** https://github.com/emresensoy/SteBriTra
+**Video (4:04):** https://youtu.be/fAGwyG9tQXA · **Live demo (Stellar testnet):** https://stebritra.com · **Code (MIT):** https://github.com/emresensoy/SteBriTra
 
 ## The problem
 
