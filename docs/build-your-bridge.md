@@ -3,8 +3,9 @@
 SteBriTra's entry in the *Build Your Bridge* hackathon (Stellar Chile, Stellar Türkiye and Rise In), submitted on
 Stellar Passport. This hackathon is not run on DoraHacks; [dorahack.md](dorahack.md) is the separate DoraHacks BUIDL text.
 
-- Submission deadline: 20 Dec 2026 (the page gives no time zone; our working deadline is 21 Dec 2026, 05:59
-  Europe/Istanbul, which is the end of 20 Dec in Chile).
+- Submission deadline: 20 Dec 2026; Passport accepts edits until 21 Dec 2026, 05:59 Europe/Istanbul.
+- Submitted on Passport to the *Build your Bridge* challenge (the form allows one challenge); last update 17 Dec 2026.
+  Builder profile: https://demo.stellarpassport.xyz/builder/emresensoy
 - Video: https://youtu.be/fAGwyG9tQXA · Live demo (Stellar testnet): https://stebritra.com ·
   Code: https://github.com/emresensoy/SteBriTra
 
@@ -30,9 +31,9 @@ signatures made by the SE050 secure element (`secp256r1_verify`). It is not a sm
 
 ## Eligibility (required)
 
-- [ ] Every team member has a Stellar Passport builder profile with GitHub connected.
-- [ ] Registered for the hackathon on Stellar Passport.
-- [ ] The public repository is linked on Stellar Passport.
+- [x] Every team member has a Stellar Passport builder profile with GitHub connected.
+- [x] Registered for the hackathon on Stellar Passport.
+- [x] The public repository is linked on Stellar Passport.
 
 ## What makes a strong submission
 
