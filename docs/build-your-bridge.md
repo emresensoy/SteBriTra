@@ -23,8 +23,10 @@ Stellar Passport. This hackathon is not run on DoraHacks; [dorahack.md](dorahack
 
 - **Reflector:** TRY/USD rate for pricing the orders.
 - **Trustless Work:** one escrow per supply order, released on delivery.
-- Smart Wallet (hardware-signed wallet contract): the machine's Soroban wallet checks P-256 signatures made by the
-  SE050 secure element.
+
+Not claimed: Passkey Kit / Smart Wallets. The machine's wallet is our own Soroban contract that checks P-256
+signatures made by the SE050 secure element (`secp256r1_verify`). It is not a smart-wallet account (no
+`__check_auth`) and does not use Passkey Kit.
 
 ## Eligibility (required)
 

@@ -46,7 +46,35 @@ The machine never holds a private key that can leave the chip. It can only spend
 
 ## Status (16 Dec 2026)
 
-Working end to end on testnet: signed order → escrow → supplier acceptance → confirmation → release → split → VND payout. Cards A, B and C (real boards) place, accept and confirm orders over LoRaWAN; Card A's orders and confirmations and Card B's acceptances carry SE050 signatures. The coffee supplier's share was paid out in VND from its Fystack wallet through Gaian (sandbox). Web pages: live view, supplier panel, gateway registration. Next: supplier cards B and C.
+Working end to end on testnet: signed order → escrow → supplier acceptance → confirmation → release → split → VND payout. Cards A, B and C (real boards) place, accept and confirm orders over LoRaWAN; Card A's orders and confirmations and Card B's acceptances carry SE050 signatures. The coffee supplier's share was paid out in VND from its Fystack wallet through Gaian (sandbox). Web pages: live view, supplier panel, gateway registration. Next: an NFC authenticity tag as delivery proof (roadmap).
+
+## Run it
+
+Needs Rust with the `wasm32v1-none` target, Stellar CLI and Node.js 24. Versions and all steps: [README_DETAILED.md, section 9](README_DETAILED.md#9-run-it).
+
+Linux / macOS:
+
+```sh
+cp .env.example server/.env          # fill in sandbox / testnet keys; never commit it
+(cd contracts && cargo test && stellar contract build)
+(cd tools/setup-testnet && npm ci && npm start && npm run deploy)
+(cd server && npm ci && npm test && npm start)
+# second terminal: simulated machine
+(cd tools/simulate && npm ci && npm run sim -- demo)
+```
+
+Windows (PowerShell):
+
+```powershell
+Copy-Item .env.example server\.env   # fill in sandbox / testnet keys; never commit it
+cd contracts; cargo test; stellar contract build; cd ..
+cd tools\setup-testnet; npm ci; npm start; npm run deploy; cd ..\..
+cd server; npm ci; npm test; npm start
+# second terminal: simulated machine
+cd tools\simulate; npm ci; npm run sim -- demo
+```
+
+Then open `http://127.0.0.1:<PORT>/` (live view, supplier panel, gateways). Firmware for the real boards: `cd firmware && idf.py build` (ESP-IDF 5.3.1).
 
 ## More
 

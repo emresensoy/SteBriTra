@@ -49,7 +49,7 @@ One firmware image serves all roles. The role is a configuration value.
 | Fystack | Custody wallet for the coffee supplier (MPC) | Sandbox API `https://api.enterprise-sandbox.fystack.io/api/v1`, network `STELLAR_TESTNET` | Key works. Withdrawals with a text memo verified (Gaian payout, 2026-12-16); each needs a dashboard approval |
 | Gaian | USDC to VND payout to VietQR | Sandbox `https://sandbox.gaian.network`, `chainId` 148 | User, wallet link, quote and order work on testnet |
 
-Ecosystem tools claimed for the hackathon bonus: Smart Wallet (hardware-signed wallet contract), Reflector, Trustless Work.
+Ecosystem tools claimed for the hackathon bonus: Reflector, Trustless Work. The machine wallet is our own Soroban contract that checks the SE050's P-256 signatures (`secp256r1_verify`); it is not a smart-wallet account (no `__check_auth`) and does not use Passkey Kit, so it is not claimed as one.
 Sponsored track requirement (Fystack or Gaian): both are integrated.
 
 ---

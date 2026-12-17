@@ -25,7 +25,7 @@ From a zero point, 32 cups were paid with a phone wallet and the machine placed 
 
 ## Key features
 
-- **A hardware-signed smart wallet:** a vending machine with its own Soroban wallet that only its secure chip can spend from, within on-chain limits.
+- **A hardware-signed wallet contract:** a vending machine with its own Soroban wallet that only its secure chip can spend from, within on-chain limits.
 - **Pay-on-delivery escrow** for machine-to-supplier payments (Trustless Work).
 - **Two-party hardware proof:** the machine signs the order and the delivery; the supplier's board signs its acceptance. All signatures are verified on-chain.
 - **Automatic revenue sharing:** every sale and every order is split on-chain; the owner of every gateway that carried one of an order's three signed messages (order, acceptance, delivery) earns a share, so running a gateway pays.
