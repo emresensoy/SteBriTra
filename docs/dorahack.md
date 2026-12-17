@@ -46,11 +46,11 @@ From a zero point, 32 cups were paid with a phone wallet and the machine placed 
 - **Firmware:** ESP-IDF 5.3 (C/C++), RadioLib LoRaWAN, NXP Plug & Trust middleware.
 - **Server:** Node.js / TypeScript, SQLite, Stellar SDK; static web front end; nginx.
 
-## Hackathon requirements
+## On Stellar
 
-- **Built on Stellar:** two Soroban contracts on testnet. Machine wallet `CDIXKBBCQPOJMB7GLGPBAL5TMQUTDDMLWZRBPFFVYWFS3CDVHK4P62GG`, splitter `CAPVK7SOGXSXUI3OQ24EM76Y6CZ7GYK435AD5GHS4DIJVEJ3QGNSSKAX`.
-- **Ecosystem tools:** Smart Wallet (hardware-signed wallet contract), Reflector, Trustless Work.
-- **Sponsored track (Fystack / Gaian):** Fystack: the coffee supplier's payee is a Fystack MPC wallet, created and opted in to USDC through the Fystack API. Gaian: USDC to VND payout to a VietQR beneficiary, paid from the Fystack wallet and completed in the Gaian sandbox for the live demo's coffee orders; Gaian's sandbox failure outcomes were tested too.
+- **Contracts (testnet):** machine wallet `CDIXKBBCQPOJMB7GLGPBAL5TMQUTDDMLWZRBPFFVYWFS3CDVHK4P62GG`, splitter `CAPVK7SOGXSXUI3OQ24EM76Y6CZ7GYK435AD5GHS4DIJVEJ3QGNSSKAX`.
+- **Fystack:** the coffee supplier's payee is a Fystack MPC wallet, created and opted in to USDC through the Fystack API; it pays the supplier's payout to Gaian with a withdrawal.
+- **Gaian:** USDC to VND payout to a VietQR beneficiary, completed in the Gaian sandbox for the demo's coffee orders; Gaian's sandbox failure outcomes were tested too.
 - **Open source:** public repository, MIT licence, with architecture, message format, decisions and a verification log with transaction links.
 
 ## What is real and what is test

@@ -56,5 +56,6 @@ Working end to end on testnet: signed order → escrow → supplier acceptance �
 - How it works, the money flow, trust assumptions and how to run it: [README_DETAILED.md](README_DETAILED.md)
 - Specification: [ARCHITECTURE.md](ARCHITECTURE.md)
 - Test evidence with transaction links: [docs/verification-log.md](docs/verification-log.md)
+- Build Your Bridge submission notes (tracks, sponsor APIs, eligibility): [docs/build-your-bridge.md](docs/build-your-bridge.md)
 
 License: MIT

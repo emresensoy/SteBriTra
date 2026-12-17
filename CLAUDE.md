@@ -1,6 +1,6 @@
 # SteBriTra — rules for Claude sessions
 
-Hackathon: Build Your Bridge (Stellar Passport). Deadline 2026-12-21 05:59 Europe/Istanbul.
+Hackathon: Build Your Bridge (Stellar Passport, not DoraHacks). Deadline 2026-12-21 05:59 Europe/Istanbul. Submission notes: `docs/build-your-bridge.md`; `docs/dorahack.md` is a separate DoraHacks BUIDL text.
 `ARCHITECTURE.md` is the binding specification. Read it before changing structure, formats or flows.
 
 ## Language
